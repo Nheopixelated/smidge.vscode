@@ -1,0 +1,101 @@
+{
+  "name": "cursed-arcade",
+  "displayName": "The Cursed Arcade",
+  "description": "A cozy dark-fantasy arcade for beginner vibecoders: theme, pixel icons, a squashable mascot, quests, and a plain-English dashboard.",
+  "version": "1.3.0",
+  "publisher": "cursed-arcade",
+  "private": true,
+  "license": "MIT",
+  "engines": { "vscode": "^1.100.0" },
+  "categories": ["Themes", "Other"],
+  "main": "./src/extension.js",
+  "activationEvents": ["onStartupFinished"],
+  "extensionKind": ["ui"],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": "limited",
+      "description": "Play Project is turned off until you trust the folder."
+    },
+    "virtualWorkspaces": false
+  },
+  "contributes": {
+    "themes": [
+      { "label": "Cursed Arcade", "uiTheme": "vs-dark", "path": "./themes/cursed-arcade-color-theme.json" }
+    ],
+    "iconThemes": [
+      { "id": "cursed-arcade-icons", "label": "Cursed Arcade Pixel Icons", "path": "./icons/icon-theme.json" }
+    ],
+    "viewsContainers": {
+      "activitybar": [
+        { "id": "cursedArcade", "title": "Cursed Arcade", "icon": "media/arcade.svg" }
+      ]
+    },
+    "views": {
+      "cursedArcade": [
+        {
+          "type": "webview",
+          "id": "cursedArcade.mascot",
+          "name": "Companion",
+          "when": "config.cursedArcade.mode == 'arcade'",
+          "initialSize": 2
+        },
+        { "type": "webview", "id": "cursedArcade.dashboard", "name": "Dashboard", "initialSize": 3 }
+      ]
+    },
+    "commands": [
+      { "command": "cursedArcade.openLobby", "category": "Cursed Arcade", "title": "Open the Arcade Lobby (big dashboard)", "icon": "$(link-external)" },
+      { "command": "cursedArcade.hide", "category": "Cursed Arcade", "title": "Hide the Arcade and Focus on Code", "icon": "$(eye-closed)" },
+      { "command": "cursedArcade.toggleMode", "category": "Cursed Arcade", "title": "Switch Between Beginner Mode and Arcade Mode", "icon": "$(arrow-swap)" },
+      { "command": "cursedArcade.toggleAnimations", "category": "Cursed Arcade", "title": "Turn Animations On or Off" },
+      { "command": "cursedArcade.smash", "category": "Cursed Arcade", "title": "SMASH!" },
+      { "command": "cursedArcade.setup", "category": "Cursed Arcade", "title": "Set Up My Cozy Workspace" },
+      { "command": "cursedArcade.restore", "category": "Cursed Arcade", "title": "Put My Old Settings Back" },
+      { "command": "cursedArcade.connectClaude", "category": "Cursed Arcade", "title": "Connect the Mascot to Claude Code" },
+      { "command": "cursedArcade.disconnectClaude", "category": "Cursed Arcade", "title": "Disconnect the Mascot from Claude Code" },
+      { "command": "cursedArcade.openClaude", "category": "Cursed Arcade", "title": "Talk to Claude" },
+      { "command": "cursedArcade.play", "category": "Cursed Arcade", "title": "Play Project" },
+      { "command": "cursedArcade.commandCenter", "category": "Cursed Arcade", "title": "Show or Hide the Command Center (terminal)" }
+    ],
+    "menus": {
+      "view/title": [
+        { "command": "cursedArcade.openLobby", "when": "view == cursedArcade.dashboard", "group": "navigation@1" },
+        { "command": "cursedArcade.toggleMode", "when": "view == cursedArcade.dashboard", "group": "navigation@2" },
+        { "command": "cursedArcade.hide", "when": "view == cursedArcade.dashboard", "group": "navigation@3" }
+      ]
+    },
+    "configuration": {
+      "title": "Cursed Arcade",
+      "properties": {
+        "cursedArcade.mode": {
+          "type": "string",
+          "enum": ["beginner", "arcade"],
+          "enumDescriptions": [
+            "Calm: just clear explanations and help.",
+            "Playful: adds the mascot, quests, XP, bosses and achievements."
+          ],
+          "default": "arcade",
+          "scope": "application",
+          "description": "Which experience you want. You can switch any time."
+        },
+        "cursedArcade.animations": {
+          "type": "boolean",
+          "default": true,
+          "scope": "application",
+          "description": "Animate the mascot and celebrations. When off, you see still pictures instead."
+        },
+        "cursedArcade.openLobbyOnStartup": {
+          "type": "boolean",
+          "default": true,
+          "scope": "application",
+          "description": "Open the Arcade Lobby when VS Code starts and no files are open."
+        },
+        "cursedArcade.statusBarButtons": {
+          "type": "boolean",
+          "default": true,
+          "scope": "application",
+          "description": "Show the Arcade, Claude, Play Project and Command Center buttons along the bottom edge."
+        }
+      }
+    }
+  }
+}

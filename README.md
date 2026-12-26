@@ -1,0 +1,63 @@
+# The Cursed Arcade
+
+A cozy dark-fantasy arcade for VS Code, made for people learning to vibecode.
+
+## Start here
+
+1. Click the **ghost icon** on the far left, or **Arcade** along the bottom edge.
+2. Press **Set up my cozy workspace**. You get bigger text, less clutter, the dark theme, pixel icons, autosave, and Claude on the right.
+3. Press **Connect to Claude** if you want the mascot to react to what Claude Code really does. If nothing shows up, start a new Claude chat.
+
+## What is inside
+
+| Part | What it does |
+| --- | --- |
+| Now | What you are working on, what Claude is doing, what changed, how to run it, what went wrong, what to do next |
+| Quests | Your to-do list, with XP. *Give me 3 quests* picks some that fit your project. Tricky bugs become bosses |
+| Inventory | Your projects and achievements |
+| Help | Short answers and a guide to every panel |
+| Companion | Smidge, who gets bonked by a giant hammer every 10 seconds while Claude works, and whenever your own work earns XP |
+
+**Beginner Mode** shows only Now and Help. **Arcade Mode** shows everything. Switch with the button at the top of the dashboard.
+
+## How to earn XP
+
+| What | XP |
+| --- | --- |
+| Finish a quest | 25, 50 or 100 |
+| Defeat a boss | 150 |
+| Work for 2 minutes (you or Claude) | 1 |
+| Bonk Smidge | 1, at most once every 2 minutes |
+
+Work only counts while you are using VS Code or Claude is busy. To add your own quest ideas, edit `src/ideas.js`.
+
+## Put things back
+
+- **My old settings:** Help tab > *Put my old settings back*.
+- **Claude connection:** Help tab > *Disconnect from Claude*. Do this before uninstalling.
+- **Remove everything:** do both steps above, then open Add-ons (Extensions), find The Cursed Arcade, and press Uninstall.
+
+## Good to know
+
+- VS Code doesn't allow add-ons to rename its own panels, so the friendly names (My Files, Command Center, Things to Fix) are used inside the Arcade.
+- A VS Code theme can only change colours. The glow, pixel fonts and animations appear in the Arcade's own panels.
+- Setting up the cozy workspace hides VS Code's built-in AI chat (Copilot) so only Claude is on the right. To bring back just that, turn off `chat.disableAIFeatures` in Settings.
+- Error explanations and next steps come from simple rules, not AI. When a rule doesn't fit, it says so.
+- The Arcade sees problems in files you open and in commands started with Play Project. In other terminals, Windows' script safety setting can stop it from seeing errors.
+- Play Project allows local scripts in its own terminal only (Microsoft's "RemoteSigned" level). Your computer's setting is not changed.
+- Reactions to Claude work on Windows. They use Claude Code hooks, which are added to your Claude Code settings only when you press Connect.
+- The hook saves the time, event, tool name, file name and project folder on this computer. It doesn't save messages or code, and nothing goes online.
+- Token counts come from Claude Code's chat files on this computer, and limits from its last saved check. The Arcade reads only the numbers and never goes online. These files aren't an official format, so a Claude Code update could make the card go blank. `/usage` in the Claude chat is always the final word.
+- Your XP lives in `save.json` in the extension's storage folder.
+
+## Changing it
+
+Open this folder in VS Code and press **F5** to try your changes in a second window.
+
+To draw the icons, run the quick tests and make a new installable file:
+
+```
+powershell -ExecutionPolicy Bypass -File tools\build.ps1
+```
+
+Then in Add-ons, open the `...` menu and choose **Install from VSIX**.

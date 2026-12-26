@@ -1,0 +1,119 @@
+{
+  "iconDefinitions": {
+    "file": {
+      "iconPath": "./file.svg"
+    },
+    "folder": {
+      "iconPath": "./folder.svg"
+    },
+    "folder-open": {
+      "iconPath": "./folder-open.svg"
+    },
+    "js": {
+      "iconPath": "./js.svg"
+    },
+    "ts": {
+      "iconPath": "./ts.svg"
+    },
+    "html": {
+      "iconPath": "./html.svg"
+    },
+    "css": {
+      "iconPath": "./css.svg"
+    },
+    "json": {
+      "iconPath": "./json.svg"
+    },
+    "md": {
+      "iconPath": "./md.svg"
+    },
+    "py": {
+      "iconPath": "./py.svg"
+    },
+    "image": {
+      "iconPath": "./image.svg"
+    },
+    "config": {
+      "iconPath": "./config.svg"
+    }
+  },
+  "file": "file",
+  "folder": "folder",
+  "folderExpanded": "folder-open",
+  "rootFolder": "folder",
+  "rootFolderExpanded": "folder-open",
+  "fileExtensions": {
+    "js": "js",
+    "jsx": "js",
+    "mjs": "js",
+    "cjs": "js",
+    "ts": "ts",
+    "tsx": "ts",
+    "mts": "ts",
+    "cts": "ts",
+    "d.ts": "ts",
+    "html": "html",
+    "htm": "html",
+    "vue": "html",
+    "svelte": "html",
+    "astro": "html",
+    "css": "css",
+    "scss": "css",
+    "sass": "css",
+    "less": "css",
+    "json": "json",
+    "jsonc": "json",
+    "yaml": "json",
+    "yml": "json",
+    "toml": "json",
+    "csv": "json",
+    "xml": "json",
+    "md": "md",
+    "mdx": "md",
+    "markdown": "md",
+    "py": "py",
+    "pyw": "py",
+    "ipynb": "py",
+    "png": "image",
+    "jpg": "image",
+    "jpeg": "image",
+    "gif": "image",
+    "webp": "image",
+    "svg": "image",
+    "ico": "image",
+    "bmp": "image",
+    "env": "config",
+    "ini": "config",
+    "cfg": "config",
+    "conf": "config",
+    "lock": "config",
+    "ps1": "config",
+    "bat": "config",
+    "cmd": "config",
+    "sh": "config"
+  },
+  "fileNames": {
+    ".gitignore": "config",
+    ".env": "config",
+    ".env.local": "config",
+    ".editorconfig": "config",
+    ".npmrc": "config",
+    ".vscodeignore": "config",
+    "dockerfile": "config"
+  },
+  "languageIds": {
+    "javascript": "js",
+    "javascriptreact": "js",
+    "typescript": "ts",
+    "typescriptreact": "ts",
+    "html": "html",
+    "css": "css",
+    "scss": "css",
+    "less": "css",
+    "json": "json",
+    "jsonc": "json",
+    "yaml": "json",
+    "markdown": "md",
+    "python": "py"
+  }
+}
