@@ -2,7 +2,7 @@
   "name": "cursed-arcade",
   "displayName": "The Cursed Arcade",
   "description": "A cozy dark-fantasy arcade for beginner vibecoders: theme, pixel icons, a squashable mascot, quests, and a plain-English dashboard.",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "publisher": "cursed-arcade",
   "private": true,
   "license": "MIT",
@@ -54,6 +54,7 @@
       { "command": "cursedArcade.disconnectClaude", "category": "Cursed Arcade", "title": "Disconnect the Mascot from Claude Code" },
       { "command": "cursedArcade.openClaude", "category": "Cursed Arcade", "title": "Talk to Claude" },
       { "command": "cursedArcade.play", "category": "Cursed Arcade", "title": "Play Project" },
+      { "command": "cursedArcade.festival", "category": "Cursed Arcade", "title": "Play Smidge Festival (rhythm game)" },
       { "command": "cursedArcade.commandCenter", "category": "Cursed Arcade", "title": "Show or Hide the Command Center (terminal)" }
     ],
     "menus": {

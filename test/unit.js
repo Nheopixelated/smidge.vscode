@@ -242,6 +242,53 @@ test('the Arcade starts even when old Claude signals are waiting', async () => {
   }
 });
 
+test('Smidge Festival opens safely, once, and remembers your keys', async () => {
+  const Module = require('module');
+  const load = Module._load;
+  const posted = [];
+  let panels = 0;
+  let receive;
+  const panel = {
+    iconPath: null, visible: true, reveal() {}, onDidDispose() {}, onDidChangeViewState() {},
+    webview: { cspSource: 'https://safe.example', asWebviewUri: (u) => u, postMessage: (m) => posted.push(m), onDidReceiveMessage: (f) => { receive = f; }, html: '' }
+  };
+  const vscode = { ViewColumn: { Active: 1 }, Uri: { joinPath: (...parts) => parts.join('/') }, window: { createWebviewPanel: () => { panels++; return panel; } } };
+  Module._load = (name, ...rest) => (name === 'vscode' ? vscode : load(name, ...rest));
+  delete require.cache[require.resolve('../src/festival')];
+  try {
+    const { Festival } = require('../src/festival');
+    const kept = {};
+    let changes = 0;
+    const game = new Festival({ extensionUri: 'ext', globalState: { get: (k) => kept[k], update: async (k, v) => { kept[k] = v; } } }, () => changes++);
+    assert.deepEqual(game.summary(), { keys: ['D', 'F', 'J', 'K'], best: [] });
+    game.open();
+    await receive({ type: 'festival-save', data: { settings: { keys: ['KeyA', 'Space', 'ArrowLeft', 'KeyL'], note: '</script><b>' }, bests: { hard: { score: 1200 } } } });
+    await receive({ type: 'festival-save', data: 'nonsense' });
+    await receive({ type: 'festival-save', data: { settings: 'x'.repeat(30000) } });
+    assert.equal(changes, 1);
+    assert.deepEqual(game.summary(), { keys: ['A', 'Space', '←', 'L'], best: [{ name: 'Hard', score: 1200 }] });
+    game.open('settings');
+    assert.equal(panels, 1);
+    assert.deepEqual(posted, [{ type: 'festival-open', screen: 'settings' }]);
+    const page = game.html(panel.webview, 'settings');
+    assert.ok(!page.includes('</script><b>'), 'saved text must not break out of the script');
+    assert.ok(!page.includes('unsafe'));
+  } finally {
+    Module._load = load;
+    delete require.cache[require.resolve('../src/festival')];
+  }
+});
+
+test('the packed game is complete', () => {
+  const dir = path.join(__dirname, '..', 'media', 'festival');
+  const page = fs.readFileSync(path.join(dir, 'index.html'), 'utf8');
+  for (const file of ['festival.js', 'festival.css']) {
+    assert.ok(page.includes(file));
+    assert.ok(fs.statSync(path.join(dir, file)).size > 1000);
+  }
+  assert.ok(!page.includes('type="module"'), 'module scripts do not run from a file');
+});
+
 test('tokens are counted once per reply, and only from today', async () => {
   const config = temp();
   const project = temp();

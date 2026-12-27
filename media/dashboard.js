@@ -74,6 +74,14 @@
   const CUP = ['.oooooo.', 'oowoooDo', 'o.woooDo', 'oowooDoo', '..oooD..', '...oD...', '..oooD..', '.ooooDD.'];
 
   // ---------- NOW: the six questions ----------
+  function festivalCard(f) {
+    return card('Smidge Festival', 'glow',
+      p('A 3D rhythm game with endless music. Hit the notes in time and Smidge runs or sings along.'),
+      el('p', { class: 'soft' }, 'Your keys: ', f.keys.map((k) => [el('code', null, k), ' '])),
+      f.best.length > 0 && p(`Best: ${f.best.map((b) => `${b.name} ${b.score.toLocaleString('en-US')}`).join(' · ')}`, 'soft small'),
+      row(button('Play', 'festival', undefined, 'main'), button('Change keys', 'festival', 'settings'), button('Open in browser', 'festivalBrowser', undefined, 'link')));
+  }
+
   function nowTab(s) {
     const cards = [];
     if (!s.isSetUp) {
@@ -85,6 +93,8 @@
 
     cards.push(card('What should I do next?', '',
       el('ul', { class: 'list' }, s.next.map((tip, i) => el('li', null, p(tip.text), row(button(tip.label, tip.name, tip.value, i === 0 && s.isSetUp ? 'main' : '')))))));
+
+    cards.push(festivalCard(s.festival));
 
     const project = s.project;
     cards.push(card('What am I working on?', '', project

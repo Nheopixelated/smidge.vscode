@@ -1,0 +1,219 @@
+// The road, the notes and the four glowing pads you hit them on.
+import * as THREE from 'three';
+import { keyName, type Settings } from '../settings';
+import { blockGeometry } from './blocks';
+import { LANE, laneX, REACH, ROAD, type View } from './view';
+
+const MAX = 220;
+const roadVertex = `
+  varying vec2 vPlace;
+  void main() {
+    vec4 world = modelMatrix * vec4(position, 1.0);
+    vPlace = world.xz;
+    gl_Position = projectionMatrix * viewMatrix * world;
+  }`;
+const roadFragment = `
+  uniform vec3 uBase, uLine; uniform vec3 uLane[4]; uniform vec4 uPress;
+  uniform float uSpeed, uSince, uUntil, uBeat, uNextBeat, uPulse, uPower, uReach;
+  varying vec2 vPlace;
+  void main() {
+    float across = vPlace.x / ${LANE.toFixed(3)} + 2.0;
+    int lane = int(clamp(floor(across), 0.0, 3.0));
+    float ahead = -vPlace.y;
+    float t = ahead / uSpeed;
+    // Beat lines come from the song itself, including the tempo of the next section
+    float len = t < uUntil ? uBeat : uNextBeat;
+    float beats = t < uUntil ? (t + uSince) / uBeat : (t - uUntil) / uNextBeat;
+    float nearest = floor(beats + 0.5);
+    float gap = abs(beats - nearest) * len * uSpeed;
+    float bar = 1.0 - step(0.5, mod(nearest + 0.25, 4.0) - 0.0);
+    float soft = fwidth(ahead) * 1.3 + 0.01;
+    float beatLine = (1.0 - smoothstep(0.02 + bar * 0.03, 0.02 + bar * 0.03 + soft, gap)) * mix(0.22, 0.75, bar);
+    float edge = abs(across - floor(across + 0.5));
+    float laneLine = 1.0 - smoothstep(0.012, 0.012 + fwidth(across) * 1.3, edge);
+    vec3 tint = uLane[lane];
+    float middle = 1.0 - abs(fract(across) - 0.5) * 2.0;
+    vec3 color = uBase * (0.55 + 0.25 * uPulse) + tint * 0.035 * middle;
+    color += uLine * (beatLine * (0.8 + 0.4 * uPulse) + laneLine * 0.4) * (1.0 + uPower * 0.35);
+    float press = uPress[lane] * step(-0.2, ahead) * exp(-max(ahead, 0.0) * 0.16);
+    color += tint * press * (0.16 + 0.34 * middle);
+    float alpha = 0.94 * (1.0 - smoothstep(uReach * 0.72, uReach, ahead));
+    gl_FragColor = vec4(color, alpha);
+    #include <colorspace_fragment>
+  }`;
+
+const noteShape = () => blockGeometry([
+  [0, 0, 0, 1, 0.1, 0.5, '#4a4a4a'], [0, 0.1, 0, 0.94, 0.1, 0.44, '#c8c8c8'], [0, 0.2, 0, 0.84, 0.04, 0.34, '#ffffff']
+]);
+
+export class Highway {
+  readonly object = new THREE.Group();
+  private road: THREE.ShaderMaterial;
+  private rails: THREE.MeshBasicMaterial;
+  private bodies = this.many(noteShape(), new THREE.MeshBasicMaterial({ vertexColors: true }));
+  private shines = this.many(new THREE.BoxGeometry(0.5, 0.05, 0.1), new THREE.MeshBasicMaterial({ color: '#ffffff' }));
+  private holds = this.many(new THREE.BoxGeometry(1, 0.06, 1).translate(0, 0, -0.5),
+    new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.62, depthWrite: false }));
+  private links = this.many(new THREE.BoxGeometry(1, 0.05, 0.08), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.55 }));
+  private pads: { group: THREE.Group; ring: THREE.MeshBasicMaterial; fill: THREE.MeshBasicMaterial; label: THREE.MeshBasicMaterial; heat: number }[] = [];
+  private colors: THREE.Color[] = [];
+  private grey = new THREE.Color('#3a3450');
+  private spot = new THREE.Object3D();
+  private paint = new THREE.Color();
+
+  constructor() {
+    this.road = new THREE.ShaderMaterial({
+      vertexShader: roadVertex, fragmentShader: roadFragment, transparent: true,
+      uniforms: {
+        uBase: { value: new THREE.Color() }, uLine: { value: new THREE.Color() }, uLane: { value: [0, 1, 2, 3].map(() => new THREE.Color()) },
+        uPress: { value: new THREE.Vector4() }, uSpeed: { value: 10 }, uSince: { value: 0 }, uUntil: { value: 99 }, uBeat: { value: 0.5 },
+        uNextBeat: { value: 0.5 }, uPulse: { value: 0 }, uPower: { value: 0 }, uReach: { value: 46 }
+      }
+    });
+    const length = 54;
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(ROAD, length).rotateX(-Math.PI / 2).translate(0, 0, 4 - length / 2), this.road);
+    this.rails = new THREE.MeshBasicMaterial();
+    this.object.add(floor);
+    for (const side of [-1, 1]) {
+      const rail = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.2, length).translate(side * (ROAD / 2 + 0.06), 0.02, 4 - length / 2), this.rails);
+      this.object.add(rail);
+    }
+    for (let lane = 0; lane < 4; lane++) {
+      const group = new THREE.Group();
+      group.position.set(laneX(lane), 0.03, 0);
+      const ring = new THREE.MeshBasicMaterial();
+      const fill = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.25, depthWrite: false });
+      const label = new THREE.MeshBasicMaterial({ color: '#b9aede', transparent: true, depthWrite: false });
+      const w = LANE * 0.9, d = 0.62, t = 0.07;
+      for (const [x, z, a, b] of [[0, -d / 2, w, t], [0, d / 2, w, t], [-w / 2 + t / 2, 0, t, d], [w / 2 - t / 2, 0, t, d]]) {
+        const bar = new THREE.Mesh(new THREE.BoxGeometry(a, 0.1, b), ring);
+        bar.position.set(x, 0, z);
+        group.add(bar);
+      }
+      group.add(new THREE.Mesh(new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2), fill));
+      const sign = new THREE.Mesh(new THREE.PlaneGeometry(1, 0.5).rotateX(-Math.PI / 2 + 0.35), label);
+      sign.position.set(0, 0.1, 0.72);
+      group.add(sign);
+      this.object.add(group);
+      this.pads.push({ group, ring, fill, label, heat: 0 });
+    }
+    this.object.add(this.holds, this.links, this.bodies, this.shines);
+  }
+
+  private many(shape: THREE.BufferGeometry, material: THREE.Material) {
+    const mesh = new THREE.InstancedMesh(shape, material, MAX);
+    mesh.frustumCulled = false;
+    mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    mesh.setColorAt(0, new THREE.Color('#ffffff'));
+    mesh.count = 0;
+    return mesh;
+  }
+
+  apply(s: Settings) {
+    this.colors = s.noteColors.map((c) => new THREE.Color(c));
+    const u = this.road.uniforms;
+    u.uBase.value.set(s.highway);
+    u.uLine.value.set(s.lines);
+    this.colors.forEach((c, i) => u.uLane.value[i].copy(c));
+    this.rails.color.set(s.lines);
+    this.pads.forEach((pad, i) => {
+      pad.ring.color.copy(this.colors[i]);
+      pad.fill.color.copy(this.colors[i]);
+      pad.label.map?.dispose();
+      pad.label.map = keyTexture(keyName(s.keys[i]));
+      pad.label.needsUpdate = true;
+    });
+  }
+
+  // A good hit makes the pad flare up.
+  heat(lane: number, amount: number) { this.pads[lane].heat = Math.max(this.pads[lane].heat, amount); }
+
+  update(v: View) {
+    const reach = REACH[v.mode];
+    const pulse = Math.exp(-(v.beat - Math.floor(v.beat)) * 4);
+    const u = this.road.uniforms;
+    u.uSpeed.value = v.speed;
+    u.uSince.value = v.sinceStart;
+    u.uUntil.value = v.untilEnd;
+    u.uBeat.value = v.beatLen;
+    u.uNextBeat.value = v.nextBeatLen;
+    u.uPulse.value = pulse;
+    u.uPower.value = v.multiplier - 1;
+    u.uReach.value = reach;
+    this.pads.forEach((pad, i) => {
+      const down = v.down[i];
+      pad.heat = Math.max(0, pad.heat - v.dt * 5);
+      const press = (u.uPress.value as THREE.Vector4).getComponent(i);
+      (u.uPress.value as THREE.Vector4).setComponent(i, down ? 1 : Math.max(0, press - v.dt * 7));
+      pad.group.position.y = down ? -0.02 : 0.05;
+      pad.fill.opacity = 0.14 + pulse * 0.08 + (down ? 0.4 : 0) + pad.heat * 0.4;
+      pad.ring.color.copy(this.colors[i]).multiplyScalar(0.8 + (down ? 0.5 : 0) + pad.heat * 1.4);
+    });
+
+    let taps = 0, holds = 0, links = 0;
+    let last: { time: number; lane: number } | null = null;
+    for (const n of v.notes) {
+      const z = -(n.time - v.time) * v.speed;
+      if (z < -reach) break;
+      if (n.state === 'done' || taps >= MAX - 1) continue;
+      const dull = n.state === 'missed' || n.state === 'dropped';
+      const color = this.paint.copy(this.colors[n.lane]);
+      if (dull) color.lerp(this.grey, 0.8);
+      // Notes fade in at the far end instead of popping up
+      const arrive = Math.min(1, (reach + z) / (reach * 0.2));
+      if (n.dur) {
+        const head = n.state === 'holding' ? 0 : Math.min(z, 4);
+        const tail = Math.max(-reach, -(n.time + n.dur - v.time) * v.speed);
+        if (head > tail) {
+          this.spot.position.set(laneX(n.lane), 0.06, head);
+          this.spot.scale.set(n.state === 'holding' ? 0.62 : 0.46, 1, head - tail);
+          this.set(this.holds, holds++, this.paint.clone().multiplyScalar(n.state === 'holding' ? 1.5 + pulse * 0.4 : 0.75));
+        }
+      }
+      if (z > 4 || n.state === 'dropped') continue;
+      const at = n.state === 'holding' ? 0 : z;
+      this.spot.position.set(laneX(n.lane), 0.05, at);
+      this.spot.scale.set(LANE * 0.86 * (0.6 + arrive * 0.4), 1.2 * arrive + 0.01, 1.15);
+      this.set(this.bodies, taps, color.multiplyScalar(0.35 + arrive * 0.85));
+      this.spot.position.y = 0.36 * arrive;
+      this.spot.scale.set(dull ? 0.01 : 1, 1, 1);
+      this.set(this.shines, taps++);
+      if (last && last.time === n.time && n.state === 'waiting') {
+        this.spot.position.set((laneX(last.lane) + laneX(n.lane)) / 2, 0.14, z);
+        this.spot.scale.set(Math.abs(last.lane - n.lane) * LANE, 1, 1);
+        this.set(this.links, links++);
+      }
+      last = n.state === 'waiting' ? n : null;
+    }
+    for (const [mesh, count] of [[this.bodies, taps], [this.shines, taps], [this.holds, holds], [this.links, links]] as const) {
+      mesh.count = count;
+      mesh.instanceMatrix.needsUpdate = true;
+      if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+    }
+  }
+
+  private set(mesh: THREE.InstancedMesh, i: number, color?: THREE.Color) {
+    this.spot.updateMatrix();
+    mesh.setMatrixAt(i, this.spot.matrix);
+    if (color) mesh.setColorAt(i, color);
+    else mesh.setColorAt(i, WHITE);
+  }
+}
+const WHITE = new THREE.Color('#ffffff');
+
+function keyTexture(text: string) {
+  const canvas = document.createElement('canvas');
+  canvas.width = 256;
+  canvas.height = 128;
+  const c = canvas.getContext('2d')!;
+  c.fillStyle = '#ffffff';
+  c.textAlign = 'center';
+  c.textBaseline = 'middle';
+  let size = 104;
+  do c.font = `800 ${size}px "Segoe UI", system-ui, sans-serif`; while (c.measureText(text).width > 236 && (size -= 6) > 20);
+  c.fillText(text, 128, 66);
+  const t = new THREE.CanvasTexture(canvas);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 4;
+  return t;
+}

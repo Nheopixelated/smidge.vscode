@@ -40,7 +40,7 @@ function wanted(difficulty: Difficulty, e: SongEvent, s: Section): boolean {
       return step % (lively ? 4 : 8) === 0 && (part === 'lead' || drum || part === 'arp' || part === 'bass');
     case 'normal':
       if (step % 4 === 0) return part === 'lead' || drum || part === 'arp';
-      return step % 2 === 0 && part === 'lead';
+      return step % 2 === 0 && part === 'lead' && (lively ? bar % 4 !== 3 : bar % 2 === 1);
     case 'hard':
       return part === 'lead' || (drum && e.vel > 0.4) || (part === 'bass' && step % 2 === 0 && (lively || bar % 2 === 1)) || (s.kind === 'intro' && part === 'arp' && step % 4 === 0);
     case 'expert':

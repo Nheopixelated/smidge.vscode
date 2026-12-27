@@ -19,6 +19,7 @@ export default defineConfig({
     outDir: '../media/festival', // the Cursed Arcade extension picks it up from here
     emptyOutDir: true,
     modulePreload: false,
+    cssCodeSplit: false, // one separate style file: VS Code blocks styles hidden inside scripts
     chunkSizeWarningLimit: 2000,
     rollupOptions: {
       output: { format: 'iife', entryFileNames: 'festival.js', assetFileNames: 'festival[extname]' }

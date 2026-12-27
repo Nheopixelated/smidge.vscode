@@ -9,6 +9,7 @@ const { explain, plainText } = require('./explain');
 const { detectProject } = require('./project');
 const { ClaudeLink, describe } = require('./claude');
 const { Usage } = require('./usage');
+const { Festival } = require('./festival');
 const setup = require('./setup');
 
 const SKIP = ['node_modules', '.git', 'dist', 'build', 'out', '.next', '.venv', 'venv', '__pycache__', '.cache'];
@@ -40,6 +41,9 @@ function activate(context) {
   let claudeStatus = { status: 'idle', time: 0 };
   let linked = claude.connected;
   const usage = new Usage();
+  let festivalTimer;
+  const festival = new Festival(context, () => { clearTimeout(festivalTimer); festivalTimer = setTimeout(() => refresh(), 400); });
+  disposables.push({ dispose: () => clearTimeout(festivalTimer) });
 
   // ---------- Panels ----------
   const views = new Map(); // 'mascot' | 'dashboard' | 'lobby' -> webview
@@ -134,6 +138,7 @@ ${scripts}
       recent: files.recent,
       claude: link,
       usage: usage.summary(folders()),
+      festival: festival.summary(),
       errors: {
         command: commandError,
         count: found.length,
@@ -332,6 +337,8 @@ ${scripts}
     toggleMode: () => settings().update('mode', settings().get('mode') === 'arcade' ? 'beginner' : 'arcade', vscode.ConfigurationTarget.Global),
     toggleAnimations: () => settings().update('animations', !settings().get('animations'), vscode.ConfigurationTarget.Global),
     openLobby: () => openLobby(),
+    festival: (screen) => festival.open(screen === 'settings' ? 'settings' : undefined),
+    festivalBrowser: () => festival.openInBrowser(),
     hide: async () => {
       lobbyPanel?.dispose();
       await run('workbench.view.explorer');
@@ -621,7 +628,7 @@ ${scripts}
   const commands = {
     openLobby: 'openLobby', hide: 'hide', toggleMode: 'toggleMode', toggleAnimations: 'toggleAnimations', smash: 'smash',
     setup: 'setup', restore: 'restore', connectClaude: 'connect', disconnectClaude: 'disconnect',
-    openClaude: 'claude', play: 'play', commandCenter: 'commandCenter'
+    openClaude: 'claude', play: 'play', commandCenter: 'commandCenter', festival: 'festival'
   };
   for (const [command, action] of Object.entries(commands)) {
     disposables.push(vscode.commands.registerCommand(`cursedArcade.${command}`, () => actions[action]()));

@@ -160,8 +160,8 @@ export class Band {
         const click = this.shape(at, 0.12 * e.vel, 0.004, 0.01, 0.001);
         this.hiss(at, at + 0.03).connect(this.filter('highpass', 2500)).connect(click).connect(this.drums);
         const duck = this.pumped.gain;
-        duck.setValueAtTime(0.42, at);
-        duck.linearRampToValueAtTime(1, at + 0.22);
+        duck.setValueAtTime(0.55, at);
+        duck.linearRampToValueAtTime(1, at + 0.17);
         break;
       }
       case 'snare': {

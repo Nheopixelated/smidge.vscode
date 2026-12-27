@@ -206,11 +206,12 @@ export class SongWriter {
       events.push({ part, step: at, time: start + at * step, dur: len * step, pitch, vel });
     const note = (degree: number, base: number) =>
       base + song.key + style.scale[((degree % 7) + 7) % 7] + 12 * Math.floor(degree / 7);
+    const power = kind === 'chorus' ? 1 : 0.78; // quieter verses make the chorus feel big
     const chordAt = (bar: number) => song.chords[bar % 4];
 
     const drums = (bar: number, g: Groove, use: (keyof Groove)[]) => {
       const play = (name: 'kick' | 'snare' | 'hat' | 'open', part: Part) => {
-        if (use.includes(name)) [...g[name]].forEach((c, i) => { if (c !== '.') add(part, bar * 16 + i, 1, 0, c === 'x' ? 1 : 0.45); });
+        if (use.includes(name)) [...g[name]].forEach((c, i) => { if (c !== '.') add(part, bar * 16 + i, 1, 0, (c === 'x' ? 1 : 0.45) * power); });
       };
       play('kick', 'kick'); play('snare', 'snare'); play('hat', 'hat'); play('open', 'openhat');
     };
@@ -222,7 +223,7 @@ export class SongWriter {
         if (c === '.' || c === '-') continue;
         let len = 1;
         while (pattern[i + len] === '-') len++;
-        add('bass', bar * 16 + i, len, note(root + (c === '5' ? 4 : c === '8' ? 7 : 0), 36), i % 4 === 0 ? 1 : 0.85);
+        add('bass', bar * 16 + i, len, note(root + (c === '5' ? 4 : c === '8' ? 7 : 0), 36), (i % 4 === 0 ? 1 : 0.85) * power);
       }
     };
     const pad = (bar: number, vel: number) => [0, 2, 4].forEach((d) => add('pad', bar * 16, 16, note(chordAt(bar) + d, 48), vel));
@@ -255,6 +256,7 @@ export class SongWriter {
           const every = [4, 4, 2, 1][bar]; // the drum roll speeds up
           for (let i = 0; i < 16; i += every) add('snare', bar * 16 + i, 1, 0, 0.35 + (bar * 16 + i) / 110);
           if (bar < 3) for (let i = 0; i < 16; i += 4) add('kick', bar * 16 + i, 1);
+          bass(bar, bar < 3 ? '1.1.1.1.1.1.1.1.' : '1.1.1.1.1.......');
           // A climbing line that pulls you towards the chorus
           for (let i = 0; i < 16; i += 2) if (bar < 3 || i < 12) add('lead', bar * 16 + i, 2, note(chordAt(bar) % 7 + [0, 2, 4, 2][(i / 2) % 4] + bar, 60), 0.6 + bar * 0.1);
           break;
