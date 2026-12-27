@@ -105,7 +105,7 @@ class Usage {
   readLine(line) {
     if (!line.includes('"usage"')) return;
     try {
-      const { type, message, timestamp, sessionId, cwd } = JSON.parse(line);
+      const { type, message, timestamp, sessionId, cwd, isSidechain, agentId } = JSON.parse(line);
       const u = message?.usage;
       if (type !== 'assistant' || !u || !message.id) return;
       // One reply is written on several lines. Using its id means it counts once.
@@ -113,6 +113,9 @@ class Usage {
         time: Date.parse(timestamp) || 0,
         chat: sessionId,
         folder: cwd,
+        helper: isSidechain === true, // a background helper, not the chat itself
+        who: agentId || sessionId,
+        more: message.stop_reason === 'tool_use', // it is about to do another step
         read: count(u.input_tokens) + count(u.cache_creation_input_tokens),
         wrote: count(u.output_tokens),
         again: count(u.cache_read_input_tokens)
@@ -127,6 +130,16 @@ class Usage {
       if (r.time > time && r.folder && folders.some((f) => isInside(r.folder, f))) time = r.time;
     }
     return time;
+  }
+
+  // Who is in the middle of a job in these folders, going by replies newer than "since"?
+  working(folders, since) {
+    const latest = new Map(); // each chat or helper -> its newest reply
+    for (const r of this.replies.values()) {
+      if (r.time > since && r.time >= (latest.get(r.who)?.time || 0) && r.folder && folders.some((f) => isInside(r.folder, f))) latest.set(r.who, r);
+    }
+    const going = [...latest.values()].filter((r) => r.more);
+    return { chat: going.some((r) => !r.helper), any: going.length > 0, time: Math.max(0, ...going.map((r) => r.time)) };
   }
 
   summary(folders) {

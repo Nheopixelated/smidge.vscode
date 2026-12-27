@@ -97,8 +97,11 @@ ${scripts}
   }
 
   const send = (msg) => { for (const view of views.values()) view.postMessage(msg); };
+  let shown = 'idle'; // the Claude status the panels were last given
   const refresh = () => {
-    send({ type: 'state', state: snapshot() });
+    const state = snapshot();
+    shown = state.claude.status;
+    send({ type: 'state', state });
     updateStatusBar();
   };
   const react = (kind, text) => send({ type: 'react', kind, text });
@@ -118,12 +121,19 @@ ${scripts}
   }
 
   function claudeNow() {
-    if (!linked) return { connected: false, supported: process.platform === 'win32', status: 'idle', activity: [] };
-    const busy = claudeStatus.status !== 'idle';
+    if (!linked) return { connected: false, supported: process.platform === 'win32', status: 'idle', busy: false, activity: [] };
+    // Signals alone miss two things: work that goes on after you answer a question, and
+    // background helpers (or a second chat) still going after one chat stops. Newer replies show both.
+    const { status, time } = claudeStatus;
+    const work = usage.working(folders(), Math.max(time, Date.now() - QUIET_AFTER));
+    if ((status === 'idle' && work.any) || (status === 'waiting' && work.chat)) {
+      return { connected: true, supported: true, status: 'thinking', busy: true, quiet: false, activity: [{ text: 'Claude is still working', time: work.time }, ...activity].slice(0, 5) };
+    }
+    const busy = status !== 'idle';
     // A new reply in the chat file also proves Claude is still going.
     const lastSeen = Math.max(claudeStatus.time, usage.lastReply(folders()));
     const quiet = busy && Date.now() - lastSeen > QUIET_AFTER;
-    return { connected: true, supported: true, status: quiet ? 'idle' : claudeStatus.status, quiet, activity: activity.slice(0, 5) };
+    return { connected: true, supported: true, status: quiet ? 'idle' : status, busy: work.any || (!quiet && ['thinking', 'coding'].includes(status)), quiet, activity: activity.slice(0, 5) };
   }
 
   function snapshot() {
@@ -553,7 +563,10 @@ ${scripts}
     else react(last.react, last.text);
   }
   // Once a minute, stop claiming Claude is busy if it has gone quiet.
-  const quietTimer = setInterval(() => { if (claudeNow().quiet) refresh(); }, 60000);
+  const quietTimer = setInterval(() => {
+    const { quiet, status } = claudeNow();
+    if (quiet || status !== shown) refresh();
+  }, 60000);
   disposables.push({ dispose: () => clearInterval(quietTimer) });
 
   // ---------- Bonks while Claude works ----------
@@ -578,7 +591,7 @@ ${scripts}
   let lastUsed = 0;
   let worked = 0;
   const noticeUse = (state) => { if (state.focused && state.active) lastUsed = Date.now(); };
-  const claudeBusy = () => ['thinking', 'coding'].includes(claudeNow().status);
+  const claudeBusy = () => claudeNow().busy;
   function workTick() {
     noticeUse(vscode.window.state);
     if (Date.now() - lastUsed > 60000 && !claudeBusy()) return;
@@ -611,7 +624,7 @@ ${scripts}
     if (JSON.stringify(usage.summary(folders())) !== before) refresh();
   }
   const countSoon = () => { countUsage().catch((err) => console.error('Cursed Arcade (usage):', err)); };
-  const usageTimer = setInterval(countSoon, 30000);
+  const usageTimer = setInterval(countSoon, 10000); // also how soon the hammer notices Claude is working again
   disposables.push({ dispose: () => clearInterval(usageTimer) });
 
   // ---------- Buttons along the bottom edge ----------

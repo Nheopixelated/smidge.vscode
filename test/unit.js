@@ -285,6 +285,45 @@ test('the Arcade starts even when old Claude signals are waiting', async () => {
     fs.appendFileSync(link.log, JSON.stringify({ time: Date.now(), event: 'Stop', folder: project }) + '\n');
     await new Promise((r) => setTimeout(r, 300));
 
+    // The hammer must not stop while Claude is still going. The chat files show who is working.
+    const chats = path.join(config, 'projects', 'game');
+    fs.mkdirSync(chats, { recursive: true });
+    let replies = 0;
+    const reply = async (who, stop) => {
+      const line = { type: 'assistant', sessionId: 'A', ...who, cwd: project, timestamp: new Date().toISOString(), message: { id: `r${replies++}`, stop_reason: stop, usage: { output_tokens: 1 } } };
+      fs.appendFileSync(path.join(chats, 'a.jsonl'), JSON.stringify(line) + '\n');
+    };
+    const signal = async (event, notice) => {
+      fs.appendFileSync(link.log, JSON.stringify({ time: Date.now(), event, notice, folder: project }) + '\n');
+      await new Promise((r) => setTimeout(r, 300));
+    };
+    // Looks again until it is true, because a busy disk can take a moment
+    const becomes = async (...wanted) => {
+      for (let i = 0; i < 60 && String(now()) !== String(wanted); i++) {
+        await ready({ type: 'ready' }); // also makes it look at the chat files
+        await new Promise((r) => setTimeout(r, 50));
+      }
+      assert.deepEqual(now(), wanted);
+    };
+    const now = () => { const { status, busy } = arcade.snapshot().claude; return [status, busy]; };
+    const helper = { isSidechain: true, agentId: 'h' };
+    await becomes('idle', false);
+    await reply(helper, 'tool_use'); // the chat stopped, but its background helper did not
+    await becomes('thinking', true);
+    assert.match(arcade.snapshot().claude.activity[0].text, /still working/);
+    await reply(helper, 'end_turn');
+    await becomes('idle', false);
+    await signal('UserPromptSubmit');
+    await reply({}, 'tool_use');
+    await signal('Notification', 'permission_prompt');
+    await becomes('waiting', false);
+    await reply(helper, 'tool_use'); // a helper works on, but the question still needs you
+    await becomes('waiting', true);
+    await reply({}, 'tool_use'); // you answered, so the chat carries on
+    await becomes('thinking', true);
+    await signal('Interrupt');
+    await becomes('idle', false);
+
     // Away from the computer: nothing. Using VS Code for 2 minutes: 1 XP.
     for (let i = 0; i < 20; i++) arcade.workTick();
     assert.equal(arcade.snapshot().level.xp, 1);
