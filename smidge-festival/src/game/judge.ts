@@ -5,6 +5,11 @@ import type { Rules } from './difficulty';
 export type Judgment = 'perfect' | 'great' | 'good' | 'miss';
 export const POINTS: Record<Judgment, number> = { perfect: 100, great: 75, good: 50, miss: 0 };
 const WORTH: Record<Judgment, number> = { perfect: 1, great: 0.75, good: 0.5, miss: 0 };
+// Pressing a key with no note near is a stray press. Each one breaks the combo. A few slips don't touch the
+// accuracy, but many do, so hammering all the keys can't earn a grade.
+const LATE = 0.1; // seconds after a missed note in which a late press is not counted as stray too
+export const accuracyOf = (worth: number, judged: number, strays: number) =>
+  (judged ? worth / (judged + Math.max(0, strays - 5 - judged * 0.2) * 0.5) : 1);
 // Smidge Power
 export const POWER = { needs: 0.5, lasts: 15, times: 2 }; // charge to start, seconds for a full meter, points multiplier
 const CHARGE: Record<Judgment, number> = { perfect: 0.02, great: 0.015, good: 0.01, miss: 0 }; // each times rules.charge
@@ -30,6 +35,7 @@ export class Judge {
   bestCombo = 0;
   counts: Record<Judgment, number> = { perfect: 0, great: 0, good: 0, miss: 0 };
   notes: LiveNote[] = []; // in time order, trimmed as they pass
+  strays = 0; // presses with no note near, after the first note
   boosts = 0; // times Smidge Power was used
   boostPoints = 0; // extra points it gave
   private offBy = 0; // total of (press time - note time), to suggest a timing offset
@@ -48,10 +54,9 @@ export class Judge {
   get multiplier() { return Math.min(4, 1 + Math.floor(this.combo / 10)); }
   get judged() { return this.counts.perfect + this.counts.great + this.counts.good + this.counts.miss; }
   get accuracy() {
-    if (!this.judged) return 1;
     let sum = 0;
     for (const j of Object.keys(WORTH) as Judgment[]) sum += WORTH[j] * this.counts[j];
-    return sum / this.judged;
+    return accuracyOf(sum, this.judged, this.strays);
   }
   // Positive means you tend to press late.
   get averageOffset() {
@@ -86,7 +91,8 @@ export class Judge {
     const note = this.notes.find((n) => n.lane === lane && n.state === 'waiting');
     const off = note ? time - note.time : -Infinity;
     if (!note || Math.abs(off) > good + 1e-6) {
-      if (this.rules.strict && this.judged) {
+      if (this.judged && !this.excused(lane, time)) {
+        this.strays++;
         this.combo = 0;
         this.emit({ type: 'miss', note: null, lane });
       }
@@ -103,6 +109,11 @@ export class Judge {
     if (note.dur) this.holding[lane] = note;
     this.emit({ type: 'hit', note, judgment, early: -off, points });
     this.fill(CHARGE[judgment], time);
+  }
+
+  // A bit too late for a note that was already missed, or taking a long note back up after letting go
+  private excused(lane: number, time: number) {
+    return this.notes.some((n) => n.lane === lane && ((n.state === 'missed' && time <= n.time + this.rules.windows.good + LATE) || (n.state === 'dropped' && time <= n.time + n.dur)));
   }
 
   release(lane: number, time: number) {

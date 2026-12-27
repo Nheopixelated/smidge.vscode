@@ -1,7 +1,10 @@
 import { expect, test, vi } from 'vitest';
+import { ChartWriter } from '../src/game/chart';
 import { DIFFICULTIES, RULES } from '../src/game/difficulty';
 import { Input } from '../src/game/input';
 import { Judge, POINTS, POWER, type GameEvent } from '../src/game/judge';
+import { findSong } from '../src/music/songs';
+import { openSong } from '../src/music/source';
 
 const tap = (id: number, time: number, lane = 0, dur = 0) => ({ id, time, lane, dur });
 const make = (d: keyof typeof RULES = 'normal') => {
@@ -43,15 +46,51 @@ test('a late press takes the next note, not the one that already went by', () =>
   expect(judge.counts).toMatchObject({ miss: 1, perfect: 1 });
 });
 
-test('stray presses are free on Normal and break the combo on Hard', () => {
-  for (const [d, combo] of [['normal', 1], ['hard', 0]] as const) {
+test.each(DIFFICULTIES)('%s: a press with no note near breaks the combo, but one slip keeps the accuracy', (d) => {
+  const { judge, log } = make(d);
+  judge.add([tap(1, 1), tap(2, 9)]);
+  judge.press(3, 0.2); // before the first note you may test your keys
+  expect(judge.strays).toBe(0);
+  judge.press(0, 1);
+  judge.press(2, 3);
+  expect([judge.combo, judge.strays, judge.accuracy]).toEqual([0, 1, 1]);
+  judge.press(0, 9);
+  expect(judge.bestCombo).toBeLessThan(judge.judged); // no full combo any more
+  expect(log.map((e) => e.type)).toEqual(['hit', 'miss', 'hit']);
+});
+
+test('a late press for a missed note, and picking up a dropped long note, are not punished twice', () => {
+  const { judge } = make('easy');
+  judge.add([tap(1, 1, 1), tap(2, 1, 0), tap(3, 2, 2, 2), tap(4, 9)]);
+  judge.press(1, 1);
+  judge.press(0, 1.25); // the note in lane 0 is gone since 1.17
+  expect(judge.strays).toBe(0);
+  judge.press(0, 1.4);
+  expect(judge.strays).toBe(1);
+  judge.press(2, 2);
+  judge.release(2, 2.5);
+  judge.press(2, 2.7);
+  expect([judge.strays, judge.combo]).toEqual([1, 1]);
+  judge.press(2, 4.2);
+  expect([judge.strays, judge.combo]).toEqual([2, 0]);
+});
+
+test('hammering all four keys earns no combo, no grade and hardly any points, however fast', () => {
+  for (const d of DIFFICULTIES) for (const gap of [0.03, 0.08, 0.13, 0.2]) {
+    const music = openSong(2323, { song: findSong('rain-on-the-fast-lane') }), chart = new ChartWriter(d, 2323);
     const { judge } = make(d);
-    judge.add([tap(1, 1), tap(2, 9)]);
-    judge.press(0, 1);
-    judge.press(2, 3);
-    expect(judge.combo).toBe(combo);
-    expect(judge.accuracy).toBe(1);
+    for (let i = 0; music.section(i).start < music.endsAt - 1e-6; i++) judge.add(chart.write(music.section(i)));
+    for (let time = 0; time < music.endsAt; time += gap) for (let lane = 0; lane < 4; lane++) { judge.press(lane, time); judge.release(lane, time + 0.02); }
+    expect(judge.accuracy, `${d} every ${gap}`).toBeLessThan(0.4); // the daily song needs more than this
+    expect(judge.bestCombo, `${d} every ${gap}`).toBeLessThan(judge.judged / 4);
   }
+});
+
+test('a real player with some slips keeps the grade', () => {
+  const { judge } = make();
+  for (let i = 0; i < 200; i++) judge.add([tap(i, i + 1)]);
+  for (let i = 0; i < 200; i++) { judge.press(0, i + 1); if (i % 5 === 0) judge.press(1, i + 1.5); }
+  expect([judge.strays, judge.accuracy]).toEqual([40, 1]);
 });
 
 test('the multiplier climbs every ten notes and stops at four', () => {
