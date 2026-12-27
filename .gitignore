@@ -1,0 +1,31 @@
+# Downloaded packages (npm install brings these back)
+node_modules/
+
+# Secrets, passwords and API keys: never upload these
+.env
+.env.*
+!.env.example
+.credentials.json
+credentials.json
+secrets.json
+*.pem
+*.key
+*.pfx
+*.p12
+id_rsa*
+id_ed25519*
+.npmrc
+
+# Personal Claude Code settings
+.claude/settings.local.json
+
+# Logs and temporary files
+*.log
+*.tmp
+*.tsbuildinfo
+.cache/
+
+# Files made by Windows and macOS
+Thumbs.db
+desktop.ini
+.DS_Store
