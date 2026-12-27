@@ -2,30 +2,16 @@
 import * as THREE from 'three';
 import { blocks, disposeTree, type Block } from '../scene/blocks';
 import { floorLift, motion, newMotion, pace, Settle, stepsAt } from './motion';
+import { bodyBlocks, DEFAULT_OUTFIT, findItem, type Outfit } from './outfits';
 import type { Performer, Pose } from './types';
 
-const C = {
-  body: '#e88a5c', shade: '#bd6240', light: '#ffb990', eye: '#1a1026', white: '#ffffff', cheek: '#ff8aa8',
-  hat: '#7a35c4', hatLight: '#a855f7', hatDark: '#542089', gold: '#ffd166', iron: '#c9bceb', dark: '#2a1c4a'
-};
+// His own colors, hats and accessories are in outfits.ts
+const C = { eye: '#1a1026', white: '#ffffff', cheek: '#ff8aa8', gold: '#ffd166', iron: '#c9bceb', dark: '#2a1c4a' };
 const PIXEL = 0.058; // size of one Smidge pixel in the world
 const FRONT = 8; // how far the face is from the middle
 
 const FACES = ['open', 'blink', 'happy', 'dizzy', 'wide', 'sad', 'wink', 'sparkle'] as const;
 type Face = (typeof FACES)[number];
-
-// The first block hides inside the head, so no gap shows when the hat bounces
-const HAT: Block[] = [
-  [0, -2.5, 0, 17, 2.6, 9, C.hatDark],
-  [0, 0, 0, 22, 2, 18, C.hatLight], [0, 2, 0, 15, 3, 13, C.hat], [0, 2.8, 0, 15.6, 1.2, 13.6, C.gold],
-  [0, 5, 0, 11, 3, 9, C.hat]
-];
-// The top of the hat is separate, so it can flop about a little behind the rest
-const BEND = 7;
-const TIP: Block[] = [
-  [1, 7 - BEND, 0, 8, 4, 7, C.hat], [3, 11 - BEND, 0, 6, 2, 5, C.hat],
-  [6, 11.5 - BEND, 0, 4, 2, 4, C.hatDark], [8.5, 10.5 - BEND, 0, 2.4, 2.4, 2.4, C.gold]
-];
 
 function eyes(face: Face): Block[] {
   const z = FRONT + 0.2;
@@ -62,10 +48,12 @@ export class BlockSmidge implements Performer {
   readonly object = new THREE.Group();
   private whole = new THREE.Group(); // moves and turns everything
   private body = new THREE.Group(); // tips and squashes, while the feet stay flat on the floor
-  private hat = blocks(HAT);
-  private tip = blocks(TIP);
+  private hat = new THREE.Group();
+  private tip = new THREE.Group(); // the top of the hat, which flops about a little behind the rest
+  private flap = new THREE.Group(); // a cape or wings
+  private dressed: THREE.Mesh[] = []; // everything that changes with the outfit
   private faces = {} as Record<Face, THREE.Mesh>;
-  private feet: THREE.Mesh[] = [];
+  private feet: THREE.Group[] = [];
   private arms: THREE.Group[] = [];
   private mouth: THREE.Mesh;
   private smile: THREE.Mesh;
@@ -81,12 +69,7 @@ export class BlockSmidge implements Performer {
     this.whole.scale.setScalar(PIXEL);
     this.object.add(this.whole);
     this.whole.add(this.body);
-    this.body.add(blocks([
-      [0, 2, 0, 22, 17, 12, C.body], [0, 3, 0, 24, 15, 14, C.body], [0, 4, 0, 26, 13, 16, C.body],
-      [0, 2.6, 0, 24.6, 2, 14.6, C.shade], [-6, 15.4, 5, 6, 1.4, 5, C.light],
-      [-8.5, 5.4, FRONT, 2.6, 1.4, 0.8, C.cheek], [8.5, 5.4, FRONT, 2.6, 1.4, 0.8, C.cheek]
-    ]), this.hat);
-    this.tip.position.y = BEND;
+    this.body.add(this.hat, this.flap);
     this.hat.add(this.tip);
     for (const face of FACES) this.body.add((this.faces[face] = blocks(eyes(face))));
     const z = FRONT + 0.2;
@@ -97,15 +80,13 @@ export class BlockSmidge implements Performer {
     this.mouth.position.y = 6.8;
     this.body.add(this.smile, this.frown, this.mouth);
     for (const [x, fz] of [[-8, 3.5], [8, 3.5], [-8, -3.5], [8, -3.5]]) {
-      // The upper half hides in the body, and shows as a leg when he leans or jumps
-      const foot = blocks([[0, 0, 0, 4.4, 7.5, 4.4, C.shade]]);
+      const foot = new THREE.Group();
       foot.position.set(x, 0, fz);
       this.feet.push(foot);
       this.whole.add(foot);
     }
     for (const side of [-1, 1]) {
       const arm = new THREE.Group();
-      arm.add(blocks([[side * 1.7, -2.2, 0, 6.4, 4.4, 4.4, C.body]])); // starts inside the body, so the shoulder never opens
       arm.position.set(side * 13, 9, 1);
       this.arms.push(arm);
       this.body.add(arm);
@@ -113,6 +94,35 @@ export class BlockSmidge implements Performer {
     // Held at the middle of its handle
     this.mic = blocks([[0, -3.5, 0, 1.8, 7, 1.8, C.dark], [0, 3.5, 0, 3.6, 3.6, 3.6, C.iron]]);
     this.body.add(this.mic);
+    this.wear(DEFAULT_OUTFIT);
+  }
+
+  wear(outfit: Outfit) {
+    for (const mesh of this.dressed) { mesh.removeFromParent(); mesh.geometry.dispose(); }
+    this.dressed = [];
+    const put = (place: THREE.Group, list: Block[] = [], glow = false) => {
+      if (!list.length) return;
+      const mesh = blocks(list, glow);
+      this.dressed.push(mesh);
+      place.add(mesh);
+    };
+    const skin = (findItem(outfit.color) ?? findItem(DEFAULT_OUTFIT.color)!).skin!;
+    put(this.body, bodyBlocks(skin));
+    // The upper half hides in the body, and shows as a leg when he leans or jumps
+    for (const foot of this.feet) put(foot, [[0, 0, 0, 4.4, 7.5, 4.4, skin.shade]]);
+    // Starts inside the body, so the shoulder never opens
+    this.arms.forEach((arm, i) => put(arm, [[(i ? 1 : -1) * 1.7, -2.2, 0, 6.4, 4.4, 4.4, skin.body]]));
+
+    const hat = findItem(outfit.hat)?.hat;
+    put(this.hat, hat?.base);
+    put(this.tip, hat?.tip, hat?.glow);
+    this.tip.position.y = hat?.bend ?? 0;
+    for (const extra of [findItem(outfit.face)?.extra, findItem(outfit.body)?.extra]) {
+      put(this.body, extra?.blocks);
+      if (!extra?.flap) continue;
+      put(this.flap, extra.flap);
+      this.flap.position.set(...extra.from!);
+    }
   }
 
   update(p: Pose) {
@@ -133,6 +143,9 @@ export class BlockSmidge implements Performer {
     this.hat.position.y = 18.4 + THREE.MathUtils.clamp(fall * 9 + p.snare * 0.4 * (1 - p.still), 0, 1.6);
     this.hat.rotation.set(THREE.MathUtils.clamp(lateLean * 0.5, -0.1, 0.1), 0, THREE.MathUtils.clamp(lateTilt * 0.7, -0.12, 0.12));
     this.tip.rotation.set(THREE.MathUtils.clamp(lateLean * 1.5, -0.3, 0.3), 0, THREE.MathUtils.clamp(lateTilt * 2 + fall * 1.2, -0.32, 0.32));
+
+    // A cape blows back while he runs and lifts when he drops
+    this.flap.rotation.x = THREE.MathUtils.clamp((p.mode === 'runner' ? 0.16 : 0.07) + fall * 1.6 - lateLean, 0.02, 0.6);
 
     this.moveFeet(p, m.step, m.stride, m.knee);
     this.moveArms(p);

@@ -9,7 +9,7 @@ import type { Performer } from './types';
 //
 //   const MY_SMIDGE: string = 'smidge.glb';
 //
-// Leave it empty ('') to use the built-in block Smidge.
+// Leave it empty ('') to use the built-in block Smidge. The outfits from the shop only fit him.
 // ---------------------------------------------------------------------------
 const MY_SMIDGE: string = '';
 

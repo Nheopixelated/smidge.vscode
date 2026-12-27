@@ -1,5 +1,6 @@
 import type * as THREE from 'three';
 import type { SmidgeMode } from '../settings';
+import type { Outfit } from './outfits';
 
 // Everything a Smidge needs to know to perform, worked out fresh every frame.
 export interface Pose {
@@ -33,5 +34,6 @@ export interface Pose {
 export interface Performer {
   object: THREE.Object3D; // stands on y = 0, about 1.6 units tall, facing the player (+z)
   update(pose: Pose): void;
+  wear?(outfit: Outfit): void; // only the block Smidge can change clothes
   dispose(): void;
 }
