@@ -199,6 +199,7 @@ button.lane-key:hover { background: var(--raised); }
 .shop-item.sure { border-color: var(--green); } .shop-sure { padding: 0 12px; border-radius: 5px; background: var(--green); color: #140a24; font-weight: 700; }
 .shop-foot { grid-area: foot; display: flex; align-items: center; gap: 22px; min-height: 62px; } .shop-foot .small-button { align-self: center; flex: none; } .shop-foot [role='status'] { display: grid; gap: 6px; } .shop-foot .pixel { font-size: 17px; color: var(--gold); max-width: 100%; }
 .j-perfect { color: var(--gold); } .j-great { color: var(--green); } .j-good { color: var(--cyan); } .j-miss { color: var(--red); }
+.j-stray { color: var(--soft); }
 .facts .j-power { grid-column: 1 / -1; color: var(--pink); }
 .tip { background: var(--panel); border: 2px solid var(--line); border-radius: 10px; padding: 12px 16px; }
 .tip { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }

@@ -9,12 +9,12 @@ import { Stage } from '../scene/Stage';
 import type { View } from '../scene/view';
 import { load, save, type Best, type Saved, type Settings, type SongBest } from '../settings';
 import { ChartWriter } from './chart';
-import { balance, dailySong, dayNumber, dayOf, endlessPay, finishDaily, payFor, type Gain, type Pay } from './coins';
+import { balance, DAILY_NEEDS, dailySong, dayNumber, dayOf, endlessPay, finishDaily, payFor, type Gain, type Pay } from './coins';
 import { levelOf } from './levels';
 import { RULES, type Difficulty } from './difficulty';
 import { Input } from './input';
 import { gradeOf, type Grade } from './grade';
-import { Judge, POINTS, POWER, type GameEvent, type Judgment } from './judge';
+import { accuracyOf, Judge, POINTS, POWER, type GameEvent, type Judgment } from './judge';
 import { Store } from './store';
 
 // mode: Song Select or Endless. play: Endless difficulties. songs: the song list
@@ -23,6 +23,8 @@ export interface Results extends Best { difficulty: Difficulty; counts: Record<J
   song: SongInfo | null; // the picked song, or null for Endless
   finished: boolean; // false when a picked song was stopped early
   grade: Grade; full: boolean; // full = full combo
+  strays: number; // presses with no note near
+  dailyMissed: boolean; // it was the daily song, but not accurate enough to count
   songs: number; topBpm: number; // Endless: songs completed, and the fastest speed reached
   pay: Pay | null; // Smidge Coins earned, or null when there were none
   unlocked: Item[]; // special shop items this run has just unlocked
@@ -65,13 +67,14 @@ export class Game {
   private last: [Difficulty, number, Plan, AudioBuffer | null] | null = null; // the latest real run, for Restart
   private request = 0; // counts songs asked for, so a slow one can't start after you changed your mind
   // Endless: the songs written so far that are not over yet, and how you did in them
-  private songs: { song: number; start: number; judged: number; good: number; clean: boolean }[] = [];
+  private songs: { song: number; start: number; judged: number; good: number; strays: number; clean: boolean }[] = [];
   private songsDone = 0;
   private topBpm = 0;
   private bestBefore = 0; // best score when this run began
   private live = false; // true in a real run, false in the menu's self-playing show
   private pay: Pay | null = null; // what this run has earned so far
   private unlocked: Item[] = [];
+  private dailyMissed = false;
   private day = ''; // the date this run began, so a daily song that ends after midnight still counts
   private input: Input;
   private lastFrame = performance.now();
@@ -203,7 +206,7 @@ export class Game {
   private writeNotes(until: number, from = 0) {
     const { song } = this.conductor!;
     for (let s = song.section(this.charted); s.start < until; s = song.section(++this.charted)) {
-      if (this.songs.at(-1)?.song !== s.song) this.songs.push({ song: s.song, start: s.start, judged: 0, good: 0, clean: true });
+      if (this.songs.at(-1)?.song !== s.song) this.songs.push({ song: s.song, start: s.start, judged: 0, good: 0, strays: 0, clean: true });
       this.judge.add(this.chart.write(s).filter((n) => n.time >= from));
     }
   }
@@ -240,6 +243,7 @@ export class Game {
     this.live = true;
     this.pay = null;
     this.unlocked = [];
+    this.dailyMissed = false;
     this.day = dayOf();
     this.last = [difficulty, seed, plan, track];
     this.ui.set({ screen: 'playing', results: null, loading: null, problem: '' });
@@ -302,7 +306,9 @@ export class Game {
       this.ui.set({ songBests: next });
       if (this.pay) return this.store(); // paid already, when you paused during the last chord
       // The day is only passed on when it is new, so the same daily song pays its bonus once
-      const daily = song.id === dailySong(this.day).id && j.accuracy > 0 && !(dayNumber(purse.daily.day) >= dayNumber(this.day));
+      const open = song.id === dailySong(this.day).id && !(dayNumber(purse.daily.day) >= dayNumber(this.day));
+      const daily = open && j.accuracy >= DAILY_NEEDS;
+      this.dailyMissed = open && !daily;
       const streak = daily ? finishDaily(purse.daily, this.day).streak : 0;
       this.pay = payFor(levelOf(song.id, this.difficulty), this.difficulty, j.accuracy, j.bestCombo === j.judged, streak);
       this.earn({ coins: this.pay.total, day: daily ? this.day : undefined });
@@ -363,7 +369,7 @@ export class Game {
       this.ui.set({ screen: 'results', back: 'main', results: {
         score, accuracy: j.accuracy, combo: j.bestCombo, difficulty, counts: { ...j.counts },
         offset: Math.round(j.averageOffset * 1000), newBest: finished && score > this.bestBefore,
-        song: plan.song ?? null, finished, grade: gradeOf(j.accuracy), full: j.bestCombo === j.judged, pay: this.pay, unlocked: this.unlocked, songs: songsDone, topBpm, boosts: j.boosts, boostPoints: Math.round(j.boostPoints)
+        song: plan.song ?? null, finished, grade: gradeOf(j.accuracy), full: j.bestCombo === j.judged, pay: this.pay, unlocked: this.unlocked, strays: j.strays, dailyMissed: this.dailyMissed, songs: songsDone, topBpm, boosts: j.boosts, boostPoints: Math.round(j.boostPoints)
       } });
     } else this.go('main', 'main');
     this.show();
@@ -407,7 +413,7 @@ export class Game {
       const time = e.note?.time ?? this.now();
       const song = this.songs.findLast((s) => s.start <= time + 1e-6) ?? this.songs[0];
       if (song && e.note) { song.judged++; song.good += e.type === 'hit' ? POINTS[e.judgment] / 100 : 0; }
-      if (song && e.type === 'miss') song.clean = false;
+      if (song && e.type === 'miss') { song.clean = false; if (!e.note) song.strays++; }
     }
     const band = this.conductor!.band;
     const t = performance.now() / 1000;
@@ -445,16 +451,17 @@ export class Game {
 
   // Endless: how the song that just ended went
   private recap() {
-    const { judged, good, clean } = this.songs.shift()!;
+    const { judged, good, strays, clean } = this.songs.shift()!;
     this.songsDone++;
     if (!judged) return;
-    const coins = endlessPay(this.difficulty, good / judged);
+    const accuracy = accuracyOf(good, judged, strays);
+    const coins = endlessPay(this.difficulty, accuracy);
     if (coins) {
       const total = (this.pay?.total ?? 0) + coins;
       this.pay = { parts: [['Songs cleared', total]], total };
       this.earn({ coins });
     }
-    this.hud.set({ recap: `Song ${this.songsDone} cleared: ${Math.floor((good / judged) * 100 + 1e-6)}%${clean ? ', full combo!' : ''}${coins ? ` +${coins} coins` : ''}`, recapId: this.hud.get().recapId + 1 });
+    this.hud.set({ recap: `Song ${this.songsDone} cleared: ${Math.floor(accuracy * 100 + 1e-6)}%${clean ? ', full combo!' : ''}${coins ? ` +${coins} coins` : ''}`, recapId: this.hud.get().recapId + 1 });
   }
 
   private updateHud(change: Partial<Hud> = {}) {

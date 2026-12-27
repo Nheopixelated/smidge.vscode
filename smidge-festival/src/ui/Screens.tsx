@@ -148,6 +148,7 @@ export const ResultsScreen = ({ game }: P) => {
         {r.song && r.finished && r.full && <strong className="full">Full combo!</strong>}</div></div>
       {r.pay && r.pay.total > 0 && <div className="pay"><strong><Coins plus n={r.pay.total} /></strong><p>{r.pay.parts.map(([what, coins]) => <span key={what}>{what} {coins}</span>)}</p>
         <button className="small-button" onClick={() => { game.click(); game.go('shop'); }}>Shop</button></div>}
+      {r.dailyMissed && <p className="tip">Get at least 40% accuracy to finish the daily song. You can try again as often as you like.</p>}
       {r.unlocked.length > 0 && <p className="tip new-item"><b>New for Smidge:</b> {r.unlocked.map((i) => i.name).join(', ')}! Put it on in the shop.</p>}
       <dl className="facts">
         <div><dt>Accuracy</dt><dd>{percent(r.accuracy)}</dd></div>
@@ -158,9 +159,10 @@ export const ResultsScreen = ({ game }: P) => {
         <div className="j-great"><dt>Great</dt><dd>{r.counts.great}</dd></div>
         <div className="j-good"><dt>Good</dt><dd>{r.counts.good}</dd></div>
         <div className="j-miss"><dt>Miss</dt><dd>{r.counts.miss}</dd></div>
+        {r.strays > 0 && <div className="j-stray"><dt>Extra presses</dt><dd>{r.strays}</dd></div>}
         {r.boosts > 0 && <div className="j-power"><dt>Smidge Power</dt><dd>+{r.boostPoints.toLocaleString('en-US')} points, used {r.boosts === 1 ? 'once' : `${r.boosts} times`}</dd></div>}
       </dl>
-      {hits >= 25 && Math.abs(r.offset) >= 12 && (fixed ? <p className="tip">Timing fixed. The next run will feel closer to the music.</p> : (
+      {hits >= 25 && r.strays < hits / 2 && Math.abs(r.offset) >= 12 && (fixed ? <p className="tip">Timing fixed. The next run will feel closer to the music.</p> : (
         <p className="tip">You press about {Math.abs(r.offset)} ms {r.offset > 0 ? 'late' : 'early'} on average.{' '}
           <button className="small-button" onClick={() => { game.change({ offset: wanted }); setFixed(true); }}>Fix my timing</button></p>
       ))}
@@ -192,9 +194,9 @@ export const Help = ({ game }: P) => {
         <div><dt>Levels</dt><dd>Every song has a level from 1 to 10 on each difficulty. The higher the level, the busier the notes.</dd></div>
         <div><dt>Smidge Coins</dt><dd>Finish a song to earn coins. Harder songs pay more, and good grades and full combos pay extra. Endless pays a little for every song you clear. Stopping a picked song early pays nothing.</dd></div>
         <div><dt>Shop</dt><dd>Spend your coins on hats, colors and accessories for Smidge. A few special things can't be bought, only earned.</dd></div>
-        <div><dt>Daily song</dt><dd>One song a day, the same for everybody. Finish it on any difficulty for bonus coins. Play every day and the bonus grows.</dd></div>
+        <div><dt>Daily song</dt><dd>One song a day, the same for everybody. Finish it on any difficulty with at least 40% accuracy for bonus coins. Play every day and the bonus grows.</dd></div>
         <div><dt>No game over</dt><dd>You can't fail. Miss as many notes as you like.</dd></div>
-        <div><dt>Hard and Expert</dt><dd>Pressing a key when no note is near also breaks your combo.</dd></div>
+        <div><dt>No spamming</dt><dd>Pressing a key when no note is near breaks your combo. A few slips don't change your accuracy, but many extra presses do.</dd></div>
       </dl>
       <div className="foot"><Back game={game} first /></div>
     </div>

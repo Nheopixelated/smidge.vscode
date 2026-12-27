@@ -35,6 +35,7 @@ export function payFor(level: number, difficulty: Difficulty, accuracy: number, 
 export const endlessPay = (difficulty: Difficulty, accuracy: number) => Math.round(EXTRA[difficulty] * accuracy);
 
 // ---------- Daily song ----------
+export const DAILY_NEEDS = 0.4; // accuracy
 export const dailyBonus = (streak: number) => 40 + 10 * Math.min(10, streak);
 const two = (n: number) => String(n).padStart(2, '0');
 export const dayOf = (date = new Date()) => `${date.getFullYear()}-${two(date.getMonth() + 1)}-${two(date.getDate())}`;
