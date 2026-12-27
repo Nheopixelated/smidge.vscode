@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { disposeTree } from '../scene/blocks';
-import { floorLift, motion, newMotion, Settle } from './motion';
+import { floorLift, motion, newMotion, pace, Settle } from './motion';
 import type { Performer, Pose } from './types';
 
 const EXTRA = { idle: /idle|stand|breath/i, cheer: /cheer|celebrat|victory/i, boost: /boost|power/i };
@@ -76,7 +76,7 @@ export class ModelSmidge implements Performer {
     for (const [clip, a] of this.actions) {
       a.action.setEffectiveWeight(a.weight / Math.max(0.001, total)); // always adds up to one whole body
       // Follows the beat, not the wall clock. Only the idle animation keeps going while paused.
-      const amount = EXTRA.idle.test(clip.name) ? seconds : beats * 0.5;
+      const amount = EXTRA.idle.test(clip.name) ? seconds : beats * 0.5 * pace(p);
       a.action.timeScale = amount > 0 && amount < 1 ? amount : 0;
     }
     this.mixer.update(1); // each animation moves by its own timeScale from above

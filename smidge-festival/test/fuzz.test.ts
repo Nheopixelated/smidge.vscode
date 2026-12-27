@@ -8,7 +8,7 @@ import { makeRng, SongWriter } from '../src/music/song';
 test.each(DIFFICULTIES)('%s: random playing keeps the score honest', (d) => {
   for (let seed = 1; seed <= 12; seed++) {
     const rng = makeRng(seed);
-    const song = new SongWriter(seed);
+    const song = new SongWriter(seed, seed % 2 ? {} : { vibe: 'fast' }); // half of them with the fastest songs
     const chart = new ChartWriter(d, seed);
     const seen = new Map<number, string>();
     const judge = new Judge(RULES[d], (e) => {

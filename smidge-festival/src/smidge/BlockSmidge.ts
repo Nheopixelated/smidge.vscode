@@ -1,7 +1,7 @@
 // The original Smidge: the same little pixel wizard as in the Cursed Arcade, built from 3D blocks.
 import * as THREE from 'three';
 import { blocks, disposeTree, type Block } from '../scene/blocks';
-import { floorLift, motion, newMotion, Settle } from './motion';
+import { floorLift, motion, newMotion, pace, Settle, stepsAt } from './motion';
 import type { Performer, Pose } from './types';
 
 const C = {
@@ -118,7 +118,7 @@ export class BlockSmidge implements Performer {
   update(p: Pose) {
     const m = motion(p, this.now);
     // Where he was a moment ago in the song: the hat still thinks he is there
-    Object.assign(this.earlier, p).beat = p.beat - (p.mode === 'runner' ? 0.08 : 0.14);
+    Object.assign(this.earlier, p).beat = p.beat - (p.mode === 'runner' ? 0.08 : 0.14) / pace(p);
     const ago = motion(this.earlier, this.ago);
     const lateTilt = ago.tilt - m.tilt, lateLean = ago.lean + ago.nod - m.lean - m.nod, fall = ago.y - m.y;
     this.settle.smooth(p, m);
@@ -140,10 +140,10 @@ export class BlockSmidge implements Performer {
   }
 
   private moveFeet(p: Pose, step: number, stride: number, knee: number) {
-    const run = p.beat * Math.PI * (p.calm ? 1 : 2);
+    const run = stepsAt(p) * Math.PI;
     this.feet.forEach((foot, i) => {
       const home = i < 2 ? 3.5 : -3.5;
-      // Feet work in crossed pairs. One pair lands on the beat, the other halfway to the next.
+      // Feet work in crossed pairs. One pair lands on every even step, the other on every odd one.
       const phase = run + (i === 0 || i === 3 ? 0 : Math.PI);
       const lift = Math.max(0, i % 2 ? -step : step);
       if (p.mode === 'runner') foot.position.set(foot.position.x, Math.max(0, -Math.sin(phase)) * 2.4 * knee + lift * 1.6, home + Math.cos(phase) * 3 * stride);

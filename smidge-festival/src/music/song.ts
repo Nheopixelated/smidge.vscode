@@ -2,10 +2,20 @@
 // speakers (synth.ts) and the notes you play (chart.ts) read that same list.
 // The same seed always writes the same music.
 
+import { playBars, ringBars, vibeOf, type SongInfo } from './songs';
+
 export type StyleId =
   | 'electronic' | 'chiptune' | 'synthwave' | 'dance' | 'retro'
-  | 'futurebass' | 'disco' | 'dreampop' | 'edm' | 'boss' | 'cozy' | 'rock' | 'fantasy';
-export type SectionKind = 'intro' | 'verse' | 'build' | 'chorus' | 'break' | 'breakdown' | 'climax';
+  | 'futurebass' | 'disco' | 'dreampop' | 'edm' | 'boss' | 'cozy' | 'rock' | 'fantasy'
+  | 'eurodance' | 'hardcore' | 'dnb' | 'punk' | 'glitch' | 'blocks';
+export type SectionKind = 'intro' | 'verse' | 'build' | 'chorus' | 'break' | 'breakdown' | 'climax' | 'outro'; // outro: the last chord of a picked song, ringing out
+
+// What to write. Nothing means Endless with every style.
+export interface Plan {
+  song?: SongInfo; // just this one song, with a real ending
+  vibe?: 'chill' | 'fast'; // Endless with only slow or only fast styles
+  climb?: boolean; // Endless where every song is a little faster than the last
+}
 export type Part = 'kick' | 'snare' | 'hat' | 'openhat' | 'crash' | 'bass' | 'lead' | 'arp' | 'pad' | 'riser' | 'clap' | 'tom' | 'stab' | 'bell' | 'counter';
 
 export interface SongEvent {
@@ -15,6 +25,7 @@ export interface SongEvent {
   dur: number; // seconds
   pitch: number; // MIDI number, 0 for drums (toms have one: high, middle or low)
   vel: number;
+  fade?: boolean; // dies away slowly instead of being held: the last chord of a song
 }
 
 // The key and chord of one bar. The chord is a place in the scale: 0 is home.
@@ -58,12 +69,13 @@ const MAJOR = [0, 2, 4, 5, 7, 9, 11];
 const DORIAN = [0, 2, 3, 5, 7, 9, 10]; // minor, but brighter: funky
 const MIXOLYDIAN = [0, 2, 4, 5, 7, 9, 10]; // major with a bluesy top: rock
 const LYDIAN = [0, 2, 4, 6, 7, 9, 11]; // major with a raised fourth: magical
+const PHRYGIAN = [0, 1, 3, 5, 7, 8, 10]; // minor with a low second note: nervous
 const HARMONIC = [0, 2, 3, 5, 7, 8, 11]; // minor with a sharp edge: dangerous
 
 // One bar is 16 letters. Drums: x = hit, o = soft hit, . = nothing. Toms: h high, m middle, l low.
 // Bass: 1 root, 5 fifth, 8 octave, n = the note next door to the coming chord.
-// Bass and stabs (short chords): - keeps the note ringing.
-interface Groove { kick: string; hat: string; bass: string; snare?: string; open?: string; clap?: string; tom?: string; stab?: string }
+// Bass and stabs (short chords): - keeps the note ringing. Arp: x = the next note of its shape.
+interface Groove { kick: string; hat: string; bass: string; snare?: string; open?: string; clap?: string; tom?: string; stab?: string; arp?: string }
 interface Style {
   name: string;
   bpm: [number, number];
@@ -82,6 +94,7 @@ interface Style {
   lifts: number[]; // how far the climax may climb, in semitones
   rich?: boolean; // four-note chords
   bells?: boolean; // bells join the tune
+  guitar?: boolean; // stabs are one low power chord instead of every note of the chord
 }
 
 const BACKBEAT = '....x.......x...';
@@ -271,7 +284,7 @@ export const STYLES: Record<StyleId, Style> = {
     ],
     hooks: ['x---x-x---x-x---', 'x-x---x-x-x---x-', 'x--x--x-x-x-x---'], tunes: ['x-x-x---x-------', '..x-x-x-x---x---'],
     arp: { shape: [0, 4, 7, 4, 0, 4, 7, 4], verse: 0, chorus: 2 },
-    fills: ['sshhmmll', 's.shhml.'], roll: { part: 'tom', every: [4, 4, 2, 1] }, forms: ['double', 'early', 'classic'], lifts: [0, 1, 2]
+    fills: ['sshhmmll', 's.shhml.'], roll: { part: 'tom', every: [4, 4, 2, 1] }, forms: ['double', 'early', 'classic'], lifts: [0, 1, 2], guitar: true
   },
   fantasy: {
     name: 'Fantasy', bpm: [94, 104], scale: LYDIAN,
@@ -287,10 +300,100 @@ export const STYLES: Record<StyleId, Style> = {
     hooks: ['x--xx-x-x---x---', 'x---x--xx-x-x---', 'x--x--x-x--xx---'], tunes: ['x---x-x-x-------', 'x--x--x-----x---'],
     arp: { shape: [0, 4, 7, 8, 9, 7, 4, 7], verse: 2, chorus: 1 },
     fills: ['l.l.m.hh', 'h.hm.ml.'], roll: { part: 'tom', every: [8, 4, 4, 2] }, forms: ['story', 'classic', 'valley'], lifts: [0, 2], bells: true
+  },
+  eurodance: { // long-short-short bass, like a galloping horse, under bright brass
+    name: 'Turbo eurodance', bpm: [154, 162], scale: MINOR,
+    verseChords: ['0026', '0506', '0354'], chorusChords: ['3625', '0562', '5624'], buildChords: '3466',
+    verse: [
+      { kick: FOUR, clap: BACKBEAT, hat: OFFBEAT, stab: '......x-......x-', bass: '1-111-111-118-55' },
+      { kick: FOUR, clap: BACKBEAT, hat: 'o.x.o.x.o.x.o.xx', stab: 'x-....x-..x-....', bass: '1-181-181-185-n8' }
+    ],
+    chorus: [
+      { kick: FOUR, snare: BACKBEAT, clap: BACKBEAT, hat: 'x.o.x.o.x.o.x.o.', open: OFFBEAT, stab: 'x--x--x-x-x---x-', bass: '1-181-181-185-88' },
+      { kick: 'x...x...x...x..o', snare: BACKBEAT, clap: BACKBEAT, hat: 'xoo.xoo.xoo.xoo.', open: OFFBEAT, stab: 'x---x--x--x-x-x-', bass: '1-118-111-118-n8' }
+    ],
+    hooks: ['x---x-x---x-x-x-', 'x-x---x-x-x-x---', 'x--x--x-x-x---x-'], tunes: ['x---x---x---x-x-', 'x-x-x-----x-x---'],
+    arp: { shape: [0, 4, 7, 9, 7, 4, 7, 4], verse: 0, chorus: 2 },
+    fills: ['c.c.c.cc', 's.sss.ss'], roll: { part: 'clap', every: [4, 4, 2, 1] }, forms: ['double', 'classic', 'early'], lifts: [1, 2]
+  },
+  hardcore: { // a kick on every beat with the bass bouncing in between, and a piano
+    name: 'Happy hardcore', bpm: [168, 176], scale: MAJOR,
+    verseChords: ['0325', '0451', '0134'], chorusChords: ['3452', '0435', '5314'], buildChords: '1334',
+    verse: [
+      { kick: FOUR, hat: OFFBEAT, stab: 'x-..x-..x-..x-x-', bass: '..1-..1-..1-..5-' },
+      { kick: FOUR, clap: '............x...', hat: '..x...x...x.x.x.', stab: 'x--x--x-..x-x---', bass: '..1-..1-..8-..1-' }
+    ],
+    chorus: [
+      { kick: FOUR, clap: BACKBEAT, hat: 'o.x.o.x.o.x.o.x.', open: OFFBEAT, stab: 'x-.x-.x-x-.x-.x-', bass: '..1-..8-..1-..8-' },
+      { kick: FOUR, clap: BACKBEAT, snare: '......o.......oo', hat: 'o.x.o.x.o.x.o.x.', open: OFFBEAT, stab: 'x-x-.x-.x-x-.x-.', bass: '..1-..1-..8-..5-' }
+    ],
+    hooks: ['x-x-x---x-x-x-x-', 'x---x-x-x-x-x---', 'x-x---x-x---x-x-'], tunes: ['x---x-x-----x---', 'x-x-x-----------'],
+    arp: { shape: [0, 2, 4, 7, 9, 7, 4, 2], verse: 0, chorus: 2 },
+    fills: ['s...s.ss', 'c.cc.ccc'], roll: { part: 'snare', every: [4, 4, 2, 2] }, forms: ['classic', 'valley', 'double'], lifts: [1, 2]
+  },
+  dnb: { // broken drums that run while everything on top floats
+    name: 'Drum and bass', bpm: [172, 178], scale: MINOR,
+    verseChords: ['0535', '0050', '0232'], chorusChords: ['5024', '3520', '0254'], buildChords: '3546',
+    verse: [
+      { kick: 'x.........x.....', snare: '....x..o.o..x...', hat: 'x.x.x.x.x.x.x.x.', bass: '1-----------5---' },
+      { kick: 'x.....o...x.....', snare: '....x.......x..o', hat: 'x.xox.x.xox.x.x.', bass: '1-------..1---n-' }
+    ],
+    chorus: [
+      { kick: 'x.........x.....', snare: '....x..o.o..x..o', hat: 'x.xox.xox.xox.xo', open: '......x.........', bass: '1--1--1-..1--5--' },
+      { kick: 'x.x.......x..x..', snare: '....x..o.o..x...', hat: 'xox.xox.xox.xox.', open: '..............x.', bass: '1-..1-1---1-..n-' }
+    ],
+    hooks: ['x-------x---x-x-', 'x-----x-----x-x-', 'x---x-----x---x-'], tunes: ['x-----------x---', 'x-------x-------'],
+    arp: { shape: [0, 4, 7, 8, 11, 8, 7, 4], verse: 4, chorus: 2 },
+    fills: ['s.os.oss', 's..ss.s.'], roll: { part: 'snare', every: [8, 4, 2, 1] }, forms: ['valley', 'story', 'classic'], lifts: [0, 2], rich: true, bells: true
+  },
+  punk: { // straight ahead: guitars, game-console drums and short shouts
+    name: 'Pixel punk', bpm: [182, 190], scale: MAJOR,
+    verseChords: ['0034', '0403', '0530'], chorusChords: ['0341', '3504', '5043'], buildChords: '1344',
+    verse: [
+      { kick: 'x.....x.x.......', snare: BACKBEAT, hat: EIGHTHS, stab: 'x.x.x.x.x.x.x-..', bass: '1.1.1.1.1.1.1.5.' },
+      { kick: 'x.......x.....x.', snare: BACKBEAT, hat: 'x...x...x...x...', tom: 'l.l...l.l.l...l.', stab: 'x---....x---x-x-', bass: '1.1.1.1.5.5.n.n.' }
+    ],
+    chorus: [
+      { kick: 'x.....x.x.x.....', snare: BACKBEAT, hat: SILENT, open: FOUR, stab: 'x---x---x-x-x---', bass: '1.1.1.1.8.8.5.5.' },
+      { kick: 'x...x...x...x.x.', snare: OFFBEAT, hat: SILENT, open: FOUR, stab: 'x-x-x---x-x-x---', bass: '1.1.5.5.1.1.8.n.' } // twice as fast: a snare after every beat
+    ],
+    hooks: ['x-x-x-..x-x-x-..', 'x-..x-..x-x-x-x-', 'x-x-..x-x-..x---'], tunes: ['x-x-x---..x-x---', 'x-..x-..x---....'],
+    arp: { shape: [0, 4, 7, 4, 9, 7, 4, 7], verse: 0, chorus: 4 },
+    fills: ['s.s.s.s.', 'h.h.m.l.', 's.s.hhll'], roll: { part: 'tom', every: [4, 2, 2, 2] }, forms: ['early', 'double', 'story'], lifts: [1, 2], guitar: true
+  },
+  glitch: { // broken-up arpeggios, holes in the beat and stuttering drums
+    name: 'Glitch rush', bpm: [194, 204], scale: PHRYGIAN,
+    verseChords: ['0010', '0051', '0301'], chorusChords: ['5610', '1056', '0516'], buildChords: '0116',
+    verse: [
+      { kick: 'x.....x...x.....', snare: '........x.....oo', hat: 'x.xx..x.x.xx..x.', arp: 'xxx..x..xxx.x.x.', bass: '1..1..8.....1.8.' },
+      { kick: 'x..x......x.....', snare: '........x..o....', hat: '..x.x.xx..x.x.xx', arp: 'x.x.xxxxx.x.....', bass: '1.1.....1.1..8..' }
+    ],
+    chorus: [
+      { kick: 'x...x.x.....x...', snare: '........x.....oo', clap: '........x.......', hat: 'x.oox.x.x.oox.xx', open: '..x.......x.....', arp: 'xxxx.x.xxxx.x.x.', stab: 'x-......x-..x...', bass: '1.8.1.1.8.1.1.88' },
+      { kick: 'x..x..x.....x.x.', snare: '....x.......x.oo', hat: 'x.x.xx.xx.x.xx.x', open: '......x.......x.', arp: 'x.xxx.xxx.xxx.x.', stab: 'x...x-..x...x-x-', bass: '1..1..8.11.1.18.' }
+    ],
+    hooks: ['x-xx..x-x-x-....', 'x-x-..xxx---x-..', 'xx..x-x-..x-x---'], tunes: ['x---..x-x-......', 'x-x-....x---x-..'],
+    arp: { shape: [0, 7, 4, 8, 2, 7, 11, 4], verse: 0, chorus: 1 },
+    fills: ['ssss..ss', 's.ssssss', 'hhh.lll.'], roll: { part: 'snare', every: [4, 2, 4, 1] }, forms: ['valley', 'early', 'story'], lifts: [1, 2]
+  },
+  blocks: { // a toy band: plucked strings, a small brass section and a glockenspiel, like block games around 2010
+    name: 'Block nostalgia', bpm: [150, 156], scale: MAJOR,
+    verseChords: ['0354', '0413', '0504'], chorusChords: ['0453', '3401', '4350'], buildChords: '1334',
+    verse: [ // oom-pah: the bass steps, the plucks answer
+      { kick: 'x.......x.......', snare: '....o.......o...', hat: 'x.o.x.o.x.o.x.o.', stab: '..x-..x-..x-..x-', bass: '1---5---1---5---' },
+      { kick: 'x.......x.....x.', snare: BACKBEAT, hat: OFFBEAT, stab: '..x-..x-..x-x-x-', bass: '1---5---8---5-n-' }
+    ],
+    chorus: [
+      { kick: FOUR, snare: BACKBEAT, hat: EIGHTHS, open: '......x.......x.', stab: '..x-..x-..x-x-..', bass: '1-..5-..1-..5-8-' },
+      { kick: 'x.....x.x...x...', snare: BACKBEAT, clap: BACKBEAT, hat: SHIMMER, stab: 'x-..x-x-..x-x-..', bass: '1-1-5-5-8-8-5-n-' }
+    ],
+    hooks: ['x-x-x-x-x---x---', 'x---x---x-x-x-x-', 'x-x-xx--x-x-x---'], tunes: ['x---x---x---x---', 'x-x-x---x---x---'],
+    arp: { shape: [0, 4, 7, 4, 9, 7, 4, 7], verse: 4, chorus: 2 },
+    fills: ['s.s.h.l.', 'h.hhm.l.', 'cc.cc.s.'], roll: { part: 'clap', every: [4, 4, 2, 2] }, forms: ['classic', 'double', 'early'], lifts: [1, 2], bells: true
   }
 };
 
-// Song plans. All are 48 bars long, but the story is told in a different order.
+// Song plans. All are 48 bars long, but the story is told in a different order. Fast songs get more (see grow).
 // Each ends with a short goodbye that leads into the next song.
 const FORMS: Record<string, [SectionKind, number][]> = {
   classic: [['intro', 4], ['verse', 8], ['build', 4], ['chorus', 8], ['break', 4], ['verse', 4], ['build', 4], ['climax', 8], ['break', 4]],
@@ -300,13 +403,43 @@ const FORMS: Record<string, [SectionKind, number][]> = {
   double: [['intro', 4], ['verse', 8], ['chorus', 8], ['verse', 4], ['chorus', 8], ['build', 4], ['climax', 8], ['break', 4]]
 };
 
+// 48 bars go by quickly in a fast song. So that every Endless song lasts at least about 1:35, extra parts are
+// added after its last chorus. The number says how many 4-bar phrases are missing.
+// V v = verse of 8 or 4 bars, C = chorus, B = build, R = bridge, k = short break
+const PARTS: Record<string, [SectionKind, number]> = { V: ['verse', 8], v: ['verse', 4], C: ['chorus', 8], B: ['build', 4], R: ['break', 8], k: ['break', 4] };
+const EXTRA = [[''], ['v'], ['V', 'R'], ['vC', 'Rv'], ['VC', 'RC'], ['VBC', 'kVC'], ['kVBC', 'RVC'], ['RVBC', 'CVBC'], ['CkVBC', 'RVBCv'], ['CRVBC', 'VBCRC']];
+function grow(rng: Rng, form: [SectionKind, number][], bpm: number): [SectionKind, number][] {
+  const missing = Math.min(EXTRA.length - 1, Math.max(0, Math.ceil((97 * bpm) / 960) - 12)); // a phrase lasts 960 / bpm seconds
+  const at = form.findLastIndex(([kind]) => kind === 'chorus') + 1;
+  return [...form.slice(0, at), ...[...pick(rng, EXTRA[missing])].map((c) => PARTS[c]), ...form.slice(at)];
+}
+
+// A picked song is longer, so it has room for a different second verse, a bridge and a double climax.
+// It starts from a short plan and grows, one idea at a time, until it has enough 4-bar phrases.
+function pickedForm(rng: Rng, phrases: number): [SectionKind, number][] {
+  const has: Record<string, number> = { intro: 1, verse: 2, chorus: 2, verse2: 1, bridge: 2, rise: 1, climax: 2 }; // 11 phrases
+  const ideas: [string, number][] = [['verse2', 1], ['chorus2', 2], ['build', 1], ['build2', 1], ['break', 1], ['climax', 2], ['breakdown', 1],
+    ['breakdown', 1], ['chorus', 2], ['chorus2', 2], ['verse', 2], ['verse2', 2], ['breakdown2', 1], ['intro', 1]];
+  // Songs grow in a slightly different order
+  for (const i of [2, 5, 8]) if (rng() < 0.5) [ideas[i], ideas[i + 1]] = [ideas[i + 1], ideas[i]];
+  let left = phrases - 11;
+  for (const [name, more] of ideas) if (more <= left) { has[name] = (has[name] ?? 0) + more; left -= more; }
+  const order: [string, SectionKind][] = [['intro', 'intro'], ['verse', 'verse'], ['build', 'build'], ['chorus', 'chorus'], ['break', 'break'], ['verse2', 'verse'], ['build2', 'build'],
+    ['chorus2', 'chorus'], ['breakdown2', 'break'], ['bridge', 'break'], ['breakdown', 'breakdown'], ['rise', 'build'], ['climax', 'climax']];
+  return order.flatMap(([name, kind]) => { // nothing is longer than 8 bars, so a long part becomes two that differ
+    const parts: [SectionKind, number][] = [];
+    for (let n = has[name] ?? 0; n > 0; n -= 2) parts.push([kind, Math.min(n, 2) * 4]);
+    return parts;
+  });
+}
+
 const ENDINGS = ['x---x---x-------', 'x-x-x---x-------', 'x--x--x-x-------'];
 const FIRST = ['Neon', 'Cursed', 'Midnight', 'Turbo', 'Pixel', 'Lunar', 'Haunted', 'Sugar', 'Electric', 'Cosmic', 'Velvet', 'Wobbly', 'Golden', 'Sleepy', 'Thunder', 'Crystal', 'Runaway', 'Paper'];
 const SECOND = ['Mushroom', 'Token', 'Wizard', 'Castle', 'Joystick', 'Moonwalk', 'Hammer', 'Lantern', 'Dungeon', 'Highway', 'Potion', 'Ghost', 'Comet', 'Teapot', 'Dragon', 'Arcade', 'Parade', 'Rooftop'];
 
 interface MelodyNote { step: number; len: number; degree: number }
 interface Song {
-  index: number; seed: number; first: string; second: string; style: StyleId; bpm: number; key: number; lift: number;
+  index: number; seed: number; title: string; first: string; second: string; style: StyleId; bpm: number; key: number; lift: number;
   form: [SectionKind, number][];
   chords: { verse: string; chorus: string; bridge: string };
   groove: number; // which groove comes first
@@ -314,6 +447,7 @@ interface Song {
   motif: MelodyNote[]; // the first bar of the hook: the seed of every tune in the song
   hook: MelodyNote[]; // four bars
   verse: MelodyNote[]; // eight bars
+  more: { hook: MelodyNote[]; verse: MelodyNote[]; bridge: MelodyNote[] } | null; // long songs only: new versions for later in the song
 }
 
 // Reads "x--x..." as [start, length] pairs.
@@ -395,6 +529,12 @@ function writeHook(rng: Rng, motif: MelodyNote[], other: string, chords: number[
   return [...bars, ...settle(ending(pick(rng, ENDINGS), bars.at(-1)!.degree, chords[3], false), chords[3], 3)];
 }
 
+// Begins like the hook, then climbs higher instead of answering the same way
+function writeSecondHook(rng: Rng, hook: MelodyNote[], motif: MelodyNote[], rhythm: string, chords: number[]): MelodyNote[] {
+  const bars = [...hook.filter((n) => n.step < 32), ...settle(move(recast(motif, rhythm), 2), chords[2], 2)];
+  return [...bars, ...settle(ending(pick(rng, ENDINGS), bars.at(-1)!.degree, chords[3], true), chords[3], 3)];
+}
+
 // The idea at half speed and lower down. Four bars ask a question, four bars answer it.
 function writeVerse(rng: Rng, motif: MelodyNote[], rhythms: string[], chords: number[]): MelodyNote[] {
   const slow = move(slower(motif), -2);
@@ -412,20 +552,44 @@ function writeVerse(rng: Rng, motif: MelodyNote[], rhythms: string[], chords: nu
 
 const speed = (id: StyleId) => (STYLES[id].bpm[0] + STYLES[id].bpm[1]) / 2;
 
-// All styles once, shuffled, then swapped around a little so the speed never jumps wildly.
-function fillBag(rng: Rng, last: StyleId | null): StyleId[] {
-  let order = Object.keys(STYLES) as StyleId[];
-  const swap = (list: StyleId[], a: number, b: number) => list.map((x, i) => (i === a ? list[b] : i === b ? list[a] : x));
-  for (let i = order.length - 1; i > 0; i--) order = swap(order, i, Math.floor(rng() * (i + 1)));
-  const harsh = (list: StyleId[]) => list.reduce((sum, id, i) => {
-    const before = i ? list[i - 1] : last;
-    return sum + (!before ? 0 : before === id ? 1000 : Math.max(0, Math.abs(speed(id) - speed(before)) - 20));
-  }, 0);
-  for (let i = 0; i < 500 && harsh(order) > 0; i++) {
-    const next = swap(order, Math.floor(rng() * order.length), Math.floor(rng() * order.length));
-    if (harsh(next) <= harsh(order)) order = next;
+// The styles that suit a vibe, or all of them
+const stylesFor = (vibe?: 'chill' | 'fast') => (Object.keys(STYLES) as StyleId[]).filter((id) => !vibe || vibeOf(speed(id)) === vibe);
+
+// The biggest speed change that could happen from one style to the next
+const biggestJump = (from: StyleId, to: StyleId) => {
+  const [low, high] = STYLES[to].bpm;
+  return Math.max(...STYLES[from].bpm.flatMap((bpm) => [low, high].map((end) => Math.abs((end + Math.min(high, Math.max(low, bpm))) / 2 - bpm))));
+};
+
+// How badly one style follows another. 0 is fine
+const roughness = (from: StyleId, to: StyleId) => (from === to ? 1000 : Math.max(0, Math.abs(speed(to) - speed(from)) - 25) + 20 * Math.max(0, biggestJump(from, to) - 29));
+let table: number[][] | null = null; // worked out once, because the search below asks thousands of times
+
+// All these styles once, shuffled, then moved around a little so the speed never jumps wildly.
+function fillBag(rng: Rng, last: StyleId | null, styles: StyleId[]): StyleId[] {
+  const all = stylesFor();
+  const rough = table ??= all.map((from) => all.map((to) => roughness(from, to)));
+  const order = styles.map((id) => all.indexOf(id)); // numbers, because they are quicker to look up
+  const speeds = styles.map(speed), slowest = Math.min(...speeds), fastest = Math.max(...speeds);
+  // The very fastest and slowest styles have few neighbours, so ending on one would leave the next bag stuck
+  const badEnd = all.map((id) => (speed(id) === slowest || speed(id) === fastest ? 5 : 0));
+  const harsh = () => {
+    let sum = badEnd[order[order.length - 1]] + (last ? rough[all.indexOf(last)][order[0]] : 0);
+    for (let i = 1; i < order.length; i++) sum += rough[order[i - 1]][order[i]];
+    return sum;
+  };
+  const take = (from: number, to: number) => order.splice(to, 0, order.splice(from, 1)[0]);
+  const place = () => Math.floor(rng() * order.length);
+  for (let i = order.length - 1; i > 0; i--) take(Math.floor(rng() * (i + 1)), order.length - 1);
+  let now = harsh();
+  for (let i = 0; i < 20000 && now > 0; i++) {
+    const from = place(), to = place();
+    take(from, to);
+    const next = harsh();
+    if (next <= now || (next < now + 12 && rng() < 0.05)) now = next; // a small step back now and then finds a way out of a corner
+    else take(to, from);
   }
-  return order;
+  return order.map((i) => all[i]);
 }
 
 // Songs that share most of their notes flow into each other.
@@ -439,7 +603,23 @@ function nextKey(rng: Rng, before: Song | null, scale: number[]): number {
   return pick(rng, keys.filter((_, i) => shared[i] >= enough));
 }
 
-function planSong(seed: number, index: number, style: StyleId, before: Song | null): Song {
+// Endless with Speed climb: every song is a little faster, until it can't get much faster.
+function climbTo(index: number, vibe?: 'chill' | 'fast'): number {
+  const speeds = stylesFor(vibe).flatMap((id) => STYLES[id].bpm);
+  const first = vibe ? Math.min(...speeds) : 100;
+  return Math.min(200, Math.max(...speeds), first + index * (vibe === 'chill' ? 4 : 6));
+}
+// The style that feels at home at this speed. If several do, the one not heard for the longest time.
+function styleNear(rng: Rng, bpm: number, styles: StyleId[], heard: StyleId[]): StyleId {
+  const off = (id: StyleId) => Math.max(0, STYLES[id].bpm[0] - bpm, bpm - STYLES[id].bpm[1]);
+  const free = styles.filter((id) => id !== heard.at(-1));
+  const least = Math.min(...free.map(off));
+  const close = free.filter((id) => off(id) <= Math.max(least, 4));
+  const oldest = Math.min(...close.map((id) => heard.lastIndexOf(id)));
+  return pick(rng, close.filter((id) => heard.lastIndexOf(id) === oldest));
+}
+
+function planSong(seed: number, index: number, style: StyleId, before: Song | null, bpm = 0, info?: SongInfo): Song {
   const rng = makeRng(mix(seed, index, 77));
   const s = STYLES[style];
   const used = before ? [before.chords.verse, before.chords.chorus] : [];
@@ -449,18 +629,30 @@ function planSong(seed: number, index: number, style: StyleId, before: Song | nu
   const near = before ? Math.min(s.bpm[1], Math.max(s.bpm[0], before.bpm)) : free; // lean towards the last song's speed
   const rhythm = pickNew(rng, s.hooks, before ? [before.rhythm] : []);
   const motif = settle(writeMotif(rng, rhythm), Number(chorus[0]));
-  return {
-    index, seed: mix(seed, index, 9), style, rhythm, motif,
-    first: pickNew(rng, FIRST, before ? [before.first] : []), second: pickNew(rng, SECOND, before ? [before.second] : []),
-    bpm: Math.round((free + near) / 2),
+  const first = pickNew(rng, FIRST, before ? [before.first] : []), second = pickNew(rng, SECOND, before ? [before.second] : []);
+  const song: Song = {
+    index, seed: mix(seed, index, 9), style, rhythm, motif, first, second,
+    title: info?.title ?? `${first} ${second}`,
+    bpm: bpm || Math.round((free + near) / 2),
     key: nextKey(rng, before, s.scale),
     lift: pick(rng, s.lifts),
     form: FORMS[pick(rng, s.forms)],
     chords: { verse, chorus, bridge },
     groove: rng() < 0.5 ? 0 : 1,
     hook: writeHook(rng, motif, pickNew(rng, s.hooks, [rhythm]), [...chorus].map(Number)),
-    verse: writeVerse(rng, motif, s.tunes, [...verse].map(Number))
+    verse: writeVerse(rng, motif, s.tunes, [...verse].map(Number)),
+    more: null
   };
+  const short = song.form;
+  song.form = info ? [...pickedForm(rng, playBars(info.bpm, info.seed) / 4), ['outro', ringBars(info.bpm)]] : grow(rng, short, song.bpm);
+  if (song.form.length > short.length || info) { // room for more ideas
+    song.more = {
+      hook: writeSecondHook(rng, song.hook, motif, pickNew(rng, s.hooks, [rhythm]), [...chorus].map(Number)),
+      verse: writeVerse(rng, recast(flip(motif), pick(rng, s.hooks)), s.tunes, [...verse].map(Number)),
+      bridge: writeVerse(rng, move(recast([...motif].reverse(), pick(rng, s.tunes)), 3), s.tunes, [...bridge].map(Number))
+    };
+  }
+  return song;
 }
 
 export class SongWriter {
@@ -470,8 +662,19 @@ export class SongWriter {
   private song: Song | null = null; // being written now
   private coming: Song | null = null; // planned early, so this song can lead into it
   private place = 0; // how far we are in the song's plan
+  private heard: StyleId[] = []; // the latest styles, for Speed climb
 
-  constructor(readonly seed: number) {}
+  // When a picked song is completely over. Endless never is.
+  readonly endsAt: number;
+
+  constructor(readonly seed: number, readonly plan: Plan = {}) {
+    const info = plan.song;
+    this.endsAt = info ? 0 : Infinity;
+    if (!info) return;
+    const song = this.song = planSong(info.seed, 0, info.style, null, info.bpm, info);
+    // Added up the same way as the sections, so it is exactly where the last one ends
+    for (const [, bars] of song.form) this.endsAt += bars * 16 * (60 / song.bpm / 4);
+  }
 
   section(index: number): Section {
     if (index < this.base) throw new Error('That section was already thrown away');
@@ -488,19 +691,31 @@ export class SongWriter {
     }
   }
 
-  private plan(before: Song | null): Song {
+  private planNext(before: Song | null): Song {
     const index = before ? before.index + 1 : 0;
-    if (!this.bag.length) this.bag = fillBag(makeRng(mix(this.seed, index, 5)), before?.style ?? null);
+    const { vibe, climb } = this.plan;
+    if (climb) {
+      const bpm = climbTo(index, vibe);
+      const style = styleNear(makeRng(mix(this.seed, index, 5)), bpm, stylesFor(vibe), this.heard);
+      this.heard = [...this.heard, style].slice(-30);
+      return planSong(this.seed, index, style, before, bpm);
+    }
+    if (!this.bag.length) this.bag = fillBag(makeRng(mix(this.seed, index, 5)), before?.style ?? null, stylesFor(vibe));
     return planSong(this.seed, index, this.bag.shift()!, before);
   }
 
   private write(index: number): Section {
+    const start = this.sections.at(-1)?.end ?? 0;
+    if (this.plan.song) {
+      const song = this.song!;
+      return this.place < song.form.length ? writeSection(song, this.place++, null, index, start) : silence(song, index, start);
+    }
     if (!this.song || this.place === this.song.form.length) {
-      this.song = this.coming ?? this.plan(null);
-      this.coming = this.plan(this.song);
+      this.song = this.coming ?? this.planNext(null);
+      this.coming = this.planNext(this.song);
       this.place = 0;
     }
-    return writeSection(this.song, this.place++, this.coming!, index, this.sections.at(-1)?.end ?? 0);
+    return writeSection(this.song, this.place++, this.coming, index, start);
   }
 }
 
@@ -510,25 +725,33 @@ const TOMS: Record<string, number> = { h: 52, m: 47, l: 42 };
 // The chord that wants to go home
 const turn = (scale: number[]) => (scale[6] === 11 ? 4 : 6);
 
-function writeSection(song: Song, place: number, coming: Song, index: number, start: number): Section {
+// What comes after the end of a picked song. The game looks ahead, so there must always be something to find.
+function silence(song: Song, index: number, start: number): Section {
+  const step = 60 / song.bpm / 4, bars = 4;
+  const harmony: Bar[] = Array.from({ length: bars }, () => ({ key: song.key + song.lift, scale: STYLES[song.style].scale, chord: 0 }));
+  return { index, song: song.index, title: song.title, style: song.style, kind: 'outro', bars, bpm: song.bpm, step, start, end: start + bars * 16 * step, harmony, events: [] };
+}
+
+// coming is the next song, or null for a picked song: nothing follows it
+function writeSection(song: Song, place: number, coming: Song | null, index: number, start: number): Section {
   const [kind, bars] = song.form[place];
   const style = STYLES[song.style];
   const rng = makeRng(mix(song.seed, place));
-  const goodbye = place === song.form.length - 1;
-  const next = goodbye ? 'intro' : song.form[place + 1][0];
+  const goodbye = place === song.form.length - 1 ? coming : null;
+  const next = song.form[place + 1]?.[0] ?? 'intro';
   const again = song.form.slice(0, place).filter(([k]) => k === kind).length; // 1 for the second verse
   const big = kind === 'chorus' || kind === 'climax';
   // The goodbye already moves halfway to the next song's speed
-  const bpm = goodbye ? Math.round((song.bpm + coming.bpm) / 2) : song.bpm;
+  const bpm = goodbye ? Math.round((song.bpm + goodbye.bpm) / 2) : song.bpm;
   const step = 60 / bpm / 4;
 
   // The key and chord of every bar
-  const chords = kind === 'build' ? style.buildChords : kind === 'break' ? song.chords.bridge : big || kind === 'breakdown' ? song.chords.chorus : song.chords.verse;
-  const key = song.key + (kind === 'climax' || goodbye ? song.lift : 0);
-  const harmony: Bar[] = Array.from({ length: bars }, (_, bar) => ({ key, scale: style.scale, chord: Number(chords[bar % 4]) }));
+  const chords = kind === 'outro' ? '0' : kind === 'build' ? style.buildChords : kind === 'break' ? song.chords.bridge : big || kind === 'breakdown' ? song.chords.chorus : song.chords.verse;
+  const key = song.key + (kind === 'climax' || kind === 'outro' || goodbye ? song.lift : 0);
+  const harmony: Bar[] = Array.from({ length: bars }, (_, bar) => ({ key, scale: style.scale, chord: Number(chords[bar % chords.length]) }));
   // The last bar before a new key already belongs to it, so the change feels expected
-  if (goodbye) harmony[bars - 1] = { key: coming.key, scale: STYLES[coming.style].scale, chord: turn(STYLES[coming.style].scale) };
-  if (next === 'climax') harmony[bars - 1] = { key: song.key + song.lift, scale: style.scale, chord: turn(style.scale) };
+  if (goodbye) harmony[bars - 1] = { key: goodbye.key, scale: STYLES[goodbye.style].scale, chord: turn(STYLES[goodbye.style].scale) };
+  if ((next === 'climax' && !big) || next === 'outro') harmony[bars - 1] = { key: song.key + song.lift, scale: style.scale, chord: turn(style.scale) };
 
   const events: SongEvent[] = [];
   const add = (part: Part, at: number, len: number, pitch = 0, vel = 1) =>
@@ -578,11 +801,15 @@ function writeSection(song: Song, place: number, coming: Song, index: number, st
   };
   const pad = (bar: number, vel: number) => chord(bar, 64).forEach((p) => add('pad', bar * 16, 16, p, vel));
   const stab = (bar: number, pattern = '', vel = 1) => {
-    // Rock plays one low power chord, the others play every note of the chord
-    const pitches = song.style === 'rock' ? [note(bar, root(bar), 48)] : chord(bar, 71);
+    // Guitars play one low power chord, the others play every note of the chord
+    const pitches = style.guitar ? [note(bar, root(bar), 48)] : chord(bar, 71);
     for (const [i, len] of readRhythm(pattern)) for (const p of pitches) add('stab', bar * 16 + i, len, p, (i % 4 === 0 ? 1 : 0.85) * vel * power);
   };
-  const arp = (bar: number, vel: number, every: number) => {
+  const arp = (bar: number, vel: number, every: number, pattern?: string) => {
+    if (pattern) { // broken up: the shape carries on from the last hit
+      readRhythm(pattern).forEach(([i], n) => add('arp', bar * 16 + i, 1, note(bar, root(bar) + style.arp.shape[(n + bar * 3) % 8], 60), i % 4 === 0 ? vel : vel * 0.8));
+      return;
+    }
     for (let i = 0; every && i < 16; i += every) add('arp', bar * 16 + i, every, note(bar, root(bar) + style.arp.shape[(i / every) % 8], 60), i % 4 === 0 ? vel : vel * 0.75);
   };
   const sing = (part: Part, notes: MelodyNote[], vel: number, base = 60) => {
@@ -590,7 +817,7 @@ function writeSection(song: Song, place: number, coming: Song, index: number, st
   };
   // Two notes at the very end that lead into the first note of the next section
   const pickup = (tune: MelodyNote[]) => {
-    const goal = (goodbye ? coming.motif : next === 'verse' ? song.verse : song.hook)[0].degree;
+    const goal = next === 'outro' ? 7 : (goodbye ? goodbye.motif : next === 'verse' ? song.verse : song.hook)[0].degree;
     const at = bars * 16 - 4;
     const kept = tune.filter((n) => n.step < at).map((n) => ({ ...n, len: Math.min(n.len, at - n.step) }));
     return [...kept, { step: at, len: 2, degree: onChord(Math.max(1, goal - 2), harmony[bars - 1].chord) }, { step: at + 2, len: 2, degree: goal ? goal - 1 : 1 }];
@@ -607,18 +834,19 @@ function writeSection(song: Song, place: number, coming: Song, index: number, st
   const eachBar = (f: (bar: number) => void) => { for (let bar = 0; bar < bars; bar++) f(bar); };
   const singer: Part = style.bells ? 'bell' : 'lead'; // who sings in the quiet parts
 
-  if (kind !== 'break') add('crash', 0, 16, 0, big ? 1 : kind === 'breakdown' ? 0.4 : 0.6);
+  if (kind !== 'break' && kind !== 'outro') add('crash', 0, 16, 0, big ? 1 : kind === 'breakdown' ? 0.4 : 0.6);
   switch (kind) {
     case 'intro': {
       const g = style.verse[song.groove];
       eachBar((bar) => {
-        drums(bar, g, bar < 2 ? ['kick', 'hat'] : ['kick', 'snare', 'clap', 'tom', 'hat']);
-        arp(bar, 0.5 + bar * 0.1, 2);
+        const late = bar >= bars / 2;
+        drums(bar, g, late ? ['kick', 'snare', 'clap', 'tom', 'hat'] : ['kick', 'hat']);
+        arp(bar, 0.5 + (bar / bars) * 0.4, 2);
         pad(bar, 0.5);
-        if (bar >= 2) bass(bar, g.bass);
+        if (late) bass(bar, g.bass);
       });
       // A first taste of the hook
-      sing(singer, pickup([2, 3].flatMap((bar) => settle(firstHalf(song.motif), harmony[bar].chord, bar))), 0.65);
+      sing(singer, pickup([bars - 2, bars - 1].flatMap((bar) => settle(firstHalf(song.motif), harmony[bar].chord, bar))), 0.65);
       break;
     }
     case 'verse': {
@@ -627,18 +855,25 @@ function writeSection(song: Song, place: number, coming: Song, index: number, st
         beat(bar, g);
         bass(bar, g.bass);
         stab(bar, g.stab, 0.7);
-        arp(bar, 0.4, style.arp.verse);
+        arp(bar, 0.4, song.more && again ? style.arp.verse || 4 : style.arp.verse, g.arp);
         if (bar >= bars - 4) pad(bar, 0.5);
       });
+      // Later verses of a long song have their own tune and a quiet second voice
+      const tune = song.more && again % 2 ? song.more.verse : song.verse;
+      if (song.more && again) counter(0, 0.55);
+      if (song.more && again > 2) sing('bell', tune.filter((n) => n.step % 8 === 0 && n.step < bars * 16), 0.5, 72);
       // A short verse sings only the answer
-      sing('lead', pickup(bars === 8 ? song.verse : later(song.verse.filter((n) => n.step >= 64), -64)), 0.8);
+      sing('lead', pickup(bars === 8 ? tune : later(tune.filter((n) => n.step >= 64), -64)), 0.8);
       break;
     }
     case 'build': {
       const { part, every } = style.roll;
-      const head = firstHalf(song.motif), bit = recast(song.motif, 'x-x-');
+      const bit = recast(song.motif, 'x-x-');
+      // Later builds of a long song start from another idea: the hook upside down, then the bridge
+      const head = firstHalf(!song.more || !again ? song.motif : again === 1 ? flip(song.motif) : song.more.bridge);
       eachBar((bar) => {
         pad(bar, 0.5 + bar * 0.12);
+        if (song.more && again) arp(bar, 0.3 + bar * 0.05, 2);
         // The drum roll speeds up
         for (let i = 0; i < 16; i += every[bar]) add(part, bar * 16 + i, 1, part === 'tom' ? [42, 47, 47, 52][bar] : 0, 0.35 + (bar * 16 + i) / 110);
         if (bar < 3) for (let i = 0; i < 16; i += 4) add('kick', bar * 16 + i, 1);
@@ -662,24 +897,46 @@ function writeSection(song: Song, place: number, coming: Song, index: number, st
         bass(bar, g.bass);
         stab(bar, g.stab);
         pad(bar, 0.8 * power);
-        arp(bar, 0.5 * power, style.arp.chorus);
+        arp(bar, 0.5 * power, style.arp.chorus, g.arp);
       });
       sing('lead', song.hook, power);
-      sing('lead', later(song.hook, 64), power);
+      // The second half usually repeats the hook. Later choruses of a long song climb higher instead.
+      const second = later(song.more && (top ? next === 'climax' : again % 2) ? song.more.hook : song.hook, 64);
+      if (next !== 'outro') sing('lead', second, power);
+      else { // the last bar leads home
+        const last = bars - 1, from = last * 16;
+        sing('lead', pickup([...second.filter((n) => n.step < from), ...settle(later(second.filter((n) => n.step >= from), -from), harmony[last].chord, last)]), power);
+      }
+      if (song.more && again && !top) counter(again % 2 ? 4 : 0, 0.6);
+      if (song.more && again > 1 && !top) sing('bell', song.hook.filter((n) => n.step % 4 === 0), 0.55, 72);
       if (top) { // everything the song has: a second voice, bells and one more crash
         counter(0, 0.8);
-        if (style.bells) sing('bell', later(song.hook, 64).filter((n) => n.step % 4 === 0), 0.7, 72);
+        if (style.bells || again) sing('bell', later(song.hook, 64).filter((n) => n.step % 4 === 0), 0.7, 72);
         add('crash', 64, 16, 0, 0.8);
       }
       break;
     }
     case 'break': {
+      if (bars === 8) { // the bridge of a long song: new chords, a new tune and half as many drums
+        const g = style.verse[song.groove];
+        eachBar((bar) => {
+          const late = bar >= 4;
+          pad(bar, 0.9);
+          drums(bar, { ...g, kick: 'x...............', snare: HALFTIME }, late ? ['kick', 'snare', 'hat'] : ['kick', 'hat']);
+          bass(bar, late ? '1---..1-5-----n-' : '1---------------');
+          arp(bar, 0.45, late ? 2 : 4);
+        });
+        counter(4, 0.7);
+        fill(bars - 1);
+        sing('lead', pickup(song.more?.bridge ?? song.verse), 0.85);
+        break;
+      }
       const held: MelodyNote[] = []; // long, floating notes: perfect for holds
       eachBar((bar) => {
         pad(bar, 1);
         arp(bar, 0.45, 2);
         if (bar >= 2) drums(bar, style.verse[song.groove], ['hat']);
-        for (const half of [0, 1]) held.push(...settle([{ step: half * 8, len: 7, degree: song.motif[(bar * 2 + half) % song.motif.length].degree }], harmony[bar].chord, bar));
+        for (const half of [0, 1]) held.push(...settle([{ step: half * 8, len: 7, degree: song.motif[(bar * 2 + half + (song.more ? again * 3 : 0)) % song.motif.length].degree + (song.more && again ? 2 : 0) }], harmony[bar].chord, bar));
       });
       bass(2, '1---------------');
       bass(3, '1-------1---5---');
@@ -700,8 +957,22 @@ function writeSection(song: Song, place: number, coming: Song, index: number, st
       sing(singer, pickup(bars > 4 ? [...song.hook, ...later(song.hook, 64)] : song.hook), 0.7);
       break;
     }
+    case 'outro': {
+      // Everybody plays the home chord once and lets it ring
+      const all = bars * 16;
+      const ring = (part: Part, pitch: number, vel: number) => events.push({ part, step: 0, time: start, dur: all * step, pitch, vel, fade: true });
+      add('kick', 0, 1, 0, 1.1);
+      add('snare', 0, 1, 0, 0.8);
+      add('crash', 0, 16, 0, 1.1);
+      ring('bass', note(0, 0, 36), 1);
+      for (const p of chord(0, 64)) ring('pad', p, 1.3);
+      for (const p of style.guitar ? [note(0, 0, 48)] : chord(0, 71)) ring('stab', p, 1);
+      for (const degree of [7, 9, 11]) ring('bell', note(0, degree, 60), 0.6);
+      add('lead', 0, 8, note(0, 7, 60), 1);
+      break;
+    }
   }
 
   events.sort((a, b) => a.step - b.step);
-  return { index, song: song.index, title: `${song.first} ${song.second}`, style: song.style, kind, bars, bpm, step, start, end: start + bars * 16 * step, harmony, events };
+  return { index, song: song.index, title: song.title, style: song.style, kind, bars, bpm, step, start, end: start + bars * 16 * step, harmony, events };
 }

@@ -1,47 +1,68 @@
 // The boss: connects the music, the notes, your keys, the 3D stage and the screens.
 import { Conductor } from '../music/conductor';
-import { STYLES, type Section, type SectionKind, type SongEvent } from '../music/song';
+import { loadRecording } from '../music/recordings';
+import { STYLES, type Plan, type Section, type SectionKind, type SongEvent } from '../music/song';
+import { findSong, type SongInfo } from '../music/songs';
+import { openSong } from '../music/source';
 import { Stage } from '../scene/Stage';
 import type { View } from '../scene/view';
-import { load, save, type Best, type Bests, type Settings } from '../settings';
+import { load, save, type Best, type Bests, type Settings, type SongBest, type SongBests } from '../settings';
 import { ChartWriter } from './chart';
 import { RULES, type Difficulty } from './difficulty';
 import { Input } from './input';
-import { Judge, POWER, type GameEvent, type Judgment } from './judge';
+import { gradeOf, type Grade } from './grade';
+import { Judge, POINTS, POWER, type GameEvent, type Judgment } from './judge';
 import { Store } from './store';
 
-export type Screen = 'title' | 'main' | 'play' | 'customize' | 'settings' | 'help' | 'playing' | 'paused' | 'countdown' | 'results';
-export interface Results extends Best { difficulty: Difficulty; counts: Record<Judgment, number>; offset: number; newBest: boolean; boosts: number; boostPoints: number }
-export interface Ui { screen: Screen; back: Screen; settings: Settings; bests: Bests; results: Results | null; count: number }
+// mode: Song Select or Endless. play: Endless difficulties. songs: the song list
+export type Screen = 'title' | 'main' | 'mode' | 'play' | 'songs' | 'customize' | 'settings' | 'help' | 'credits' | 'playing' | 'paused' | 'countdown' | 'results';
+export interface Results extends Best { difficulty: Difficulty; counts: Record<Judgment, number>; offset: number; newBest: boolean; boosts: number; boostPoints: number;
+  song: SongInfo | null; // the picked song, or null for Endless
+  finished: boolean; // false when a picked song was stopped early
+  grade: Grade; full: boolean; // full = full combo
+  songs: number; topBpm: number; // Endless: songs completed, and the fastest speed reached
+}
+export interface Ui { screen: Screen; back: Screen; settings: Settings; bests: Bests; songBests: SongBests; results: Results | null; count: number;
+  loading: string | null; // id of the picked song whose recording is being loaded
+  problem: string; // shown when that failed, otherwise empty
+}
 export interface Hud {
   score: number; combo: number; multiplier: number; accuracy: number; difficulty: Difficulty;
   judgment: Judgment | null; timing: '' | 'EARLY' | 'LATE'; hitId: number; // hitId changes every time, to restart animations
   banner: string; note: string; bannerId: number;
   points: number; // what the latest press earned, 0 after a miss
   power: 'filling' | 'ready' | 'active'; charge: number; // Smidge Power meter. charge is 0 to 1, in steps of 0.01
+  progress: number | null; // 0 to 1 through a picked song, null in Endless
+  recap: string; recapId: number; // Endless: a short message after each song
 }
 
 const LEAD_IN = 3.2;
 const MILESTONE = (combo: number) => combo === 25 || combo === 50 || (combo > 0 && combo % 100 === 0);
-const MENUS: Screen[] = ['title', 'main', 'play', 'customize', 'settings', 'help', 'results'];
+const MENUS: Screen[] = ['title', 'main', 'mode', 'play', 'songs', 'customize', 'settings', 'help', 'credits', 'results'];
 const calmQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
 // How lively Smidge dances in each part of a song
-const LIVELY: Record<SectionKind, number> = { intro: 0.3, verse: 0.5, build: 0.65, chorus: 1, break: 0.1, breakdown: 0.15, climax: 1 };
+const LIVELY: Record<SectionKind, number> = { intro: 0.3, verse: 0.5, build: 0.65, chorus: 1, break: 0.1, breakdown: 0.15, climax: 1, outro: 0.2 };
 const MOVES = { gentle: 0.5, normal: 1, big: 1.3 }; // the 'Smidge moves' setting
 const GLOW = { off: 0, soft: 0.45, full: 1 }; // the 'Smidge Power glow' setting
 const fade = (now: number, since: number, lasts: number) => Math.max(0, 1 - (now - since) / lasts);
 
 export class Game {
   readonly ui: Store<Ui>;
-  readonly hud = new Store<Hud>({ score: 0, combo: 0, multiplier: 1, accuracy: 1, difficulty: 'easy', judgment: null, timing: '', hitId: 0, banner: '', note: '', bannerId: 0, points: 0, power: 'filling', charge: 0 });
+  readonly hud = new Store<Hud>({ score: 0, combo: 0, multiplier: 1, accuracy: 1, difficulty: 'easy', judgment: null, timing: '', hitId: 0, banner: '', note: '', bannerId: 0, points: 0, power: 'filling', charge: 0, progress: null, recap: '', recapId: 0 });
   readonly stage: Stage;
   conductor: Conductor | null = null; // browsers only allow sound after your first click or key
   judge = new Judge(RULES.normal);
   private chart = new ChartWriter('normal', 0);
   private charted = 0;
-  private seed = 0;
   private difficulty: Difficulty = 'normal';
   private visible = true; // false while the tab is hidden
+  private plan: Plan = {}; // what is being played
+  private last: [Difficulty, number, Plan, AudioBuffer | null] | null = null; // the latest real run, for Restart
+  private request = 0; // counts songs asked for, so a slow one can't start after you changed your mind
+  // Endless: the songs written so far that are not over yet, and how you did in them
+  private songs: { song: number; start: number; judged: number; good: number; clean: boolean }[] = [];
+  private songsDone = 0;
+  private topBpm = 0;
   private bestBefore = 0; // best score when this run began
   private live = false; // true in a real run, false in the menu's self-playing show
   private input: Input;
@@ -56,6 +77,8 @@ export class Game {
   // The melody and drum hits of the section you hear now, for Smidge's mouth and dancing
   private heard: Record<'lead' | 'kick' | 'snare', SongEvent[]> & { index: number } = { index: -1, lead: [], kick: [], snare: [] };
   private hitAt = -99;
+  private bowed = false; // Smidge cheers once when the last chord rings
+  private quietUntil = 0; // the results ignore keys for a moment, so a late key press can't close them
   private hitKind: Exclude<Judgment, 'miss'> = 'good';
   // These glide towards their target, so Smidge never jumps from one pose to another
   private lookBack = 1;
@@ -66,9 +89,9 @@ export class Game {
   private tricky = false; // decided just before a trick could start, so one never begins halfway
 
   constructor(canvas: HTMLCanvasElement) {
-    const { settings, bests } = load();
+    const { settings, bests, songBests } = load();
     const start: Screen = window.__FESTIVAL_START__ === 'settings' ? 'settings' : 'title';
-    this.ui = new Store<Ui>({ screen: start, back: 'main', settings, bests, results: null, count: 3 });
+    this.ui = new Store<Ui>({ screen: start, back: 'main', settings, bests, songBests, results: null, count: 3, loading: null, problem: '' });
     this.stage = new Stage(canvas);
     this.stage.apply(settings);
     this.input = new Input(() => this.settings.keys, (lane, at) => this.press(lane, at), (lane, at) => this.release(lane, at),
@@ -76,7 +99,8 @@ export class Game {
 
     // Holding Enter or Space must press a button once, not race through the menus
     window.addEventListener('keydown', (e) => {
-      if (e.repeat && ['Enter', 'NumpadEnter', 'Space'].includes(e.code) && this.screen !== 'playing') { e.preventDefault(); e.stopImmediatePropagation(); }
+      const early = this.screen === 'results' && performance.now() < this.quietUntil;
+      if (((e.repeat || early) && ['Enter', 'NumpadEnter', 'Space'].includes(e.code) && this.screen !== 'playing') || (early && e.code === 'Escape')) { e.preventDefault(); e.stopImmediatePropagation(); }
     }, true);
     window.focus(); // so your first key press reaches the game, also inside VS Code
     const wake = () => this.wake();
@@ -104,7 +128,11 @@ export class Game {
   get settings() { return this.ui.get().settings; }
 
   // ---------- Screens ----------
-  go(screen: Screen, back?: Screen) { this.ui.set({ screen, back: back ?? this.ui.get().back }); this.mixVolumes(); }
+  go(screen: Screen, back?: Screen) {
+    if (this.ui.get().loading) this.request++; // leaving while a song loads means you don't want it any more
+    this.ui.set({ screen, back: back ?? this.ui.get().back, loading: null, problem: '' });
+    this.mixVolumes();
+  }
 
   private wake() {
     if (this.conductor) {
@@ -117,15 +145,34 @@ export class Game {
   }
 
   // The menu's background: the game quietly playing itself
-  private show() {
+  private show(song?: SongInfo, track: AudioBuffer | null = null) {
     this.live = false;
-    this.begin('normal', Math.floor(Math.random() * 1e9), 0.6);
+    if (song) {
+      // A preview starts at the chorus
+      const look = openSong(song.seed, { song });
+      let i = 0;
+      while (look.section(i).kind !== 'chorus' && look.section(i).end < look.endsAt) i++;
+      this.begin('normal', song.seed, 0.15, { song }, look.section(i).start, track);
+    } else this.begin('normal', Math.floor(Math.random() * 1e9), 0.6);
     if (!this.visible) this.conductor!.pause();
   }
 
-  private begin(difficulty: Difficulty, seed: number, leadIn: number) {
+  // Song Select: hear a song from its chorus, with Smidge dancing to it. null returns to the menu music
+  async preview(id: string | null) {
+    const song = id ? findSong(id) : undefined;
+    if (this.live || !this.conductor || this.ui.get().loading) return;
+    const mine = ++this.request;
+    if (this.plan.song === song) return;
+    let track: AudioBuffer | null = null;
+    if (song?.kind === 'recording') {
+      try { track = await loadRecording(this.conductor.ctx, song.id); } catch { return; } // Play will say what is wrong
+      if (mine !== this.request || this.live) return;
+    }
+    this.show(song, track);
+  }
+
+  private begin(difficulty: Difficulty, seed: number, leadIn: number, plan: Plan = {}, from = 0, track: AudioBuffer | null = null) {
     this.difficulty = difficulty;
-    this.seed = seed;
     this.judge = new Judge(RULES[difficulty], (e) => this.react(e));
     this.chart = new ChartWriter(difficulty, seed);
     this.charted = 0;
@@ -133,21 +180,71 @@ export class Game {
     this.missAt = this.cheerAt = this.hitAt = -99;
     this.heard.index = -1;
     this.input.letGo();
-    this.conductor!.start(seed, leadIn);
+    this.plan = plan;
+    this.songs = [];
+    this.bowed = false;
+    this.songsDone = this.topBpm = 0;
+    this.conductor!.start(seed, leadIn, plan, from, track, this.live || this.conductor!.paused ? 0.02 : 0.12);
+    // Written right away, because the music forgets parts that are already over
+    this.writeNotes(from + 12, from);
     this.mixVolumes();
-    this.updateHud({ judgment: null, timing: '', difficulty, banner: '', points: 0, power: 'filling', charge: 0 });
+    this.updateHud({ judgment: null, timing: '', difficulty, banner: '', points: 0, power: 'filling', charge: 0, progress: plan.song && this.live ? 0 : null, recap: '' });
   }
 
+  private writeNotes(until: number, from = 0) {
+    const { song } = this.conductor!;
+    for (let s = song.section(this.charted); s.start < until; s = song.section(++this.charted)) {
+      if (this.songs.at(-1)?.song !== s.song) this.songs.push({ song: s.song, start: s.start, judged: 0, good: 0, clean: true });
+      this.judge.add(this.chart.write(s).filter((n) => n.time >= from));
+    }
+  }
+
+  // Endless
   play(difficulty: Difficulty, seed = Math.floor(Math.random() * 1e9)) {
+    const { vibe, climb } = this.settings;
+    this.run(difficulty, seed, { vibe: vibe === 'mixed' ? undefined : vibe, climb });
+  }
+  // Song Select
+  async playSong(id: string, difficulty: Difficulty) {
+    const song = findSong(id);
+    if (!song || this.ui.get().loading) return;
+    this.change({ lastSong: id, songLevel: difficulty });
+    if (song.kind !== 'recording') return this.run(difficulty, song.seed, { song });
+    this.wake();
+    const mine = ++this.request;
+    this.ui.set({ loading: id, problem: '' });
+    let track: AudioBuffer;
+    try { track = await loadRecording(this.conductor!.ctx, id); } catch {
+      if (mine === this.request) this.ui.set({ loading: null, problem: `"${song.title}" could not be loaded. Try again, or pick another song.` });
+      return;
+    }
+    if (mine !== this.request) return;
+    this.run(difficulty, song.seed, { song }, track);
+    if (!this.visible || !document.hasFocus()) this.pause(); // you went somewhere else while it was loading
+  }
+
+  private run(difficulty: Difficulty, seed: number, plan: Plan, track: AudioBuffer | null = null) {
     this.wake();
     clearTimeout(this.countTimer);
     this.keepBest();
+    this.request++;
     this.live = true;
-    this.ui.set({ screen: 'playing', results: null });
-    this.bestBefore = this.ui.get().bests[difficulty]?.score ?? 0;
-    this.begin(difficulty, seed, LEAD_IN);
+    this.last = [difficulty, seed, plan, track];
+    this.ui.set({ screen: 'playing', results: null, loading: null, problem: '' });
+    this.bestBefore = this.savedBest(difficulty, plan)?.score ?? 0;
+    this.begin(difficulty, seed, LEAD_IN, plan, 0, track);
   }
-  restart() { this.play(this.difficulty, this.seed); } // same song again
+  private savedBest(difficulty: Difficulty, plan: Plan): Best | undefined {
+    const { bests, songBests } = this.ui.get();
+    return plan.song ? songBests[plan.song.id]?.[difficulty] : bests[difficulty];
+  }
+  restart() { if (this.last) this.run(...this.last); } // same song again
+
+  // The last chord of a picked song is ringing and there is nothing left to hit (you may still hold the last note), so it counts as finished
+  private get complete() {
+    if (!this.live || !this.plan.song || this.judge.notes.some((n) => n.state === 'waiting')) return false;
+    return this.conductor!.sectionAt(Math.max(0, this.conductor!.songTime())).kind === 'outro';
+  }
 
   pause() {
     clearTimeout(this.countTimer);
@@ -175,27 +272,45 @@ export class Game {
   }
 
   // Saves a new best score. Runs on every pause and restart too, so a good run is never lost.
-  private keepBest() {
+  // Picked songs only count when they are played to the end.
+  private keepBest(finished = this.complete) {
     const j = this.judge;
-    const { bests } = this.ui.get();
-    if (!this.live || !j.judged || j.score <= (bests[this.difficulty]?.score ?? 0)) return;
+    const { bests, songBests } = this.ui.get();
+    if (!this.live || !j.judged) return;
+    const { song } = this.plan;
+    if (song) {
+      if (!finished) return;
+      const old: SongBest | undefined = songBests[song.id]?.[this.difficulty];
+      const best: SongBest = {
+        score: Math.max(old?.score ?? 0, Math.round(j.score)), accuracy: Math.max(old?.accuracy ?? 0, j.accuracy),
+        combo: Math.max(old?.combo ?? 0, j.bestCombo), full: Boolean(old?.full) || j.bestCombo === j.judged
+      };
+      const next = { ...songBests, [song.id]: { ...songBests[song.id], [this.difficulty]: best } };
+      this.ui.set({ songBests: next });
+      save(this.settings, bests, next);
+      return;
+    }
+    if (j.score <= (bests[this.difficulty]?.score ?? 0)) return;
     const next = { ...bests, [this.difficulty]: { score: Math.round(j.score), accuracy: j.accuracy, combo: j.bestCombo } };
     this.ui.set({ bests: next });
-    save(this.settings, next);
+    save(this.settings, next, songBests);
   }
 
   // Leaving a run: show how it went, unless nothing was played
-  finish() {
+  finish(finished = !this.plan.song || this.complete) {
     if (!this.live) return;
     const j = this.judge;
     const difficulty = this.difficulty;
-    this.keepBest();
+    this.keepBest(finished);
     this.live = false;
+    const { plan, songsDone, topBpm } = this;
     const score = Math.round(j.score);
+    this.quietUntil = performance.now() + 600;
     if (j.judged > 0) {
       this.ui.set({ screen: 'results', back: 'main', results: {
         score, accuracy: j.accuracy, combo: j.bestCombo, difficulty, counts: { ...j.counts },
-        offset: Math.round(j.averageOffset * 1000), newBest: score > this.bestBefore, boosts: j.boosts, boostPoints: Math.round(j.boostPoints)
+        offset: Math.round(j.averageOffset * 1000), newBest: finished && score > this.bestBefore,
+        song: plan.song ?? null, finished, grade: gradeOf(j.accuracy), full: j.bestCombo === j.judged, songs: songsDone, topBpm, boosts: j.boosts, boostPoints: Math.round(j.boostPoints)
       } });
     } else this.go('main', 'main');
     this.show();
@@ -206,7 +321,7 @@ export class Game {
     this.ui.set({ settings });
     this.stage.apply(settings);
     this.mixVolumes();
-    save(settings, this.ui.get().bests);
+    save(settings, this.ui.get().bests, this.ui.get().songBests);
   }
 
   private mixVolumes() {
@@ -222,7 +337,7 @@ export class Game {
   private now() { return this.conductor!.songTime() - this.settings.offset / 1000; }
 
   private press(lane: number, at: number) {
-    if (this.screen === 'playing') this.judge.press(lane, this.conductor!.songTimeAt(at) - this.settings.offset / 1000);
+    if (this.screen === 'playing' && !this.complete) this.judge.press(lane, this.conductor!.songTimeAt(at) - this.settings.offset / 1000);
   }
   private release(lane: number, at: number) {
     if (this.screen === 'playing') this.judge.release(lane, this.conductor!.songTimeAt(at) - this.settings.offset / 1000);
@@ -234,6 +349,13 @@ export class Game {
   }
 
   private react(e: GameEvent) {
+    if (this.live && (e.type === 'hit' || e.type === 'miss')) {
+      // A note belongs to the song it is in, even when it is pressed a moment after the next one began
+      const time = e.note?.time ?? this.now();
+      const song = this.songs.findLast((s) => s.start <= time + 1e-6) ?? this.songs[0];
+      if (song && e.note) { song.judged++; song.good += e.type === 'hit' ? POINTS[e.judgment] / 100 : 0; }
+      if (song && e.type === 'miss') song.clean = false;
+    }
     const band = this.conductor!.band;
     const t = performance.now() / 1000;
     if (e.type === 'hit') {
@@ -268,6 +390,14 @@ export class Game {
     } else if (this.live && e.type === 'boostEnd') band.powerEnd();
   }
 
+  // Endless: how the song that just ended went
+  private recap() {
+    const { judged, good, clean } = this.songs.shift()!;
+    this.songsDone++;
+    if (!judged) return;
+    this.hud.set({ recap: `Song ${this.songsDone} cleared: ${Math.floor((good / judged) * 100 + 1e-6)}%${clean ? ', full combo!' : ''}`, recapId: this.hud.get().recapId + 1 });
+  }
+
   private updateHud(change: Partial<Hud> = {}) {
     const j = this.judge;
     this.hud.set({ score: Math.round(j.score), combo: j.combo, multiplier: j.multiplier, accuracy: j.accuracy, ...change });
@@ -287,7 +417,7 @@ export class Game {
     const section = beat?.section ?? null;
 
     if (c && section) {
-      while (c.song.section(this.charted).start < t + 12) this.judge.add(this.chart.write(c.song.section(this.charted++)));
+      this.writeNotes(t + 12);
       if (!c.paused) {
         if (this.live) this.judge.update(t - settings.offset / 1000);
         else this.playItself(t);
@@ -298,13 +428,23 @@ export class Game {
         const full = this.judge.chargeAt(t - settings.offset / 1000);
         const charge = Math.floor(full * 100 + 1e-6) / 100;
         const power = this.judge.boosting ? 'active' : full >= POWER.needs ? 'ready' : 'filling';
-        if (score !== shown.score || charge !== shown.charge || power !== shown.power) this.updateHud({ charge, power });
+        const progress = this.plan.song ? Math.min(1, Math.max(0, Math.floor((t / c.song.endsAt) * 200) / 200)) : null;
+        if (score !== shown.score || charge !== shown.charge || power !== shown.power || progress !== shown.progress) this.updateHud({ charge, power, progress });
+        // Only once the last note of the old song can't be hit any more
+        if (this.songs.length > 1 && t - settings.offset / 1000 > this.songs[1].start + RULES[this.difficulty].windows.good) this.recap();
+        if (section.kind === 'outro' && !this.bowed) { this.bowed = true; this.cheerAt = wall / 1000; }
         if (t >= 0 && section.song !== this.songShown) {
+          this.topBpm = Math.max(this.topBpm, section.bpm);
           this.songShown = section.song;
-          this.banner(section.title, `${STYLES[section.style].name} · ${section.bpm} BPM`);
+          this.banner(section.title, `${this.plan.song?.artist ?? STYLES[section.style].name} · ${section.bpm} BPM`);
         }
       }
       c.band.analyser.getByteFrequencyData(this.bins);
+    }
+
+    if (c && t >= c.song.endsAt) {
+      if (!this.live) this.show(); // a preview ran out
+      else if (screen === 'playing') this.finish(true);
     }
 
     let low = 0, all = 0;
@@ -370,8 +510,10 @@ export class Game {
     let soon = 0;
     for (const n of this.judge.notes) { if (n.time > t + 2) break; if (n.time > t) soon++; }
     const within = ((beats % 8) + 8) % 8;
-    if (within < 6) this.tricky = this.live && (soon >= 9 || ((section?.kind === 'chorus' || section?.kind === 'climax') && soon >= 6));
-    const trick = this.tricky && within >= 6 && within < 7.5 ? (within - 6) / 1.5 : 0;
+    // In very fast songs the spin gets more beats, so it lasts about as long as always
+    const first = section && section.step * 4 * 153 < 60 ? 4.5 : 6;
+    if (within < first) this.tricky = this.live && (soon >= 9 || ((section?.kind === 'chorus' || section?.kind === 'climax') && soon >= 6));
+    const trick = this.tricky && within >= first && within < 7.5 ? (within - first) / (7.5 - first) : 0;
     const stumble = this.live ? fade(wall, this.missAt, 0.7) : 0;
     const cheer = stumble ? 0 : fade(wall, this.cheerAt, 1.5);
     const facing = !this.live || stumble > 0 || cheer > 0 || ((beats % 16) + 16) % 16 > 13 ? 1 : 0;
@@ -382,7 +524,7 @@ export class Game {
     this.confidence = glide(this.confidence, this.live ? Math.min(1, this.judge.combo / 100) : 0.3, 4);
     this.boost = glide(this.boost, this.live && this.judge.boosting ? 1 : 0, 5);
     return {
-      mode: this.settings.smidge, beat: beats, energy: this.energy, mouth, tone, stumble, cheer, trick: stumble || cheer ? 0 : trick,
+      mode: this.settings.smidge, beat: beats, beatLen: section ? section.step * 4 : 0.5, energy: this.energy, mouth, tone, stumble, cheer, trick: stumble || cheer ? 0 : trick,
       combo: this.judge.combo, lookBack: this.lookBack, calm: calmQuery.matches,
       idle: wall, still: this.still, lively: this.lively, kick, snare,
       phrase: (section?.index ?? 0) * 5 + Math.max(0, Math.floor(beats / 8)),

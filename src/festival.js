@@ -24,6 +24,39 @@ function mergeBests(old, fresh) {
   return out;
 }
 
+// Best results of the songs you picked: song id -> difficulty -> numbers.
+// Each number is the best ever, so the two sides are merged number by number.
+// The same checks run on what is already stored, so nothing broken can stay or get in.
+const MAX_SONGS = 100;
+const MAX_SAVE = 40000; // letters in one save. 44 songs on all four difficulties need about 18,000
+const goodId = (id) => /^[a-z0-9][a-z0-9-]{0,39}$/i.test(id) && !(id in {});
+const goodNumber = (x) => typeof x === 'number' && Number.isFinite(x) && x >= 0;
+const goodResult = (r) => isObject(r) && goodNumber(r.score) && goodNumber(r.combo) && goodNumber(r.accuracy) && r.accuracy <= 1;
+
+function mergeSongBests(...sides) {
+  const out = {};
+  for (const side of sides) {
+    if (!isObject(side)) continue; // older versions of the game send no song results
+    for (const [id, levels] of Object.entries(side)) {
+      if (!goodId(id) || !isObject(levels)) continue;
+      if (!Object.hasOwn(out, id) && Object.keys(out).length >= MAX_SONGS) continue;
+      for (const level of LEVELS) {
+        const fresh = levels[level];
+        if (!goodResult(fresh)) continue;
+        const old = out[id]?.[level] ?? { score: 0, accuracy: 0, combo: 0, full: false };
+        out[id] = {
+          ...out[id],
+          [level]: {
+            score: Math.max(old.score, fresh.score), accuracy: Math.max(old.accuracy, fresh.accuracy),
+            combo: Math.max(old.combo, fresh.combo), full: old.full || fresh.full === true
+          }
+        };
+      }
+    }
+  }
+  return out;
+}
+
 class Festival {
   constructor(context, onChange) {
     this.context = context;
@@ -42,7 +75,7 @@ class Festival {
       const score = data.bests?.[name]?.score;
       return Number.isFinite(score) && score > 0 ? [{ name: name[0].toUpperCase() + name.slice(1), score }] : [];
     });
-    return { keys: keys.map(keyName), boost: keyName(boost), best };
+    return { keys: keys.map(keyName), boost: keyName(boost), best, songs: Object.keys(mergeSongBests(data.songBests)).length };
   }
 
   open(screen) {
@@ -61,9 +94,12 @@ class Festival {
     // Stops the music when you switch to another tab
     panel.onDidChangeViewState(() => panel.webview.postMessage({ type: 'festival-visible', visible: panel.visible }));
     panel.webview.onDidReceiveMessage(async (msg) => {
-      if (msg?.type !== 'festival-save' || !isObject(msg.data) || JSON.stringify(msg.data).length > 20000) return;
+      if (msg?.type !== 'festival-save' || !isObject(msg.data) || JSON.stringify(msg.data).length > MAX_SAVE) return;
+      const kept = this.context.globalState.get(PLACE);
       await this.context.globalState.update(PLACE, {
-        settings: msg.data.settings, bests: mergeBests(this.context.globalState.get(PLACE)?.bests, msg.data.bests)
+        settings: msg.data.settings,
+        bests: mergeBests(kept?.bests, msg.data.bests),
+        songBests: mergeSongBests(kept?.songBests, msg.data.songBests)
       });
       this.onChange();
     });

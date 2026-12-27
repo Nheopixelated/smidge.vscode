@@ -13,12 +13,13 @@ import { Backdrop, STAGE, STRIP_X } from './backdrop';
 import { Sparks } from './effects';
 import { Highway } from './highway';
 import type { View } from './view';
+import { pace } from '../smidge/motion';
 
 interface Shot { from: [number, number, number]; to: [number, number, number]; fov: number }
 const SHOTS: Record<string, Shot> = {
   play: { from: [0, 3.9, 4.7], to: [0, 0.35, -6.2], fov: 56 },
   runnerMenu: { from: [1.1, 1.75, 2.9], to: [1.55, 0.95, -3.5], fov: 50 },
-  singerMenu: { from: [-1.6, 2.6, -14], to: [-3.6, 5, -36], fov: 50 }
+  singerMenu: { from: [-1.6, 2.6, -14], to: [-6.6, 5, -36], fov: 50 }
 };
 
 export class Stage {
@@ -145,7 +146,8 @@ export class Stage {
     this.fov += (shot.fov - this.fov) * ease;
     this.shake = Math.max(0, this.shake - v.dt * 4);
     const size = v.pose.calm ? 0 : 1;
-    const kick = Math.exp(-(v.beat - Math.floor(v.beat)) * 5) * v.energy * size;
+    const beat = v.beat * pace(v.pose);
+    const kick = Math.exp(-(beat - Math.floor(beat)) * 5) * v.energy * size;
     this.camera.position.copy(this.from);
     this.camera.position.x += Math.sin(v.beat * Math.PI / 8) * 0.1 * size + Math.sin(this.shake * 28) * this.shake * 0.05 * size;
     this.camera.position.y -= kick * 0.035;

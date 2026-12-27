@@ -29,3 +29,7 @@ id_ed25519*
 Thumbs.db
 desktop.ini
 .DS_Store
+
+# The game packed into one file for friends (tools/share-game.js makes it again)
+/Smidge Festival.html
+/Smidge Festival (all songs).html

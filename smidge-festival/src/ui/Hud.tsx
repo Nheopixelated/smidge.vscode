@@ -1,4 +1,4 @@
-import { memo, useLayoutEffect, useRef, type ReactNode } from 'react';
+import { memo, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import type { Game, Hud } from '../game/Game';
 import { RULES } from '../game/difficulty';
 import { POWER } from '../game/judge';
@@ -11,6 +11,7 @@ export const percent = (x: number) => `${(Math.floor(x * 1000) / 10).toFixed(1)}
 const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
 const POP: Keyframe[] = [{ transform: 'scale(1.35)', opacity: 1 }, { transform: 'scale(1)', opacity: 1, offset: 0.22 }, { opacity: 1, offset: 0.7 }, { transform: 'scale(1)', opacity: 0 }];
 const BUMP: Keyframe[] = [{ transform: 'scale(1.16)' }, { transform: 'scale(1)' }];
+const RECAP: Keyframe[] = [{ opacity: 0, transform: 'translateX(24px)' }, { opacity: 1, transform: 'none', offset: 0.07 }, { opacity: 1, transform: 'none', offset: 0.88 }, { opacity: 0, transform: 'none' }];
 const BANNER: Keyframe[] = [{ opacity: 0, transform: 'translateY(-14px)' }, { opacity: 1, transform: 'none', offset: 0.1 }, { opacity: 1, transform: 'none', offset: 0.72 }, { opacity: 0, transform: 'none' }];
 
 // Replays an animation on the same element each time `id` changes, instead of creating a new
@@ -51,9 +52,11 @@ const PowerMeter = memo(function PowerMeter({ power, charge, boostKey }: Pick<Hu
 export function HudView({ game }: { game: Game }) {
   const h = useStore(game.hud);
   const { boostKey, powerGlow } = useStore(game.ui).settings;
+  const [old] = useState(h); // coming back from the settings must not repeat old messages
   const fill = h.multiplier === 4 ? 10 : h.combo % 10;
   return (
     <div className={`hud glow-${powerGlow}`}>
+      {h.progress !== null && <div className="song-progress" role="progressbar" aria-label="Song progress" aria-valuenow={Math.floor(h.progress * 10) * 10}><i style={{ transform: `scaleX(${h.progress})` }} /></div>}
       <div className="hud-left">
         <div className="hud-score">
           <span className="tag">SCORE</span>
@@ -66,12 +69,13 @@ export function HudView({ game }: { game: Game }) {
         </div>
         <PowerMeter power={h.power} charge={h.charge} boostKey={boostKey} />
       </div>
-      <div className="hud-right">
+      <div className="hud-side"><div className="hud-right">
         <div><span className="tag">ACCURACY</span><PixelText text={percent(h.accuracy)} /></div>
         <div><span className="tag">DIFFICULTY</span><span className="hud-level" style={{ color: RULES[h.difficulty].color }}><PixelText text={RULES[h.difficulty].name} /></span></div>
       </div>
+        {h.recap && h.recapId !== old.recapId && <Replay id={h.recapId} frames={RECAP} ms={5000} hide className="recap"><p role="status">{h.recap}</p></Replay>}</div>
       <div className="hud-combo">
-        <div className="judge-slot">{h.judgment && (
+        <div className="judge-slot">{h.judgment && h.hitId !== old.hitId && (
           <Replay id={h.hitId} frames={POP} ms={650} hide className={`judge judge-${h.judgment}`}>
             <PixelText text={h.judgment === 'miss' ? 'Miss' : `${h.judgment}!`} />
             <small>{h.points > 0 && <span className={h.power === 'active' ? 'earned double' : 'earned'}><PixelText text={`+${h.points}`} /></span>}{h.timing}</small>
@@ -82,7 +86,7 @@ export function HudView({ game }: { game: Game }) {
           <span className="tag">COMBO</span>
         </div>
       </div>
-      {h.banner && <div className="banner-place"><Replay id={h.bannerId} frames={BANNER} ms={2600} hide className="banner"><PixelText text={h.banner} /><p>{h.note}</p></Replay></div>}
+      {h.banner && h.bannerId !== old.bannerId && <div className="banner-place"><Replay id={h.bannerId} frames={BANNER} ms={2600} hide className="banner"><PixelText text={h.banner} /><p>{h.note}</p></Replay></div>}
       <div className="hud-hint"><kbd>ESC</kbd> pause</div>
     </div>
   );

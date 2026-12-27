@@ -77,9 +77,10 @@
   // ---------- NOW: the six questions ----------
   function festivalCard(f) {
     return card('Smidge Festival', 'glow',
-      p('A 3D rhythm game with endless music. Hit the notes in time and Smidge runs or sings along.'),
+      p('A 3D rhythm game. Pick a song in Song Select, or play Endless, where the music never stops. Smidge runs or sings along.'),
       el('p', { class: 'soft' }, 'Your keys: ', f.keys.map((k) => [el('code', null, k), ' ']), ' Smidge Power: ', el('code', null, f.boost)),
-      f.best.length > 0 && p(`Best: ${f.best.map((b) => `${b.name} ${b.score.toLocaleString('en-US')}`).join(' · ')}`, 'soft small'),
+      f.best.length > 0 && p(`Endless best: ${f.best.map((b) => `${b.name} ${b.score.toLocaleString('en-US')}`).join(' · ')}`, 'soft small'),
+      f.songs > 0 && p(`Songs finished: ${f.songs}`, 'soft small'),
       row(button('Play', 'festival', undefined, 'main'), button('Change keys', 'festival', 'settings'), button('Open in browser', 'festivalBrowser', undefined, 'link')));
   }
 

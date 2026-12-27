@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { blockGeometry, blocks, glowMaterial, litMaterial, type Block } from './blocks';
 import { ROAD, type View } from './view';
+import { pace } from '../smidge/motion';
 
 export const STRIP_X = ROAD / 2 + 1.25; // where the runner runs
 export const STAGE = { z: -35, y: 2.3 }; // where the singer stands
@@ -225,7 +226,8 @@ export class Backdrop {
     const singer = v.mode === 'singer';
     this.runnerThings.visible = !singer;
     this.singerThings.visible = singer;
-    const pulse = Math.exp(-(v.beat - Math.floor(v.beat)) * 4);
+    const beat = v.beat * pace(v.pose); // half as fast in very fast songs, so nothing flickers
+    const pulse = Math.exp(-(beat - Math.floor(beat)) * 4);
 
     // Props ride past at the speed of the road
     const gone = singer ? 0 : (v.time * v.speed) % LOOP;
@@ -261,7 +263,7 @@ export class Backdrop {
         const side = i % 2 ? 1 : -1;
         const row = (i >> 1) % 5, seat = Math.floor((i >> 1) / 5);
         const offbeat = noise(i) * 0.16;
-        const hop = Math.abs(Math.sin((v.beat + offbeat) * Math.PI)) * (0.12 + v.energy * 0.35 + v.pose.cheer * 0.5);
+        const hop = Math.abs(Math.sin((beat + offbeat) * Math.PI)) * (0.12 + v.energy * 0.35 + v.pose.cheer * 0.5);
         this.spot.position.set(side * (ROAD / 2 + 1.7 + row * 1.35 + noise(i + 7) * 0.4), -0.6 + hop, -4 - seat * 2.9 - noise(i + 3));
         this.spot.rotation.set(0, side * 0.25, 0);
         this.spot.scale.setScalar(1);
@@ -269,7 +271,7 @@ export class Backdrop {
         this.crowd.setMatrixAt(i, this.spot.matrix);
         this.spot.position.y += 0.75;
         this.spot.position.x += 0.5;
-        this.spot.rotation.set(0, 0, Math.sin((v.beat / 2 + offbeat) * Math.PI) * 0.5);
+        this.spot.rotation.set(0, 0, Math.sin((beat / 2 + offbeat) * Math.PI) * 0.5);
         this.spot.scale.setScalar(i % 3 ? 1 : 0.001); // two in three brought a glow stick
         this.spot.updateMatrix();
         this.sticks.setMatrixAt(i, this.spot.matrix);
@@ -278,8 +280,8 @@ export class Backdrop {
       this.crowd.instanceMatrix.needsUpdate = this.sticks.instanceMatrix.needsUpdate = true;
     } else {
       const s = this.strip.uniforms;
-      s.uSince.value = v.sinceStart % v.beatLen;
-      s.uBeat.value = v.beatLen;
+      s.uSince.value = v.sinceStart % (v.beatLen / pace(v.pose));
+      s.uBeat.value = v.beatLen / pace(v.pose);
       s.uSpeed.value = v.speed;
       s.uGlow.value = pulse * v.energy;
     }

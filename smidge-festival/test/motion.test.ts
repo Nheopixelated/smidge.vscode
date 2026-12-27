@@ -8,9 +8,10 @@ import { SpriteSmidge } from '../src/smidge/SpriteSmidge';
 import type { Pose } from '../src/smidge/types';
 
 const MODES = ['runner', 'singer'] as const;
+const SPEEDS = [80, 130, 166, 204]; // beats per minute, from cozy to the fastest song
 const KEYS = Object.keys(newMotion()) as (keyof Motion)[];
 const pose = (o: Partial<Pose> = {}): Pose => ({
-  mode: 'singer', beat: 0, energy: 0.6, mouth: 0, tone: 0.5, stumble: 0, cheer: 0, trick: 0, combo: 10, lookBack: 0, calm: false,
+  mode: 'singer', beat: 0, beatLen: 0.5, energy: 0.6, mouth: 0, tone: 0.5, stumble: 0, cheer: 0, trick: 0, combo: 10, lookBack: 0, calm: false,
   idle: 2, still: 0, lively: 0.6, kick: 0, snare: 0, phrase: 0, hit: 0, hitKind: 'good', confidence: 0, boost: 0, size: 1, ...o
 });
 // A mixed bag of moments, always the same ones
@@ -21,7 +22,7 @@ function* moments(count: number) {
   for (let i = 0; i < count; i++) {
     const beat = r() * 128 - 8;
     yield pose({
-      mode: MODES[i % 2], beat, phrase: Math.floor(beat / 8), idle: r() * 300, energy: r(), mouth: some(), tone: r(), stumble: some(), cheer: some(), trick: some(),
+      mode: MODES[i % 2], beat, beatLen: 60 / (i % 5 ? 80 + (i % 74) : 154 + (i % 51)), phrase: Math.floor(beat / 8), idle: r() * 300, energy: r(), mouth: some(), tone: r(), stumble: some(), cheer: some(), trick: some(),
       still: some(), lively: r(), kick: some(), snare: some(), hit: some(), hitKind: (['perfect', 'great', 'good'] as const)[i % 3], confidence: some(),
       boost: some(), lookBack: some(), combo: Math.floor(r() * 200), calm: r() < 0.2, size: [0.5, 1, 1.3][i % 3 === 0 ? 2 : Math.floor(r() * 3)]
     });
@@ -54,7 +55,7 @@ test('the same moment always gives the same movement', () => {
 });
 
 test('no jumps while the song plays, also where one move changes to the next', () => {
-  for (const mode of MODES) for (const extra of [{}, { confidence: 1, lively: 1 }, { boost: 1, lively: 1, energy: 1, size: 1.3 }, { calm: true, boost: 1 }]) {
+  for (const mode of MODES) for (const extra of [{}, { confidence: 1, lively: 1 }, { boost: 1, lively: 1, energy: 1, size: 1.3 }, { calm: true, boost: 1 }, { beatLen: 60 / 204, confidence: 1, lively: 1 }, { beatLen: 60 / 204, boost: 1, size: 1.3 }]) {
     let last: Motion | null = null;
     for (let i = -240 * 4; i < 240 * 100; i++) {
       const beat = i / 240;
@@ -65,11 +66,62 @@ test('no jumps while the song plays, also where one move changes to the next', (
   }
 });
 
-test('the beat may start again at a new part of the song', () => {
-  for (const mode of MODES) for (const end of [8, 16, 32, 64]) for (const boost of [0, 1]) {
-    const before = motion(pose({ mode, boost, beat: end, phrase: 3 })), after = motion(pose({ mode, boost, beat: 0, phrase: 4 }));
-    for (const k of KEYS) expect(jump(before, after, k), `${mode} ${k}`).toBeLessThan(1e-6);
+test('the beat may start again at a new part of the song, also at another speed', () => {
+  for (const mode of MODES) for (const end of [8, 16, 24, 32, 64]) for (const extra of [{}, { boost: 1 }, { confidence: 1, lively: 1 }, { calm: true }]) for (const from of SPEEDS) for (const to of SPEEDS) {
+    const before = motion(pose({ mode, ...extra, beat: end, phrase: 3, beatLen: 60 / from })), after = motion(pose({ mode, ...extra, beat: 0, phrase: 4, beatLen: 60 / to }));
+    for (const k of KEYS) expect(jump(before, after, k), `${mode} ${k} ${from} to ${to}`).toBeLessThan(1e-6);
   }
+});
+
+test('lively but never frantic at any speed, and the glide never touches normal dancing', () => {
+  // Movement in one second, over 12 different moves. Arms count less, because they are small
+  const busy = (mode: 'runner' | 'singer', bpm: number, extra: Partial<Pose>) => {
+    const settle = new Settle(), beatLen = 60 / bpm;
+    let last: Motion | null = null, sum = 0;
+    for (let i = 0; i < 96 * beatLen * 60; i++) {
+      const beat = i / 60 / beatLen;
+      const p = pose({ mode, beatLen, beat, phrase: Math.floor(beat / 8), idle: 3 + i / 60, ...extra });
+      const m = motion(p), shown = settle.smooth(p, { ...m });
+      for (const k of KEYS) if (jump(m, shown, k) > 1e-9) throw new Error(`${mode} ${bpm}: ${k} is seen as a mistake`);
+      if (last) for (const k of KEYS) sum += jump(last, m, k) * (/arm|swing|step|stride|knee|look/.test(k) ? 0.2 : 1);
+      last = m;
+    }
+    return sum / (96 * beatLen);
+  };
+  for (const mode of MODES) for (const extra of [{}, { confidence: 1, lively: 1, energy: 1 }, { boost: 1, confidence: 1, lively: 1, energy: 1, size: 1.3 }, { calm: true }] as Partial<Pose>[]) {
+    const [slow, medium, fast, fastest] = SPEEDS.map((bpm) => busy(mode, bpm, extra));
+    expect(medium).toBeGreaterThan(slow);
+    for (const quick of [fast, fastest]) {
+      expect(quick, `${mode} ${JSON.stringify(extra)}`).toBeGreaterThan(slow * 0.9);
+      expect(quick, `${mode} ${JSON.stringify(extra)}`).toBeLessThan(medium * (extra.calm ? 1.25 : 1.05)); // calm feet already take single steps
+    }
+  }
+});
+
+test('quick notes one after another never make him shake', () => {
+  // The same stream of Perfects, 75 ms apart, as in the fastest songs
+  const settle = new Settle();
+  let last = 0, biggest = 0;
+  for (let i = 0; i < 240; i++) {
+    const time = i / 60;
+    const p = pose({ beatLen: 60 / 200, beat: 4, idle: 5 + time, hit: 1 - (time % 0.075) / 0.4, hitKind: 'perfect' });
+    const m = settle.smooth(p, motion(p));
+    if (i > 30) biggest = Math.max(biggest, Math.abs(m.armR - last));
+    last = m.armR;
+  }
+  expect(biggest).toBeLessThan(0.12); // without the glide his arms drop 0.3 at once
+});
+
+test('the feet land on the beat at every speed', () => {
+  const s = new BlockSmidge();
+  const feet = (s as unknown as { feet: THREE.Mesh[] }).feet;
+  for (const bpm of SPEEDS) for (const calm of [false, true]) for (let beat = 1; beat < 24; beat++) {
+    const at = (b: number) => { s.update(pose({ mode: 'runner', beatLen: 60 / bpm, beat: b, phrase: Math.floor(b / 8), calm })); return feet.map((f) => f.position.y); };
+    const before = at(beat - 0.1), now = at(beat);
+    expect(Math.max(...now)).toBeLessThan(1e-6); // all down
+    expect(before.some((y) => y > 0.1), `${bpm} at beat ${beat}`).toBe(true); // and one was just in the air
+  }
+  s.dispose();
 });
 
 test('a small change in how strong something is makes a small change in movement', () => {
@@ -108,9 +160,9 @@ test('Smidge Power looks different from normal, and combo changes the dance', ()
 });
 
 test('moves are back to neutral at the edges of a phrase', () => {
-  for (const mode of MODES) for (const beat of [0, 8, 16, 24]) for (const extra of [{}, { confidence: 1 }, { boost: 1 }]) {
-    const first = motion(pose({ mode, beat, ...extra }));
-    for (let phrase = 1; phrase < 12; phrase++) expect(motion(pose({ mode, beat, phrase, ...extra }))).toEqual(first);
+  for (const mode of MODES) for (const beat of [0, 8, 16, 24]) for (const extra of [{}, { confidence: 1 }, { boost: 1 }]) for (const bpm of SPEEDS) {
+    const first = motion(pose({ mode, beat, ...extra, beatLen: 60 / bpm }));
+    for (let phrase = 1; phrase < 12; phrase++) expect(motion(pose({ mode, beat, phrase, ...extra, beatLen: 60 / bpm }))).toEqual(first);
   }
 });
 
@@ -281,6 +333,25 @@ test('the aura shows only when needed and never flashes', () => {
     aura.update({ ...view, boost: 1, beat: i / 60 });
     expect(pulse.value).toBeGreaterThan(0.7);
     expect(pulse.value).toBeLessThanOrEqual(1);
+  }
+
+  // The burst: sparkles close in, then fly out. Light comes up smoothly and only once
+  const { bang, floor, flying } = aura as unknown as { bang: Record<'uIn' | 'uOut' | 'uLight', { value: number }>; floor: Record<'uBurst' | 'uBurstShow', { value: number }>; flying: THREE.Mesh };
+  for (const calm of [false, true]) {
+    aura.burst();
+    const ring: number[] = [], light: number[] = [0];
+    for (let i = 0; i < 80; i++) {
+      aura.update({ ...view, boost: 1, calm });
+      expect(flying.visible).toBe(!calm && bang.uOut.value < 1); // calm mode has no flying stars
+      if (i < 11) expect(bang.uOut.value).toBe(0); // waits for the big hit in the sound
+      ring.push(floor.uBurst.value);
+      light.push(floor.uBurstShow.value);
+    }
+    expect(bang.uOut.value).toBe(1);
+    const top = light.indexOf(Math.max(...light));
+    light.forEach((v, i) => { if (i) { expect(Math.abs(v - light[i - 1])).toBeLessThan(0.2); expect(i <= top ? v >= light[i - 1] : v <= light[i - 1]).toBe(true); } });
+    expect(Math.max(...ring)).toBeLessThan(3.2);
+    expect(light[light.length - 1]).toBe(0);
   }
   aura.apply(['#ff0000', '#00ff00', '#0000ff', '#ffffff'], 0); // the player turned it off
   aura.burst();

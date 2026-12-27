@@ -37,6 +37,14 @@ const steps = (list: number[], b: number) => {
   return mix(list[wrap(i - 1, list.length)], list[wrap(i, list.length)], ease((b - i) * 2.6));
 };
 
+// Dancing on every beat of a very fast song looks frantic. Above this speed he moves on every second beat.
+const FAST = 153; // beats per minute
+// How much of his dance fits in one beat: all of it, or half. A part of the song never changes speed,
+// so this stays the same until the next part begins, and there he is back in his neutral pose.
+export const pace = (p: Pose) => (p.beatLen * FAST < 60 ? 0.5 : 1);
+// Steps the runner has taken. A foot lands on every whole number: twice a beat, or once in fast songs and calm mode
+export const stepsAt = (p: Pose) => p.beat * (p.calm ? 1 : 2 * pace(p));
+
 // ---------------------------------------------------------------------------
 // The dance moves. b runs from 0 to 8, w is how strongly the move shows (0 to 1).
 // Each one only adds to the motion, times w, so moves can fade into each other.
@@ -156,9 +164,12 @@ const MOVES = {
 };
 
 function dance(m: Motion, p: Pose, strength: number) {
-  const b = wrap(p.beat, 8);
+  // In a fast song one phrase shows half of a move. Every other phrase shows the second half, to the other side
+  const speed = pace(p);
+  const b = wrap(p.beat * speed, 8);
   // Every move fades in and out, so the next one always starts from a neutral body
-  const w = ease(b / 0.8) * ease((8 - b) / 0.8) * strength;
+  const now = wrap(p.beat, 8), fade = speed < 1 ? 1.2 : 0.8;
+  const w = ease(now / fade) * ease((8 - now) / fade) * strength;
   if (w <= 0) return;
   const { easy, bold, boost } = MOVES[p.mode];
   const n = wrap(p.phrase, 5040);
@@ -212,46 +223,48 @@ export function motion(p: Pose, m: Motion = newMotion()): Motion {
   const bounce = (0.35 + p.lively * 0.45 + p.energy * 0.35) * (1 + p.confidence * 0.15) * music * size;
   const gentle = (1 - p.lively) * music * size;
   const restful = Math.max(p.still, 0.7 - p.lively);
+  const beat = p.beat * pace(p); // the beat he dances to
+  const drums = pace(p) < 1 ? 0.6 : 1; // fast songs have many drum hits, so each one moves him less
 
   idle(m, p, clamp(restful, 0.15, 1), size);
 
   // Groove: always there, following the beat and the drums
   if (runner) {
-    // Two steps in every beat, touching down on the beat and halfway
-    const pace = p.calm ? 1 : 2;
-    m.y += hop(p.beat * pace) * 0.12 * bounce;
+    // Touching down on the beat, and also halfway if the song isn't too fast
+    const run = stepsAt(p);
+    m.y += hop(run) * 0.12 * bounce;
     m.stride += music * (0.8 + p.lively * 0.2) * feet;
     m.knee += music * (0.75 + p.lively * 0.35) * feet;
-    m.tilt += wave(p.beat * pace) * 0.05 * music * size;
-    m.turn += wave(p.beat * pace + 0.5) * 0.07 * music * size;
+    m.tilt += wave(run) * 0.05 * music * size;
+    m.turn += wave(run + 0.5) * 0.07 * music * size;
     m.lean += mix(0.02, 0.15, music);
-    m.swingL -= Math.cos(p.beat * pace * Math.PI) * 0.75 * music * size;
-    m.swingR += Math.cos(p.beat * pace * Math.PI) * 0.75 * music * size;
+    m.swingL -= Math.cos(run * Math.PI) * 0.75 * music * size;
+    m.swingR += Math.cos(run * Math.PI) * 0.75 * music * size;
     m.armL -= 0.25; m.armR -= 0.25;
     m.x += wave(p.beat / 4) * 0.1 * gentle;
   } else {
-    m.y += hop(p.beat) * 0.1 * bounce;
+    m.y += hop(beat) * 0.1 * bounce;
     m.x += wave(p.beat / 4) * 0.2 * gentle;
-    m.hip += wave(p.beat / 2) * 0.05 * music * size;
-    m.tilt -= wave(p.beat / 2) * (0.035 + gentle * 0.05) * music * size;
-    m.step += wave(p.beat / 2) * 0.35 * music * size;
+    m.hip += wave(beat / 2) * 0.05 * music * size;
+    m.tilt -= wave(beat / 2) * (0.035 + gentle * 0.05) * music * size;
+    m.step += wave(beat / 2) * 0.35 * music * size;
     m.turn += wave(p.beat / 4 + 0.25) * 0.1 * music * size;
     // Leans back into high notes and down into low ones
     m.lean -= p.mouth * (p.tone * 0.2 - 0.05) * music * mix(size, 1, 0.3);
     m.armL -= 0.35; m.armR -= 0.35;
     m.armL += p.mouth * p.tone * 0.35 * music * size;
   }
-  m.squash -= onBeat(p.beat) ** 3 * 0.05 * bounce + p.kick * 0.045 * music * size;
-  m.nod += (onBeat(p.beat) * 0.04 + p.snare * 0.05) * music * size;
-  m.armL += p.snare * 0.12 * music * size;
-  m.armR += p.snare * 0.12 * music * size;
+  m.squash -= onBeat(beat) ** 3 * 0.05 * bounce + p.kick * 0.045 * drums * music * size;
+  m.nod += (onBeat(beat) * 0.04 + p.snare * 0.05 * drums) * music * size;
+  m.armL += p.snare * 0.12 * drums * music * size;
+  m.armR += p.snare * 0.12 * drums * music * size;
 
   dance(m, p, music * size * (0.5 + p.lively * 0.35 + p.energy * 0.15));
 
   // Proud and wide awake while Smidge Power is on, even between moves
   if (p.boost > 0) {
     const b = p.boost * music * size;
-    m.armL += 0.25 * b; m.armR += 0.25 * b; m.squash += 0.03 * b; m.y += hop(p.beat) * 0.05 * b;
+    m.armL += 0.25 * b; m.armR += 0.25 * b; m.squash += 0.03 * b; m.y += hop(beat) * 0.05 * b;
   }
 
   if (p.hit > 0) {
@@ -311,10 +324,11 @@ export function motion(p: Pose, m: Motion = newMotion()): Motion {
 export const floorLift = (m: Motion, halfWide: number, halfDeep: number) =>
   Math.abs(Math.sin(m.tilt)) * halfWide + Math.abs(Math.sin(m.lean + m.nod * 0.5)) * halfDeep;
 
-// The song can cut something short: a miss in the middle of a trick, or a restart.
+// The song can cut something short: a miss in the middle of a trick, a restart, or
+// a new note while he still reacts to the last one, which happens all the time in fast songs.
 // This notices a jump that is too fast to be a real movement, and glides over it.
 // The numbers are the fastest honest change per second, even in a very quick song.
-const FASTEST = { x: 5, y: 6, turn: 15, spin: 24, tilt: 4, lean: 4, hip: 2, nod: 4, armL: 26, armR: 26, swingL: 20, swingR: 20, step: 18, stride: 8, knee: 8 };
+const FASTEST = { x: 6, y: 6.5, turn: 15, spin: 24, tilt: 4, lean: 4, hip: 2, nod: 4, squash: 99, armL: 26, armR: 26, swingL: 22, swingR: 22, step: 18, stride: 8, knee: 8 };
 const WATCHED = Object.keys(FASTEST) as (keyof typeof FASTEST)[];
 
 export class Settle {
@@ -322,19 +336,22 @@ export class Settle {
   private gap = newMotion();
   private time = -1;
   private mode = '';
+  private hit = 0;
 
   smooth(p: Pose, m: Motion): Motion {
     const dt = p.idle - this.time;
     const fresh = this.mode !== p.mode || dt < 0 || dt > 0.25;
     this.time = p.idle;
     this.mode = p.mode;
+    const again = p.hit > this.hit && this.hit > 0;
+    this.hit = p.hit;
     for (const k of WATCHED) {
       let jump = this.before[k] - m[k];
       if (k === 'turn' || k === 'spin') jump = wrap(jump + Math.PI, TAU) - Math.PI; // the short way round
       this.before[k] = m[k];
       if (fresh) this.gap[k] = 0;
       else {
-        if (dt > 0 && Math.abs(jump) > FASTEST[k] * dt) this.gap[k] += jump;
+        if (dt > 0 && (again || Math.abs(jump) > FASTEST[k] * dt)) this.gap[k] += jump;
         this.gap[k] *= Math.exp(-dt * 11);
       }
       m[k] += this.gap[k];

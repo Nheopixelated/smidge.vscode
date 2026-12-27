@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { keyName, type Settings } from '../settings';
 import { blockGeometry } from './blocks';
 import { LANE, laneX, REACH, ROAD, type View } from './view';
+import { pace } from '../smidge/motion';
 
 const MAX = 220;
 const roadVertex = `
@@ -134,7 +135,8 @@ export class Highway {
 
   update(v: View) {
     const reach = REACH[v.mode];
-    const pulse = Math.exp(-(v.beat - Math.floor(v.beat)) * 4);
+    const beat = v.beat * pace(v.pose);
+    const pulse = Math.exp(-(beat - Math.floor(beat)) * 4);
     const u = this.road.uniforms;
     u.uSpeed.value = v.speed;
     u.uSince.value = v.sinceStart;

@@ -1,13 +1,13 @@
 # Project handoff: The Cursed Arcade and Smidge Festival
 
 **Audience:** an AI assistant taking over as technical reviewer and prompt engineer.
-**Last updated:** 2026-12-28, for extension v1.5.0 and game v1.1.0.
+**Last updated:** 2026-12-28, for extension v1.6.0 and game v1.2.0.
 **State:** both products are complete and working. Nothing is half-built.
 
 This repository holds two connected products:
 
 1. **The Cursed Arcade**: a VS Code extension for people learning to code with AI. It adds a theme, pixel icons, a plain-English dashboard, quests with XP, and Smidge, an animated mascot that reacts to Claude Code.
-2. **Smidge Festival**: a 3D rhythm game with endless generated music. It has its own source folder and is shipped inside the extension.
+2. **Smidge Festival**: a 3D rhythm game with 44 songs to pick from and endless generated music. It has its own source folder and is shipped inside the extension.
 
 ## Read this first
 
@@ -55,6 +55,8 @@ A good task prompt for this repository includes:
 | Test the game | `npm test` | `smidge-festival` |
 | Type check the game | `npm run check` | `smidge-festival` |
 | Build the game into the extension | `npm run build` | `smidge-festival` |
+| Pack the game into one file for friends | `node tools/share-game.js`, or with `--full` to include the recordings | root |
+| Make the recordings and their beat maps again | `node tools/prepare-songs` followed by the folder with the original MP3s from incompetech.com, which are not in the repository | root |
 | Play the game on its own | double-click `start.cmd`, or `npm run dev` | `smidge-festival` |
 
 `build.ps1` uses the Node inside VS Code. The game needs a real Node.js; on the owner's computer Node is a portable copy that is **not on PATH**. `start.cmd` finds it under `%USERPROFILE%\nodejs-portable\node-*`. Do the same in your own shell before running `npm`.
@@ -105,7 +107,7 @@ Messages:
 | panel to extension | `{type:'do', name, value}` | Run an action |
 | extension to panel | `{type:'state', state}` | Full snapshot |
 | extension to panel | `{type:'react', kind, text}` | One-time mascot animation: `coding` (the bonk), `success`, `error`, `levelup` |
-| game to extension | `{type:'festival-save', data:{settings, bests}}` | Save game data. Rejected if not an object or over 20,000 characters. Best scores are merged, highest wins |
+| game to extension | `{type:'festival-save', data:{settings, bests, songBests}}` | Save game data. Rejected if not an object or over 40,000 characters. Endless bests: the higher score wins. `songBests` (song id, then level) are merged number by number. Older saves without `songBests` still work |
 | extension to game | `{type:'festival-open', screen:'settings'}` | Show Settings in a game that is already open |
 | extension to game | `{type:'festival-visible', visible}` | Tab shown or hidden. Pauses the music |
 
@@ -137,8 +139,10 @@ Personal progress is not in Git.
 Stack: React 19, TypeScript 7, Three.js 0.188, Vite 8, Vitest 5 and the Web Audio API.
 
 ```
-SongWriter (seed) ──> Section.events ──┬──> Conductor.pump() ──> Band (speakers)
-                                       └──> ChartWriter ──> Judge.notes
+openSong(seed, plan) ──> SongSource ──> Section.events ──┬──> Conductor.pump() ──> Band (speakers)
+  SongWriter    written by the game                      └──> ChartWriter ──> Judge.notes
+  openClassic   old tunes as note text
+  openRecording beat map; the sound itself is played by Band.playTrack(), not from the events
 Conductor.songTime() = the only clock ──> Judge, Highway, Backdrop, Smidge, camera
 Keyboard (event.timeStamp) ──> Input ──> Conductor.songTimeAt() ──> Judge
 Judge events ──> Game.react() ──> sounds, sparks, HUD store ──> React
@@ -147,7 +151,7 @@ Game.pose() ──> Pose ──> motion() ──> block, .glb or .png Smidge
 
 - `src/game/Game.ts` is the coordinator. It owns the screen state, the frame loop, saving, pausing and the per-frame `View` object given to the 3D stage.
 - React draws menus and the HUD only. The 3D scene is plain Three.js in one canvas behind it. The two share state through `Store`, a small observable read with `useSyncExternalStore`.
-- Screens: `title`, `main`, `play`, `customize`, `settings`, `help`, `playing`, `paused`, `countdown`, `results`.
+- Screens: `title`, `main`, `mode` (Song Select or Endless), `songs`, `play` (Endless levels), `customize`, `settings`, `help`, `credits`, `playing`, `paused`, `countdown`, `results`.
 - In menus, the game plays itself on Normal behind the interface (`live = false`).
 - The build is a single classic script (IIFE) and one CSS file, so it works under the webview's security policy and from a double-clicked `index.html`.
 
@@ -197,8 +201,10 @@ Game.pose() ──> Pose ──> motion() ──> block, .glb or .png Smidge
 | `themes/` | The colour theme |
 | `icons/` | **Generated** by `tools/build-icons.js` |
 | `gifs/` | **Generated** by `tools/make-gifs.js` from the real mascot code |
-| `test/unit.js` | 22 extension tests using Node's built-in runner and a stand-in `vscode` module |
+| `test/unit.js` | 27 extension tests using Node's built-in runner and a stand-in `vscode` module |
 | `tools/build.ps1` | Draws icons, runs extension tests, packs the installer |
+| `tools/share-game.js` | Packs the built game into one HTML file. The small one sets `window.__FESTIVAL_SMALL__`, which hides the recordings; `--full` includes them |
+| `tools/prepare-songs/` | Turns the original MP3s into small files and beat maps, using headless Edge. Only needed when a recording changes |
 | `tools/package.js` | Hand-written `.vsix` packer. Only paths in `INCLUDE` are shipped |
 
 ### `smidge-festival/`: game source
@@ -207,10 +213,15 @@ Game.pose() ──> Pose ──> motion() ──> block, .glb or .png Smidge
 | --- | --- |
 | `src/main.tsx` | Starts the game. `?debug` in the address exposes `window.festival` |
 | `src/settings.ts` | Defaults, colour presets, validation, load and save, keybind rules |
-| `src/music/song.ts` | `SongWriter`: `STYLES` (13 of them), five song shapes, melodies, sections, joins between songs |
+| `src/music/song.ts` | `SongWriter`: `STYLES` (19 of them), song shapes, melodies, sections, joins between songs, endings of picked songs, the Endless `Plan` (vibe, climb) |
+| `src/music/songs.ts`, `famous.ts` | `SONGS`: 34 originals (one line each) and 10 famous songs with artist and credit. **Never change or reuse an id, seed or bpm**: best scores belong to them |
+| `src/music/source.ts` | `SongSource`, the interface all three kinds of music share, and `openSong()` |
+| `src/music/classics.ts`, `tunes.ts` | Five old tunes as readable note text, and their arrangements |
+| `src/music/recordings.ts`, `maps/` | Loads the recordings on demand and turns their beat maps into sections |
 | `src/music/synth.ts` | `Band`: one recipe per style in `SOUNDS`, drum kits in `KITS`, Smidge's voice, effects, Smidge Power sounds, limiter and peak guard |
 | `src/music/conductor.ts` | `Conductor`: the shared clock, sound scheduling, pause and resume |
 | `src/game/Game.ts` | Coordinator (see section 1) |
+| `src/game/grade.ts` | S, A, B, C and D from accuracy |
 | `src/game/chart.ts` | `ChartWriter`: song events to notes, with a recipe per difficulty |
 | `src/game/judge.ts` | `Judge`: timing, score, combo, holds and Smidge Power (`POWER`, `activate()`, `chargeAt()`). No graphics |
 | `src/game/difficulty.ts` | Names, colours, timing windows, strict flag, and `charge`, the Smidge Power fill rate |
@@ -228,9 +239,11 @@ Game.pose() ──> Pose ──> motion() ──> block, .glb or .png Smidge
 | `src/smidge/BlockSmidge.ts`, `ModelSmidge.ts`, `SpriteSmidge.ts` | Built-in block body, `.glb` loader, `.png` loader |
 | `src/ui/App.tsx` | Chooses the screen, arrow-key navigation, Esc handling |
 | `src/ui/Screens.tsx` | All menus, settings, customize, help, pause, results |
+| `src/ui/Songs.tsx` | The song list: filters, previews, levels, loading message |
 | `src/ui/Hud.tsx`, `PixelText.tsx`, `festival.css` | Score display, pixel lettering, styling |
 | `public/smidge/` | Where a custom character file goes |
-| `test/` | 80 tests: music and charts, judging and Smidge Power, movement, settings, random play |
+| `public/songs/` | The five recordings as scripts holding base64 MP3 sound, and `LICENSE.txt` |
+| `test/` | 233 tests: music, songs, classics, recordings, charts, judging and Smidge Power, movement, settings, grades, random play |
 | `vite.config.ts` | Builds into `../media/festival` as a plain script |
 
 ---
@@ -254,8 +267,13 @@ Game.pose() ──> Pose ──> motion() ──> block, .glb or .png Smidge
 
 ### Game
 
-- **Endless music in 13 styles**: electronic, chiptune, synthwave, dance, retro arcade, future bass, funky disco, dreamy synth-pop, festival EDM, boss battle, cozy electronic, arcade rock and fantasy. All 13 play before any repeats, and none plays twice in a row. Neighbouring songs differ in title, chords and hook rhythm.
-- **Song shapes.** Every song is 48 bars in one of five orders of intro, verse, build, chorus, break, breakdown and climax. Each ends with a build, an 8-bar climax and a 4-bar goodbye that leads into the next song's tempo and key.
+- **Song Select**: 44 songs. Pick a song and a level, play to the real ending, get a grade (S from 95%, A 90%, B 80%, C 70%, D below), and keep a best score, combo and full-combo mark per song and level. Stopping early saves nothing, except once only the last chord is left. Resting on a song plays its chorus.
+  - 28 originals from 86 to 202 BPM, 13 of them at 150 or faster, plus 6 in the "Block nostalgia" style. Their tunes are written by the game and copy no existing game.
+  - 5 classics: Canon in D, Turkish March, In the Hall of the Mountain King (it speeds up from 126 to 168 BPM), Für Elise, Can-Can.
+  - 5 recordings by Kevin MacLeod under CC BY 4.0. The song list and the Credits screen must keep naming him, the licence and the changes.
+- **Endless in 19 styles**: the 13 earlier ones plus Block nostalgia, eurodance, hardcore, drum and bass, pixel punk and glitch. Every style plays before any repeats, and none plays twice in a row. Neighbouring songs differ in title, chords and hook rhythm. Options: a vibe (chill, mixed, fast) and Speed climb, where each song is a little faster. A short recap appears after each song.
+- **No song is shorter than 1:30** (owner's wish). Endless songs last at least about 1:35, picked songs at least 2:00.
+- **Song shapes.** Every Endless song is 48 bars, or more when it is fast, in an order of intro, verse, build, chorus, break, breakdown and climax. Each ends with a build, an 8-bar climax and a 4-bar goodbye that leads into the next song's tempo and key.
 - **Four difficulties**, each with its own note rules and patterns:
 
 | | Perfect / Great / Good (ms) | Notes per second | Doubles | Stray press breaks combo |
@@ -265,10 +283,10 @@ Game.pose() ──> Pose ──> motion() ──> block, .glb or .png Smidge
 | Hard | 45 / 80 / 120 | about 4.2 | about 8% | yes |
 | Expert | 32 / 60 / 90 | about 6.2 | about 18% | yes |
 
-  The density figures are averages over all styles, from three seeds and 1,170 sections each. Slow styles such as cozy are calmer, and boss battle is the busiest.
+  The density figures are averages over all styles. Slow styles such as cozy are calmer, and glitch is the busiest, with about 8.2 notes a second on Expert. From about 168 BPM, Hard and Expert get calmer bars and fewer doubles, and no lane comes more than three times in a row faster than 0.2 s apart.
 - **Scoring**: Perfect 100, Great 75, Good 50. The multiplier rises every 10 notes to ×4. Holds pay 120 points a second before the multiplier. Releasing a hold early only stops the pay.
 - **Smidge Power**: a meter from 0 to 100% that doubles all points while active, so `points = base × combo multiplier × 2`. A Perfect at ×4 is 800.
-  - It fills by 2% for a Perfect, 1.5% for a Great and 1% for a Good or a finished hold, times the level's `charge` (Easy 1, Normal 0.6, Hard 0.38, Expert 0.27). A miss adds nothing and takes nothing.
+  - It fills by 2% for a Perfect, 1.5% for a Great and 1% for a Good or a finished hold, times the level's `charge` (Easy 1, Normal 0.6, Hard 0.35, Expert 0.25). A miss adds nothing and takes nothing.
   - From 50% it can be started with Space. A full meter lasts 15 seconds and half lasts 7.5. It does not fill while active.
   - Pause, a hidden tab and the countdown freeze it. A new run or Restart empties it.
   - Results show how often it was used and the extra points. This is not saved.
@@ -287,7 +305,9 @@ Game.pose() ──> Pose ──> motion() ──> block, .glb or .png Smidge
 
 **None.** No branch, stub or partial feature is waiting to be finished. Do not assume that the ideas in section 8 were approved.
 
-One question is open, and only the owner can answer it: whether the 13 styles sound good, the timing feels right and Smidge Power feels fun. The music was judged by measurement only; no person had listened to it when v1.5.0 was built.
+The owner has picked the next version: a difficulty number from 1 to 10 for every song, a daily song with a streak, and Smidge Coins, earned by finishing songs (more for harder ones) and spent on hats, colours and accessories. Nothing of it is in the code yet.
+
+One question is open, and only the owner can answer it: whether the songs sound good, the notes on the recordings feel right, and Smidge Power feels fun. Everything was judged by measurement only; no person had listened to it when v1.6.0 was built.
 
 ---
 
@@ -311,10 +331,13 @@ No confirmed bug is open. Everything found in the 2026-12-28 review was fixed in
 - **Settings backups accumulate** beside Claude Code's `settings.json` and may contain private values. They are never removed.
 - **Token and limit figures depend on unofficial Claude Code files.** A Claude Code update could blank the card. The code is written to show nothing in that case.
 - **Terminal errors** need VS Code's shell integration, which some terminals lack.
-- **Best scores reward long runs.** Songs never end and nobody can fail, so score grows with time. Accuracy and combo are saved with the best-scoring run only.
+- **Best scores reward long runs.** This is about Endless: songs never end and nobody can fail, so score grows with time. Picked songs have their own bests. Accuracy and combo are saved with the best-scoring run only.
 - **Custom `.glb` characters** get all whole-body movement, but no arm, leg or face movement of their own unless the file has animations. This was tested with an exported block Smidge, not with an artist's rigged model.
 - **Changing the timing offset while paused during Smidge Power** shifts what is left of it by the same amount, at most half a second. From code.
 - **In Singer mode, large messages** such as "SMIDGE POWER!" cover Smidge for about two seconds.
+- **Notes on the recordings** come from sound analysis, so they fit slightly less exactly than in songs the game writes.
+- **The full file for friends** is large (about 16 MB), which may be too much for some chat apps.
+- **Up to two decoded recordings** can be in memory at once, about 50 MB each.
 - **Custom models** compressed with Draco or Meshopt will not load, because no decoder is set up. They fall back to the block Smidge.
 - **Open in browser** may not load a custom character, because browsers restrict files opened from a folder.
 
@@ -334,13 +357,26 @@ Git history begins on 2026-12-27 with v1.3.0, so earlier work is not recorded th
 
 | Commit | Version | What changed |
 | --- | --- | --- |
-| Commit titled "Upgrade Smidge Festival..." | 1.5.0 | Smidge Festival 1.1.0: 13 music styles, a livelier Smidge, Smidge Power, new settings (details below) |
+| Commit titled "Add Song Select..." | 1.6.0 | Smidge Festival 1.2.0: Song Select with 44 songs, famous songs, fast styles, grades, Endless options (details below) |
+| `fb50307` | 1.5.0 | Smidge Festival 1.1.0: 13 music styles, a livelier Smidge, Smidge Power, new settings (details below) |
 | Commit titled "Fix missing bonks..." | 1.4.3 | Fix for missing bonks (details below). Never released on its own |
 | Commit titled "Fix save, score and dashboard bugs..." | 1.4.2 | Bug-fix release (details below), and this file |
 | `f62e075` | 1.4.1 | Bug-fix release for the game (details below) |
 | `f247596` | 1.4.0 | Finished the game and connected it to the dashboard: `src/festival.js`, the card, and the build into `media/festival` |
 | `623303a` | 1.3.0 | Added `.gitignore` and the unfinished game source |
 | `557845a` | 1.3.0 | First upload of the extension |
+
+Changed in 1.6.0 (game 1.2.0):
+
+1. Song Select, 44 songs, grades, best results per song, previews, Credits screen.
+2. Six new styles, songs with real endings, no song under 1:30, vibe, Speed climb and song recap in Endless.
+3. A new Smidge Power sound: zap, short charge, boom, seven rising sparkles, in the key of the song. The "ready" and "over" sounds are louder.
+4. `SongSource` makes written songs, classics and recordings look the same to the rest of the game.
+5. In songs above 153 BPM, Smidge, the crowd, the road and the camera move at half the beat (`pace()`), so nothing pulses more than about three times a second.
+6. Two browser tabs can no longer erase each other's results.
+7. `tools/share-game.js` for the one-file version for friends.
+
+Test results on 2026-12-28: 27 of 27 extension tests and 233 of 233 game tests pass, and the type check is clean. On Expert in the fastest song (202 BPM) the robot hit 355 of 355 notes Perfect at about 143 frames a second. Endings, leaving at the last moment, previews, loading, old and broken saves, two tabs, random input and a full run in a separate VS Code, including a recording, all passed. Notes on the recordings sit within 1 ms of the measured sound in the typical case, and at least 97% are within 45 ms. Chrome and Firefox were not tried. The browser test scripts are again not in the repository.
 
 Changed in 1.5.0 (game 1.1.0):
 
@@ -411,12 +447,17 @@ Test results for v1.4.2 on 2026-12-28: 22 of 22 extension tests and 31 of 31 gam
 - **Smoothed audio clock.** The audio clock moves in steps, so it is compared with `performance.now()`, keeping the furthest-ahead reading from the last 0.6 seconds. Output latency is subtracted.
 - **Presses use `event.timeStamp`**, not the time of the next frame.
 - **Offset sign:** positive means the player presses late, and the offset is subtracted from song time.
+- **"Finished" means nothing is left to hit.** `Game.complete` is true once the `outro` section plays and no note is waiting. It decides whether leaving saves a picked song, and it makes stray presses in the last chord harmless.
+- **After `endsAt`, a `SongSource` keeps giving empty `outro` sections**, and `Conductor.pump()` stops at the first section beyond its look-ahead. Without that check the game froze at the end of every picked song.
+- **Recordings load as scripts** with the page's nonce, because `fetch` is blocked in a double-clicked file and the webview's security policy should stay strict. `Game.request` cancels a load when the player moves on.
+- **Recordings must be MP3** (Vorbis and FLAC would also work). VS Code cannot decode Opus or AAC, although Edge can, so always test sound files inside VS Code.
+- **`conductor.song` events guide a recording but are not played.** `Band.follow()` only takes the bass note, to tune the Smidge Power sounds.
 - **Smidge Power lives in `Judge` and is stored as a start and end in song time.** That is why pausing freezes it. Do not count it down with frame time. A press counts double if its own time falls inside the boost, even when the event arrives late.
 - **No charge while active.** This keeps the boost from extending itself, and a test guards it.
-- **Fill rate differs by level.** Expert has about five times more notes than Easy, so equal rates would keep it boosted most of the time. With the current rates a perfect player fills the meter in about 25 to 36 seconds on every level. The owner approved this.
+- **Fill rate differs by level.** Expert has about five times more notes than Easy, so equal rates would keep it boosted most of the time. With the current rates a perfect player fills the meter in about 30 seconds on average on Normal, Hard and Expert and 36 on Easy (from 23 in the fastest styles to 46 in the calmest). The owner approved the earlier 25 to 36.
 - **Old saves stay valid.** `cleanSettings()` adds the missing settings. If Space is already a lane key, Smidge Power uses B. `src/festival.js` repeats this rule for the dashboard card, so change both together.
 - **Movement is a pure function of `Pose`.** Dancing uses song beats. Only breathing, blinking and gestures use real time. Dance moves are neutral at every 8-beat edge, and `motion.test.ts` limits lean, stretch and turning. Reduced motion always wins over "big" moves.
-- **Seeded music.** The same seed gives the same song and chart. Restart reuses the seed; Play again picks a new one.
+- **Seeded music.** The same seed gives the same song and chart. Restart reuses the seed; in Endless, Play again picks a new one.
 - **Sections are written in order.** `ChartWriter.write()` throws if one is skipped, because patterns carry over. Old sections are discarded to keep memory steady.
 - **Verses are deliberately quieter** (`power` 0.78) so choruses feel bigger.
 - **Separate CSS file and classic script.** The webview's security policy blocks styles injected by JavaScript, hence `cssCodeSplit: false`. Browsers refuse module scripts opened from a folder, hence the IIFE format.
@@ -440,7 +481,6 @@ These are recommendations, not approved work. Confirm with the owner before star
 4. **Add a GitHub check** that runs both test suites on Windows for each push.
 5. **Sort out licences** if the project will be shared: add a `LICENSE` file and notices for bundled libraries.
 6. **Split `extension.js`** when it next needs a large change. The terminal watcher, file scanner and XP timers are natural pieces. Avoid doing this without a reason; it works and the startup order is delicate.
-7. **Consider a fairer best score**, such as score per song or a fixed-length mode. This changes the design, so the owner should decide.
 
 ---
 

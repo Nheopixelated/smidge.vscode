@@ -1,0 +1,32 @@
+The music in this folder was made by Kevin MacLeod and comes from https://incompetech.com
+Thank you, Kevin!
+
+"Monkeys Spinning Monkeys" Kevin MacLeod (incompetech.com)
+Licensed under Creative Commons: By Attribution 4.0 License
+https://creativecommons.org/licenses/by/4.0/
+File: monkeys-spinning-monkeys.js
+Changes: its beginning added again at the end, faded out, volume and file type changed
+
+"Sneaky Snitch" Kevin MacLeod (incompetech.com)
+Licensed under Creative Commons: By Attribution 4.0 License
+https://creativecommons.org/licenses/by/4.0/
+File: sneaky-snitch.js
+Changes: silence at the end shortened, volume and file type changed
+
+"Carefree" Kevin MacLeod (incompetech.com)
+Licensed under Creative Commons: By Attribution 4.0 License
+https://creativecommons.org/licenses/by/4.0/
+File: carefree.js
+Changes: shortened, faded out, volume and file type changed
+
+"Local Forecast - Elevator" Kevin MacLeod (incompetech.com)
+Licensed under Creative Commons: By Attribution 4.0 License
+https://creativecommons.org/licenses/by/4.0/
+File: local-forecast-elevator.js
+Changes: shortened, faded out, volume and file type changed
+
+"Pixelland" Kevin MacLeod (incompetech.com)
+Licensed under Creative Commons: By Attribution 4.0 License
+https://creativecommons.org/licenses/by/4.0/
+File: pixelland.js
+Changes: shortened, faded out, volume and file type changed

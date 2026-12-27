@@ -18,7 +18,13 @@ const KITS = {
   big: { ...CLUB, punch: 210, deep: 45, boom: 0.42, kickGain: 0.95, snareLen: 0.28, snareGain: 0.46 }, // festival stage
   live: { ...CLUB, punch: 130, deep: 58, boom: 0.24, snareTone: 1800, snareLen: 0.24, snareGain: 0.5, body: 0.45, hatGain: 0.1 }, // like a real drummer
   tight: { ...CLUB, punch: 140, deep: 55, boom: 0.22, snareLen: 0.13, hatGain: 0.14 }, // dry and funky
-  soft: { ...CLUB, punch: 110, deep: 50, boom: 0.3, kickGain: 0.7, snareTone: 1500, snareLen: 0.12, snareGain: 0.3, body: 0.18, hatGain: 0.075 } // brushes and pillows
+  soft: { ...CLUB, punch: 110, deep: 50, boom: 0.3, kickGain: 0.7, snareTone: 1500, snareLen: 0.12, snareGain: 0.3, body: 0.18, hatGain: 0.075 }, // brushes and pillows
+  drive: { ...CLUB, punch: 190, deep: 52, boom: 0.25, kickGain: 0.88, snareTone: 2500, snareLen: 0.15, hatGain: 0.12 }, // short and shiny, for galloping basses
+  bounce: { ...CLUB, punch: 270, deep: 62, boom: 0.2, kickGain: 0.95, snareTone: 2800, snareLen: 0.12, hatGain: 0.12 }, // a rubber ball of a kick
+  breaks: { ...CLUB, punch: 150, deep: 54, boom: 0.19, kickGain: 0.9, snareTone: 2900, snareLen: 0.16, snareGain: 0.55, body: 0.42, hatGain: 0.085 }, // cracking snare, light hats
+  crunch: { ...CLUB, kick: 'triangle', punch: 175, deep: 60, boom: 0.18, kickGain: 0.78, snare: 'highpass', snareTone: 1100, snareLen: 0.15, snareGain: 0.34, body: 0.45, hatGain: 0.09 }, // a drummer inside a game console
+  broken: { ...CLUB, punch: 340, deep: 56, boom: 0.15, snareTone: 3600, snareLen: 0.07, snareGain: 0.62, body: 0.2, hatGain: 0.11 }, // clicks and snaps
+  toy: { ...CLUB, punch: 180, deep: 72, boom: 0.16, kickGain: 0.8, snare: 'highpass', snareTone: 2200, snareLen: 0.09, snareGain: 0.34, body: 0.36, hatGain: 0.08 } // a small plastic drum set
 } satisfies Record<string, Kit>;
 
 interface Sound {
@@ -32,6 +38,9 @@ interface Sound {
   pad: Wave; padBright: number; padGain: number;
   stab: Wave; stabBright: number; stabGain: number;
   amp?: boolean; // stabs go through a guitar amp
+  piano?: boolean; // stabs are struck and die away
+  growl?: boolean; // two basses that drift apart and together
+  arpGain?: number;
   echo: number;
   voice: number; // how much Smidge sings along with the melody
 }
@@ -56,9 +65,21 @@ const SOUNDS: Record<StyleId, Sound> = {
   // Warm, round and slow
   cozy: { ...BASIC, kit: KITS.soft, pump: 0.9, lead: 'triangle', leadBright: 2200, leadGain: 0.2, spread: [0], soft: true, bass: 'sine', bassBright: 600, arp: 'sine', arpBright: 2400, arpLen: 0.25, pad: 'triangle', padBright: 1200, padGain: 0.062, stab: 'triangle', stabBright: 1500, stabGain: 0.085, echo: 0.32, voice: 0.55 },
   // Guitar-like power chords, a growling bass and a drummer
-  rock: { ...BASIC, kit: KITS.live, pump: 0.9, lead: 'sawtooth', leadBright: 4600, leadGain: 0.13, bass: 'sawtooth', bassBright: 1000, arp: 'pulse', padGain: 0.024, stab: 'sawtooth', stabBright: 3000, stabGain: 0.17, amp: true, echo: 0.18, voice: 0.45 },
+  rock: { ...BASIC, kit: KITS.live, pump: 0.9, lead: 'sawtooth', leadBright: 4600, leadGain: 0.13, bass: 'sawtooth', bassBright: 1000, arp: 'pulse', padGain: 0.024, stab: 'sawtooth', stabBright: 3000, stabGain: 0.55, amp: true, echo: 0.18, voice: 0.45 },
   // A flute, a harp and bells
-  fantasy: { ...BASIC, kit: KITS.soft, pump: 1, lead: 'triangle', leadBright: 4200, leadGain: 0.23, spread: [-4, 4], soft: true, bass: 'triangle', bassBright: 800, arp: 'triangle', arpBright: 4200, arpLen: 0.28, pad: 'sawtooth', padBright: 1000, padGain: 0.05, echo: 0.42, voice: 0.5 }
+  fantasy: { ...BASIC, kit: KITS.soft, pump: 1, lead: 'triangle', leadBright: 4200, leadGain: 0.23, spread: [-4, 4], soft: true, bass: 'triangle', bassBright: 800, arp: 'triangle', arpBright: 4200, arpLen: 0.28, pad: 'sawtooth', padBright: 1000, padGain: 0.05, echo: 0.42, voice: 0.5 },
+  // Bright brass on top of a buzzing, galloping bass
+  eurodance: { ...BASIC, kit: KITS.drive, pump: 0.5, lead: 'sawtooth', leadBright: 6400, leadGain: 0.105, spread: [-11, 11], bass: 'square', bassBright: 1000, arp: 'sawtooth', arpBright: 4200, arpLen: 0.09, stabBright: 5600, stabGain: 0.05, echo: 0.2, voice: 0.65 },
+  // A piano, a round hopping bass and a cheerful whistle-like lead
+  hardcore: { ...BASIC, kit: KITS.bounce, pump: 0.55, lead: 'pulse', leadBright: 7200, leadGain: 0.105, spread: [-8, 8], bass: 'triangle', bassBright: 1500, arp: 'square', arpBright: 3800, arpLen: 0.07, padGain: 0.026, piano: true, stab: 'triangle', stabBright: 6000, stabGain: 0.15, echo: 0.15, voice: 0.55 },
+  // A growling deep bass far below, calm chords and a hollow lead far above
+  dnb: { ...BASIC, kit: KITS.breaks, pump: 0.85, lead: 'square', leadBright: 2100, leadGain: 0.13, soft: true, bass: 'sawtooth', bassBright: 460, growl: true, arp: 'sine', arpBright: 5000, arpLen: 0.2, padBright: 1500, padGain: 0.05, echo: 0.42, voice: 0.6 },
+  // A game console plugged into a guitar amp, with Smidge shouting along
+  punk: { ...BASIC, kit: KITS.crunch, pump: 0.92, lead: 'square', leadBright: 5400, leadGain: 0.085, spread: [-5, 5], bass: 'square', bassBright: 800, arp: 'thin', padGain: 0.018, stab: 'pulse', stabBright: 3600, stabGain: 0.12, amp: true, echo: 0.07, voice: 0.75 },
+  // Tiny chopped blips and a rude little bass
+  glitch: { ...BASIC, kit: KITS.broken, pump: 0.6, lead: 'thin', leadBright: 8000, leadGain: 0.13, spread: [-12, 12], bass: 'square', bassBright: 1900, arp: 'pulse', arpBright: 5600, arpLen: 0.045, arpGain: 0.08, pad: 'square', padBright: 800, padGain: 0.03, stab: 'thin', stabBright: 4800, stabGain: 0.08, echo: 0.2, voice: 0.3 },
+  // Plucked strings, toy brass and a round little bass
+  blocks: { ...BASIC, kit: KITS.toy, pump: 0.9, lead: 'sawtooth', leadBright: 2700, leadGain: 0.15, spread: [-4, 5], bass: 'triangle', bassBright: 1700, arp: 'triangle', arpBright: 4600, arpLen: 0.16, pad: 'triangle', padBright: 1300, padGain: 0.04, piano: true, stab: 'triangle', stabBright: 5200, stabGain: 0.13, echo: 0.15, voice: 0.4 }
 };
 
 export class Band {
@@ -74,7 +95,10 @@ export class Band {
   private amp!: GainNode; // the guitar amp: loud notes in here turn rough
   private sides!: AudioNode[]; // a little to the left, a little to the right
   private step = 0.12; // length of a sixteenth note
+  private root = 40; // the latest bass note, so Smidge Power is always in tune with the song
   private noise: AudioBuffer;
+  private tape: AudioBufferSourceNode | null = null; // the recording being played
+  private track: GainNode | null = null; // its volume
   private pulses: { pulse: PeriodicWave; thin: PeriodicWave };
 
   constructor(readonly ctx: BaseAudioContext) {
@@ -121,14 +145,33 @@ export class Band {
     this.newSong();
   }
 
-  // Cuts off everything that is ringing and sets up fresh wires.
-  newSong() {
+  // A real recording, from `offset` seconds into it
+  playTrack(buffer: AudioBuffer, at: number, offset: number) {
+    const source = this.ctx.createBufferSource();
+    source.buffer = buffer;
+    this.track = this.ctx.createGain();
+    if (offset) { // a preview starts in the middle, so ease in
+      this.track.gain.setValueAtTime(0, at);
+      this.track.gain.linearRampToValueAtTime(1, at + 0.15);
+    }
+    source.connect(this.track).connect(this.song);
+    source.start(at, offset);
+    this.tape = source;
+  }
+  // A recording makes its own sound. Only remember its bass note, for the Smidge Power sounds
+  follow(e: SongEvent) { if (e.part === 'bass') this.root = e.pitch; }
+
+  // Fades out everything that is ringing and sets up fresh wires.
+  newSong(fade = 0.02) {
     const { ctx } = this;
     if (this.song) {
       const old = this.song;
-      old.gain.setTargetAtTime(0, ctx.currentTime, 0.02);
-      setTimeout(() => old.disconnect(), 200);
+      const { tape } = this;
+      old.gain.setTargetAtTime(0, ctx.currentTime, fade);
+      tape?.stop(ctx.currentTime + fade * 8);
+      setTimeout(() => old.disconnect(), fade * 8000 + 40);
     }
+    this.tape = this.track = null;
     const gain = (to: AudioNode, value = 1) => {
       const g = ctx.createGain();
       g.gain.value = value;
@@ -175,6 +218,8 @@ export class Band {
   // Like Fortnite Festival, the melody goes quiet when you miss and returns when you hit.
   setMelody(on: boolean) {
     this.melody.gain.setTargetAtTime(on ? 1 : 0.28, this.ctx.currentTime, on ? 0.01 : 0.05);
+    // A recording is one piece, so all of it gets a little quieter
+    this.track?.gain.setTargetAtTime(on ? 1 : 0.6, this.ctx.currentTime, on ? 0.02 : 0.05);
   }
 
   private osc(kind: Wave, freq: number, at: number, end: number, detune = 0) {
@@ -223,6 +268,14 @@ export class Band {
     return g;
   }
 
+  // Struck like a bell, but softened a tiny bit so it doesn't click
+  private ring(at: number, peak: number, len: number) {
+    const g = this.strike(at + 0.004, peak, len);
+    g.gain.setValueAtTime(0, at);
+    g.gain.linearRampToValueAtTime(peak, at + 0.004);
+    return g;
+  }
+
   play(e: SongEvent, style: StyleId, at: number) {
     const s = SOUNDS[style];
     const { ctx } = this;
@@ -238,7 +291,7 @@ export class Band {
         const duck = this.pumped.gain;
         duck.setValueAtTime(1, at);
         duck.linearRampToValueAtTime(s.pump, at + 0.004); // a tiny slope, so there is no click
-        duck.linearRampToValueAtTime(1, at + 0.17);
+        duck.linearRampToValueAtTime(1, at + Math.min(0.17, this.step * 1.9)); // back up before the next kick, even in the fastest songs
         break;
       }
       case 'snare': {
@@ -290,12 +343,13 @@ export class Band {
         break;
       }
       case 'bass': {
+        this.root = e.pitch;
         const end = at + e.dur + 0.15;
         const f = this.filter('lowpass', s.bassBright, 3);
         f.frequency.setValueAtTime(s.bassBright * 2.4, at);
         f.frequency.setTargetAtTime(s.bassBright * 0.7, at, 0.07);
-        const g = this.shape(at, 0.27 * e.vel, e.dur * 0.85, 0.09);
-        this.osc(s.bass, hz(e.pitch), at, end).connect(f);
+        const g = e.fade ? this.ring(at, 0.27 * e.vel, e.dur * 1.4) : this.shape(at, 0.27 * e.vel, e.dur * 0.85, 0.09);
+        for (const d of s.growl ? [-16, 16] : [0]) this.osc(s.bass, hz(e.pitch), at, end, d).connect(f);
         const sub = ctx.createGain();
         sub.gain.value = 0.7;
         this.osc('sine', hz(e.pitch), at, end).connect(sub).connect(g);
@@ -305,17 +359,24 @@ export class Band {
       case 'pad': {
         const end = at + e.dur + 0.5;
         const f = this.filter('lowpass', s.padBright);
-        const g = this.shape(at, s.padGain * e.vel, e.dur, 0.4, 0.06);
+        const g = e.fade ? this.ring(at, s.padGain * e.vel, e.dur * 1.4) : this.shape(at, s.padGain * e.vel, e.dur, 0.4, 0.06);
         for (const d of [-9, 8]) this.osc(s.pad, hz(e.pitch), at, end, d).connect(f);
         f.connect(g).connect(side);
         break;
       }
       case 'stab': {
-        const hold = e.dur * 0.8;
+        const hold = s.piano ? Math.max(0.3, e.dur) : e.dur * 0.8;
         const end = at + hold + 0.2;
         const f = this.filter('lowpass', s.stabBright);
-        const g = this.shape(at, (s.amp ? 0.55 : s.stabGain) * e.vel, hold, 0.12, 0.006);
-        if (s.amp) { // root, fifth and octave melt together inside the amp
+        const peak = s.stabGain * e.vel;
+        const g = e.fade || s.piano ? this.ring(at, peak, e.fade ? e.dur * 1.4 : hold + 0.2) : this.shape(at, peak, hold, 0.12, 0.006);
+        if (s.piano) { // the hammer is bright, the string is round
+          f.frequency.setValueAtTime(s.stabBright, at);
+          f.frequency.setTargetAtTime(1400, at, 0.09);
+          this.osc(s.stab, hz(e.pitch), at, end).connect(f);
+          this.osc('pulse', hz(e.pitch), at, at + 0.2, 4).connect(this.strike(at, 0.35, 0.18)).connect(f);
+          f.connect(g).connect(side);
+        } else if (s.amp) { // root, fifth and octave melt together inside the amp
           for (const up of [0, 7, 12]) this.osc(s.stab, hz(e.pitch + up), at, end, up).connect(f);
           f.connect(g).connect(this.amp);
         } else { // starts bright and closes, like a mouth saying "wow"
@@ -329,7 +390,7 @@ export class Band {
       case 'bell': {
         // Two pure tones that don't quite belong together: metal
         const len = Math.max(0.9, e.dur);
-        const g = this.strike(at, 0.13 * e.vel, len);
+        const g = this.strike(at, 0.13 * e.vel, e.fade ? len * 1.4 : len);
         this.osc('sine', hz(e.pitch), at, at + len).connect(g);
         this.osc('sine', hz(e.pitch) * 3.01, at, at + 0.35).connect(this.strike(at, 0.35, 0.3)).connect(g);
         g.connect(this.melody);
@@ -345,7 +406,7 @@ export class Band {
       }
       case 'arp': {
         const f = this.filter('lowpass', s.arpBright);
-        const g = this.shape(at, 0.06 * e.vel, 0.04, s.arpLen);
+        const g = this.shape(at, (s.arpGain ?? 0.06) * e.vel, 0.04, s.arpLen);
         this.osc(s.arp, hz(e.pitch), at, at + s.arpLen + 0.18).connect(f).connect(g).connect(side);
         this.send(g, s.echo);
         break;
@@ -419,39 +480,82 @@ export class Band {
     });
   }
 
-  // Smidge Power: the meter reached 50%, boost begins, boost runs out
-  powerReady() { // two soft chimes, a fifth apart
-    const at = this.ctx.currentTime;
-    [79, 86].forEach((m, i) => {
-      const t = at + i * 0.09;
-      this.osc('sine', hz(m), t, t + 0.5).connect(this.strike(t, 0.12, 0.45)).connect(this.sfx);
-      this.osc('triangle', hz(m + 12), t, t + 0.25).connect(this.strike(t, 0.035, 0.2)).connect(this.sfx);
-    });
+  // ---------- Smidge Power: the meter reached 50%, boost begins, boost runs out ----------
+  // All three are made of the song's own bass note, its fifth and its octaves, which fit every chord.
+
+  private pan(where: number) {
+    const p = this.ctx.createStereoPanner();
+    p.pan.value = where;
+    p.connect(this.sfx);
+    return p;
   }
 
-  powerStart() { // a rising swoosh with quick climbing notes, then a bright landing
-    const at = this.ctx.currentTime;
-    const f = this.filter('lowpass', 500, 4);
-    f.frequency.exponentialRampToValueAtTime(6500, at + 0.42);
-    const g = this.shape(at, 0.13, 0.42, 0.16, 0.05);
-    for (const d of [-12, 12]) {
-      const o = this.osc('sawtooth', 110, at, at + 0.62, d);
-      o.frequency.exponentialRampToValueAtTime(660, at + 0.42);
-      o.connect(f);
+  // One tiny glass star
+  private sparkle(pitch: number, at: number, vel: number, where: number, len = 0.32) {
+    const g = this.strike(at, vel, len);
+    this.osc('triangle', hz(pitch), at, at + len).connect(g);
+    this.osc('sine', hz(pitch) * 2.01, at, at + len * 0.6).connect(this.strike(at, 0.5, len * 0.5)).connect(g);
+    g.connect(this.pan(where));
+  }
+
+  powerReady() { // two of the stars: "psst, press me"
+    const at = this.ctx.currentTime, root = 48 + (this.root % 12);
+    this.sparkle(root + 31, at, 0.42, -0.3, 0.6);
+    this.sparkle(root + 36, at + 0.1, 0.45, 0.3, 0.75);
+  }
+
+  powerStart() { // zap, charge, BOOM, and stars flying up
+    const at = this.ctx.currentTime, root = 48 + (this.root % 12);
+    const hit = at + 0.19;
+
+    // The zap answers your finger at once
+    const zap = this.osc('square', 2600, at, at + 0.06);
+    zap.frequency.exponentialRampToValueAtTime(500, at + 0.05);
+    zap.connect(this.strike(at, 0.42, 0.055)).connect(this.sfx);
+
+    // The charge: a buzz and a rush of air, both racing upwards
+    const open = this.filter('bandpass', 700, 0.8);
+    open.frequency.setValueAtTime(700, at);
+    open.frequency.exponentialRampToValueAtTime(7000, hit);
+    const grow = this.ctx.createGain();
+    grow.gain.setValueAtTime(0.25, at);
+    grow.gain.exponentialRampToValueAtTime(0.75, hit - 0.01);
+    grow.gain.linearRampToValueAtTime(0, hit + 0.02);
+    for (const d of [-15, 15]) {
+      const o = this.osc('sawtooth', hz(root), at, hit + 0.04, d);
+      o.frequency.exponentialRampToValueAtTime(hz(root + 31), hit);
+      o.connect(open);
     }
-    f.connect(g).connect(this.sfx);
-    [64, 68, 71, 76, 78].forEach((m, i) => {
-      const t = at + i * 0.07;
-      this.osc('thin', hz(m), t, t + 0.14).connect(this.strike(t, 0.07, 0.12)).connect(this.sfx);
+    this.hiss(at, hit + 0.04).connect(open);
+    open.connect(grow).connect(this.sfx);
+
+    // The boom: a giant drum falling into the ground, and dust flying off it
+    const boom = this.osc('sine', 210, hit, hit + 0.82);
+    boom.frequency.exponentialRampToValueAtTime(43, hit + 0.32);
+    boom.connect(this.strike(hit, 0.6, 0.8)).connect(this.sfx);
+    this.hiss(hit, hit + 0.12).connect(this.filter('bandpass', 1300, 0.6)).connect(this.strike(hit, 0.8, 0.11)).connect(this.sfx);
+    this.hiss(hit, hit + 1).connect(this.filter('highpass', 5200)).connect(this.strike(hit, 0.32, 0.95)).connect(this.sfx);
+
+    // The chord: wide open, bright first and then closing
+    [[0, -0.7], [7, 0.7], [12, -0.5], [19, 0.5], [24, 0]].forEach(([up, where], i) => {
+      const f = this.filter('lowpass', 7500);
+      f.frequency.setValueAtTime(7500, hit);
+      f.frequency.exponentialRampToValueAtTime(2200, hit + 0.9);
+      for (const d of [-9, 9]) this.osc('sawtooth', hz(root + 12 + up), hit, hit + 1.1, d + i).connect(f);
+      f.connect(this.strike(hit, 0.2, 1.05)).connect(this.pan(where));
     });
-    for (const m of [76, 83, 88]) this.osc('triangle', hz(m), at + 0.4, at + 0.72).connect(this.strike(at + 0.4, 0.09, 0.3)).connect(this.sfx);
+
+    // The stars: faster and faster, from side to side
+    [24, 31, 36, 43, 48, 55, 60].forEach((up, i) => this.sparkle(root + up, hit + 0.1 + i * 0.075 - i * i * 0.0025, 0.62 - i * 0.02, i % 2 ? 0.6 : -0.6, 0.5 + i * 0.04));
   }
 
-  powerEnd() { // breathes out
-    const at = this.ctx.currentTime;
-    const o = this.osc('triangle', hz(74), at, at + 0.5);
-    o.frequency.exponentialRampToValueAtTime(hz(57), at + 0.35);
-    o.connect(this.shape(at, 0.12, 0.2, 0.22, 0.02)).connect(this.sfx);
+  powerEnd() { // the stars come back down and the air goes out
+    const at = this.ctx.currentTime, root = 48 + (this.root % 12);
+    [36, 31, 24].forEach((up, i) => this.sparkle(root + up, at + i * 0.09, 0.32 - i * 0.04, i % 2 ? 0.3 : -0.3, 0.45));
+    const f = this.filter('bandpass', 2600, 0.9);
+    f.frequency.setValueAtTime(2600, at);
+    f.frequency.exponentialRampToValueAtTime(250, at + 0.42);
+    this.hiss(at, at + 0.5).connect(f).connect(this.shape(at, 0.4, 0.18, 0.24, 0.02)).connect(this.sfx);
   }
 
   click(up = true) {

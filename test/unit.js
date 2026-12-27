@@ -348,48 +348,120 @@ test('the Arcade starts even when old Claude signals are waiting', async () => {
   }
 });
 
-test('Smidge Festival opens safely, once, and remembers your keys', async () => {
+// Loads src/festival.js with a pretend VS Code. Every game made by newGame() is its own window, sharing one memory.
+async function withFestival(run) {
   const Module = require('module');
   const load = Module._load;
   const posted = [];
-  let panels = 0;
+  const kept = {};
   let receive;
+  const count = { panels: 0, changes: 0 };
   const panel = {
     iconPath: null, visible: true, reveal() {}, onDidDispose() {}, onDidChangeViewState() {},
     webview: { cspSource: 'https://safe.example', asWebviewUri: (u) => u, postMessage: (m) => posted.push(m), onDidReceiveMessage: (f) => { receive = f; }, html: '' }
   };
-  const vscode = { ViewColumn: { Active: 1 }, Uri: { joinPath: (...parts) => parts.join('/') }, window: { createWebviewPanel: () => { panels++; return panel; } } };
+  const vscode = { ViewColumn: { Active: 1 }, Uri: { joinPath: (...parts) => parts.join('/') }, window: { createWebviewPanel: () => { count.panels++; return panel; } } };
   Module._load = (name, ...rest) => (name === 'vscode' ? vscode : load(name, ...rest));
   delete require.cache[require.resolve('../src/festival')];
   try {
     const { Festival } = require('../src/festival');
-    const kept = {};
-    let changes = 0;
-    const game = new Festival({ extensionUri: 'ext', globalState: { get: (k) => kept[k], update: async (k, v) => { kept[k] = v; } } }, () => changes++);
-    assert.deepEqual(game.summary(), { keys: ['D', 'F', 'J', 'K'], boost: 'Space', best: [] });
-    game.open();
-    await receive({ type: 'festival-save', data: { settings: { keys: ['KeyA', 'Space', 'ArrowLeft', 'KeyL'], note: '</script><b>' }, bests: { hard: { score: 1200 } } } });
-    await receive({ type: 'festival-save', data: 'nonsense' });
-    await receive({ type: 'festival-save', data: { settings: 'x'.repeat(30000) } });
-    assert.equal(changes, 1);
-    assert.deepEqual(game.summary(), { keys: ['A', 'Space', '←', 'L'], boost: 'B', best: [{ name: 'Hard', score: 1200 }] });
-    // A second window that knows of no record, or a lower one, can't erase this one.
-    await receive({ type: 'festival-save', data: { settings: { keys: ['KeyA', 'Space', 'ArrowLeft', 'KeyL'] }, bests: {} } });
-    await receive({ type: 'festival-save', data: { settings: { keys: ['KeyA', 'Space', 'ArrowLeft', 'KeyL'], note: '</script><b>' }, bests: { hard: { score: 900 }, easy: { score: 50 }, hacked: 1 } } });
-    assert.deepEqual(kept.festival.bests, { easy: { score: 50 }, hard: { score: 1200 } });
-    await receive({ type: 'festival-save', data: { settings: kept.festival.settings, bests: { hard: { score: 1300 } } } });
-    assert.deepEqual(kept.festival.bests, { easy: { score: 50 }, hard: { score: 1300 } });
-    game.open('settings');
-    assert.equal(panels, 1);
-    assert.deepEqual(posted, [{ type: 'festival-open', screen: 'settings' }]);
-    const page = game.html(panel.webview, 'settings');
-    assert.ok(!page.includes('</script><b>'), 'saved text must not break out of the script');
-    assert.ok(!page.includes('unsafe'));
+    const newGame = () => new Festival({ extensionUri: 'ext', globalState: { get: (k) => kept[k], update: async (k, v) => { kept[k] = JSON.parse(JSON.stringify(v)); } } }, () => count.changes++);
+    await run({ newGame, panel, posted, kept, count, receive: (m) => receive(m), save: (data) => receive({ type: 'festival-save', data }) });
   } finally {
     Module._load = load;
     delete require.cache[require.resolve('../src/festival')];
   }
-});
+}
+
+test('Smidge Festival opens safely, once, and remembers your keys', () => withFestival(async ({ newGame, panel, posted, kept, count, receive }) => {
+  const game = newGame();
+  assert.deepEqual(game.summary(), { keys: ['D', 'F', 'J', 'K'], boost: 'Space', best: [], songs: 0 });
+  game.open();
+  await receive({ type: 'festival-save', data: { settings: { keys: ['KeyA', 'Space', 'ArrowLeft', 'KeyL'], note: '</script><b>' }, bests: { hard: { score: 1200 } } } });
+  await receive({ type: 'festival-save', data: 'nonsense' });
+  await receive({ type: 'festival-save', data: { settings: 'x'.repeat(60000) } });
+  assert.equal(count.changes, 1);
+  assert.deepEqual(game.summary(), { keys: ['A', 'Space', '←', 'L'], boost: 'B', best: [{ name: 'Hard', score: 1200 }], songs: 0 });
+  // A second window that knows of no record, or a lower one, can't erase this one.
+  await receive({ type: 'festival-save', data: { settings: { keys: ['KeyA', 'Space', 'ArrowLeft', 'KeyL'] }, bests: {} } });
+  await receive({ type: 'festival-save', data: { settings: { keys: ['KeyA', 'Space', 'ArrowLeft', 'KeyL'], note: '</script><b>' }, bests: { hard: { score: 900 }, easy: { score: 50 }, hacked: 1 } } });
+  assert.deepEqual(kept.festival.bests, { easy: { score: 50 }, hard: { score: 1200 } });
+  await receive({ type: 'festival-save', data: { settings: kept.festival.settings, bests: { hard: { score: 1300 } } } });
+  assert.deepEqual(kept.festival.bests, { easy: { score: 50 }, hard: { score: 1300 } });
+  game.open('settings');
+  assert.equal(count.panels, 1);
+  assert.deepEqual(posted, [{ type: 'festival-open', screen: 'settings' }]);
+  const page = game.html(panel.webview, 'settings');
+  assert.ok(!page.includes('</script><b>'), 'saved text must not break out of the script');
+  assert.ok(!page.includes('unsafe'));
+}));
+
+test('song results are saved, given back to the game, and only ever get better', () => withFestival(async ({ newGame, panel, kept, save }) => {
+  const game = newGame();
+  game.open();
+  const settings = { keys: ['KeyD', 'KeyF', 'KeyJ', 'KeyK'] };
+  await save({ settings, bests: {}, songBests: { 'neon-run': { hard: { score: 1000, accuracy: 0.9, combo: 50, full: true } } } });
+  assert.deepEqual(kept.festival.songBests, { 'neon-run': { hard: { score: 1000, accuracy: 0.9, combo: 50, full: true } } });
+  assert.equal(game.summary().songs, 1);
+  const page = game.html(panel.webview);
+  assert.deepEqual(JSON.parse(page.match(/__FESTIVAL_DATA__ = (.*);/)[1]).songBests, kept.festival.songBests);
+
+  // A second window with older data: some numbers are better, some worse, and it knows another song
+  newGame().open();
+  await save({ settings, bests: {}, songBests: { 'neon-run': { hard: { score: 1500, accuracy: 0.8, combo: 60, full: false }, easy: { score: 5, accuracy: 1, combo: 5, full: false } }, 'slow-one': { normal: { score: 7, accuracy: 0.5, combo: 2, full: false } } } });
+  const all = {
+    'neon-run': { hard: { score: 1500, accuracy: 0.9, combo: 60, full: true }, easy: { score: 5, accuracy: 1, combo: 5, full: false } },
+    'slow-one': { normal: { score: 7, accuracy: 0.5, combo: 2, full: false } }
+  };
+  assert.deepEqual(kept.festival.songBests, all);
+  assert.equal(game.summary().songs, 2);
+  // An empty list, or an older version of the game that sends none, erases nothing
+  await save({ settings, bests: {}, songBests: {} });
+  await save({ settings, bests: { easy: { score: 3 } } });
+  assert.deepEqual(kept.festival.songBests, all);
+  assert.deepEqual(kept.festival.bests, { easy: { score: 3 } });
+}));
+
+test('broken song results are dropped, and the good ones stay', () => withFestival(async ({ newGame, kept, save }) => {
+  const game = newGame();
+  game.open();
+  const good = { score: 10, accuracy: 0.5, combo: 3, full: false };
+  await save(JSON.parse(`{"settings":{},"bests":{},"songBests":{"ok-song":{"easy":${JSON.stringify(good)},"hacked":${JSON.stringify(good)}},"__proto__":{"easy":${JSON.stringify(good)}},
+    "constructor":{"easy":${JSON.stringify(good)}},"<b>":{"easy":${JSON.stringify(good)}},"${'x'.repeat(41)}":{"easy":${JSON.stringify(good)}},"":{"easy":${JSON.stringify(good)}},"list":[1],"none":null}}`));
+  assert.deepEqual(kept.festival.songBests, { 'ok-song': { easy: good } });
+  assert.equal({}.easy, undefined);
+  const bad = [{ score: -1 }, { score: Infinity }, { score: '99' }, { accuracy: 1.5 }, { accuracy: NaN }, { combo: null }, { combo: undefined }].map((x) => ({ ...good, ...x }));
+  for (const result of [...bad, 'text', null, []]) await save({ settings: {}, bests: {}, songBests: { 'ok-song': { easy: result }, other: { hard: result } } });
+  await save({ settings: {}, bests: {}, songBests: { 'ok-song': { easy: { ...good, full: 'yes', extra: 'x' } } } }); // only a real true counts
+  assert.deepEqual(kept.festival.songBests, { 'ok-song': { easy: good } });
+  for (const songBests of ['text', [], null, 5]) await save({ settings: {}, bests: {}, songBests });
+  assert.deepEqual(kept.festival.songBests, { 'ok-song': { easy: good } });
+  // Broken data that is already stored does no harm either
+  kept.festival.songBests = 'broken';
+  assert.equal(game.summary().songs, 0);
+  await save({ settings: {}, bests: {}, songBests: { 'ok-song': { easy: good } } });
+  assert.deepEqual(kept.festival.songBests, { 'ok-song': { easy: good } });
+  // Never more than 100 songs, and the ones already there win
+  for (let part = 0; part < 3; part++) {
+    await save({ settings: {}, bests: {}, songBests: Object.fromEntries(Array.from({ length: 60 }, (_, i) => [`fake-${part}-${i}`, { easy: good }])) });
+  }
+  assert.equal(Object.keys(kept.festival.songBests).length, 100);
+  assert.deepEqual(kept.festival.songBests['ok-song'], { easy: good });
+}));
+
+test('a full list of song results fits in one save', () => withFestival(async ({ newGame, kept, save }) => {
+  newGame().open();
+  const list = fs.readFileSync(path.join(__dirname, '..', 'smidge-festival', 'src', 'music', 'songs.ts'), 'utf8');
+  const ids = [...list.matchAll(/^\s*(?:song\(|\{ id: )'([^']+)'/gm)].map((m) => m[1]); // the real songs, also when more are added later
+  for (let i = ids.length; i < 28; i++) ids.push(`a-song-with-a-long-name-${i}`);
+  const result = { score: 123456789012, accuracy: 0.98765432109876543, combo: 123456, full: false };
+  const levels = { easy: result, normal: result, hard: result, expert: result };
+  const settings = { note: 'x'.repeat(1500) }; // more than twice what the real settings need
+  const data = { settings, bests: levels, songBests: Object.fromEntries(ids.map((id) => [id, levels])) };
+  assert.ok(JSON.stringify(data).length < 36000, `${JSON.stringify(data).length} letters: raise MAX_SAVE in src/festival.js`);
+  await save(data);
+  assert.deepEqual(Object.keys(kept.festival.songBests), ids);
+}));
 
 test('the packed game is complete', () => {
   const dir = path.join(__dirname, '..', 'media', 'festival');
@@ -400,6 +472,33 @@ test('the packed game is complete', () => {
   }
   assert.ok(!page.includes('type="module"'), 'module scripts do not run from a file');
 });
+
+const licence = path.join(__dirname, '..', 'smidge-festival', 'node_modules', 'three', 'LICENSE');
+const songFolder = path.join(__dirname, '..', 'media', 'festival', 'songs');
+for (const full of [false, true]) {
+  const skip = (!fs.existsSync(licence) && 'npm install has not run in smidge-festival') || (full && !fs.existsSync(songFolder) && 'the game was built without recordings');
+  test(`the game packs into one file for friends (${full ? 'all songs' : 'small'})`, { skip }, () => {
+    const file = path.join(temp(), 'game.html');
+    const run = spawnSync(process.execPath, [path.join(__dirname, '..', 'tools', 'share-game.js'), file, ...(full ? ['--full'] : [])], { encoding: 'utf8', env: { ...process.env, ELECTRON_RUN_AS_NODE: '1' } });
+    assert.equal(run.status, 0, run.stderr);
+    const page = fs.readFileSync(file, 'utf8');
+    const scripts = [...page.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]);
+    // The recordings, or one line saying they are missing, and then the game
+    assert.equal(scripts.length, 1 + (full ? fs.readdirSync(songFolder).filter((n) => n.endsWith('.js')).length : 1));
+    assert.equal(page.match(/<\/script/gi).length, scripts.length, 'nothing inside may end a script early');
+    let outside = page; // the page without the game's code
+    for (const script of scripts) {
+      assert.ok(!script.includes('<!--'));
+      assert.doesNotThrow(() => new (require('vm').Script)(script));
+      outside = outside.replace(script, '');
+    }
+    assert.equal(scripts[0].includes('__FESTIVAL_SMALL__ = true'), !full);
+    assert.doesNotMatch(outside, /<link|<script[^>]+src|festival\.(js|css)|url\((?!['"]?data:)/i);
+    assert.equal(outside.match(/Permission is hereby granted/g).length, 4);
+    assert.equal(outside.includes('creativecommons.org/licenses/by/4.0'), full, 'recordings must come with their credit');
+    assert.equal(outside.match(/-->/g).length, 1);
+  });
+}
 
 test('tokens are counted once per reply, and only from today', async () => {
   const config = temp();

@@ -5,6 +5,7 @@ import type { SmidgeMode } from '../settings';
 export interface Pose {
   mode: SmidgeMode;
   beat: number; // beats since the section began, with decimals
+  beatLen: number; // seconds per beat, the same for a whole section
   energy: number; // 0 to 1, how lively the music is
   mouth: number; // 0 closed, 1 wide open; follows the melody
   tone: number; // 0 low note, 1 high note

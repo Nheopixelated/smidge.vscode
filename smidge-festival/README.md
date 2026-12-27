@@ -1,6 +1,6 @@
 # Smidge Festival
 
-A 3D rhythm game with endless music, starring Smidge.
+A 3D rhythm game with 44 songs and an endless mode, starring Smidge.
 
 ## Play
 
@@ -8,6 +8,11 @@ A 3D rhythm game with endless music, starring Smidge.
 - **On its own:** double-click `start.cmd`. It opens the game in your browser. Close the black window to stop it.
 
 Press **D F J K** when the notes reach the pads. **Esc** pauses. You can change your keys in *Settings*.
+
+### Two ways to play
+
+- **Song Select:** pick one of 44 songs and a difficulty, and play to the end for a grade from S to D. Rest on a song to hear a bit of it. The game keeps your best result for every song.
+- **Endless:** music that never stops. Choose a vibe (chill, mixed or fast), or turn on *Speed climb*, where every song is a little faster than the last.
 
 ### Smidge Power
 
@@ -25,7 +30,13 @@ Good hits fill the **Smidge Power** bar. At 50% or more, press **Space** for dou
 
 ## Music
 
-The songs never end, and there are 13 styles: electronic, chiptune, synthwave, dance, retro arcade, future bass, funky disco, dreamy synth-pop, festival EDM, boss battle, cozy electronic, arcade rock and fantasy. You hear all of them before one comes back.
+- **34 original songs** and the whole Endless mode are written by the game itself, in 19 styles from cozy electronic to glitch.
+- **5 classics**, played by the game's own instruments: Canon in D, Turkish March, In the Hall of the Mountain King, Für Elise and Can-Can.
+- **5 recordings by Kevin MacLeod** (incompetech.com): Monkeys Spinning Monkeys, Sneaky Snitch, Carefree, Local Forecast - Elevator and Pixelland. They are free to use under the [CC BY 4.0 license](https://creativecommons.org/licenses/by/4.0/), as long as he is named. We changed their length, volume and file type. The details are in `public/songs/LICENSE.txt` and on the *Credits* screen.
+
+## Send it to a friend
+
+In the main folder, run `node tools/share-game.js`. It makes one small file that opens in a browser, without the 5 recordings. Add `--full` for a bigger file with every song.
 
 ## Use your own Smidge
 
@@ -41,14 +52,14 @@ If a model has animations with these words in their names, the game plays them: 
 
 | Folder | What it does |
 | --- | --- |
-| `src/music` | Writes the songs in all 13 styles, plays the instruments, and keeps the one shared clock |
+| `src/music` | Writes the songs in all 19 styles, holds the song list and the famous songs, plays the instruments, and keeps the one shared clock |
 | `src/game` | Turns the music into notes, judges your timing, runs Smidge Power, and reads the keyboard |
 | `src/scene` | The 3D world: highway, lights, particles, camera |
 | `src/smidge` | Smidge's body and dance moves |
 | `src/ui` | Menus, score display and settings |
 | `test` | Automatic checks |
 
-Good places to start changing things: timing and difficulty names in `src/game/difficulty.ts`, note patterns in `src/game/chart.ts`, and music styles at the top of `src/music/song.ts`.
+Good places to start changing things: timing and difficulty names in `src/game/difficulty.ts`, note patterns in `src/game/chart.ts`, music styles at the top of `src/music/song.ts`, and the song list in `src/music/songs.ts`.
 
 ## Make a new version
 
@@ -61,4 +72,4 @@ npm run build
 
 The finished game goes to `media/festival` in the Cursed Arcade. Then run `tools\build.ps1` in the main folder and install the new `cursed-arcade.vsix`.
 
-The music is written by the game's own code, so it is free to use. The game never goes online.
+The game never goes online.

@@ -1,6 +1,7 @@
 // The one shared clock. Music, notes, Smidge, lights and camera all ask songTime().
 // Nothing adds up frame times, so nothing can slowly drift apart.
-import { SongWriter, type Section } from './song';
+import type { Plan, Section } from './song';
+import { openSong, type SongSource } from './source';
 import { Band } from './synth';
 
 const LOOK_AHEAD = 0.25; // seconds of sound handed to the speakers in advance
@@ -11,8 +12,9 @@ export interface Beat { beat: number; phase: number; section: Section }
 export class Conductor {
   readonly ctx: AudioContext;
   readonly band: Band;
-  song!: SongWriter;
+  song!: SongSource;
   running = false;
+  private recorded = false; // a real recording plays, so the events only guide the notes and Smidge
   private origin = 0; // the audio clock's time when the music's time was 0
   private nextSection = 0;
   private nextEvent = 0;
@@ -28,13 +30,16 @@ export class Conductor {
     setInterval(() => this.pump(), 25);
   }
 
-  // leadIn = quiet seconds before the first note of music
-  start(seed: number, leadIn: number) {
-    this.band.newSong();
+  // leadIn = quiet seconds before the music. from = where in the song to begin, for previews
+  // track = the sound of a recording. fade = how gently the music before it leaves
+  start(seed: number, leadIn: number, plan: Plan = {}, from = 0, track: AudioBuffer | null = null, fade = 0.02) {
+    this.song = openSong(seed, plan);
+    this.band.newSong(fade);
     this.band.setMelody(true);
-    this.song = new SongWriter(seed);
+    this.recorded = Boolean(track);
+    if (track) this.band.playTrack(track, this.ctx.currentTime + leadIn, from);
     this.nextSection = this.nextEvent = this.current = 0;
-    this.origin = this.ctx.currentTime + leadIn;
+    this.origin = this.ctx.currentTime + leadIn - from;
     this.last = -Infinity;
     this.samples = [];
     this.frozen = null;
@@ -117,12 +122,14 @@ export class Conductor {
     const until = now - this.origin + LOOK_AHEAD;
     for (;;) {
       const section = this.song.section(this.nextSection);
+      if (section.start > until) break; // without this, the empty parts after a song would go on forever
       if (this.nextEvent === 0 && section.start <= until) this.band.setTempo(section.step, Math.max(now, this.origin + section.start));
       while (this.nextEvent < section.events.length && section.events[this.nextEvent].time <= until) {
         const e = section.events[this.nextEvent++];
         const at = this.origin + e.time;
         // If the browser froze for a moment, skip what is already in the past.
-        if (at > now - 0.03) this.band.play(e, section.style, Math.max(now, at));
+        if (this.recorded) this.band.follow(e);
+        else if (at > now - 0.03) this.band.play(e, section.style, Math.max(now, at));
       }
       if (this.nextEvent < section.events.length) break;
       this.nextSection++;

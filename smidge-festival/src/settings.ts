@@ -1,6 +1,7 @@
 // Your settings and best scores. Saved in the browser, or by the Cursed Arcade when the
 // game runs inside VS Code. Broken or missing data always falls back to safe defaults.
 import { DIFFICULTIES, type Difficulty } from './game/difficulty';
+import { findSong } from './music/songs';
 
 export type SmidgeMode = 'runner' | 'singer';
 export type Effects = 'low' | 'medium' | 'high';
@@ -21,8 +22,16 @@ export interface Settings {
   smidge: SmidgeMode;
   powerGlow: PowerGlow;
   moves: Moves;
+  vibe: EndlessVibe; // which songs Endless plays
+  climb: boolean; // Endless gets faster with every song
+  songLevel: Difficulty; // last choices in Song Select
+  lastSong: string;
 }
+export type EndlessVibe = 'chill' | 'mixed' | 'fast';
 export interface Best { score: number; accuracy: number; combo: number }
+// Best results per picked song. Each number is the best ever, even from different runs
+export interface SongBest extends Best { full: boolean } // full = full combo
+export type SongBests = Record<string, Partial<Record<Difficulty, SongBest>>>;
 export type Bests = Partial<Record<Difficulty, Best>>;
 
 export const DEFAULTS: Settings = {
@@ -38,7 +47,11 @@ export const DEFAULTS: Settings = {
   offset: 0,
   smidge: 'runner',
   powerGlow: 'full',
-  moves: 'normal'
+  moves: 'normal',
+  vibe: 'mixed',
+  climb: false,
+  songLevel: 'normal',
+  lastSong: ''
 };
 
 export const NOTE_PRESETS: Record<string, string[]> = {
@@ -62,6 +75,7 @@ declare global {
     __FESTIVAL_DATA__?: unknown;
     __FESTIVAL_START__?: string;
     __FESTIVAL_BASE__?: string;
+    __FESTIVAL_SMALL__?: boolean; // true in the small file for friends, which has no recordings
     acquireVsCodeApi?: () => VsCode;
   }
 }
@@ -102,7 +116,11 @@ export function cleanSettings(raw: unknown): Settings {
     offset: number(r.offset, -250, 250, 0),
     smidge: oneOf(r.smidge, ['runner', 'singer'], DEFAULTS.smidge),
     powerGlow: oneOf(r.powerGlow, ['off', 'soft', 'full'], DEFAULTS.powerGlow),
-    moves: oneOf(r.moves, ['gentle', 'normal', 'big'], DEFAULTS.moves)
+    moves: oneOf(r.moves, ['gentle', 'normal', 'big'], DEFAULTS.moves),
+    vibe: oneOf(r.vibe, ['chill', 'mixed', 'fast'], DEFAULTS.vibe),
+    climb: r.climb === true,
+    songLevel: oneOf(r.songLevel, DIFFICULTIES, DEFAULTS.songLevel),
+    lastSong: typeof r.lastSong === 'string' && findSong(r.lastSong) ? r.lastSong : ''
   };
 }
 
@@ -117,19 +135,54 @@ export function cleanBests(raw: unknown): Bests {
   return out;
 }
 
-export function load(): { settings: Settings; bests: Bests } {
-  let raw: unknown = window.__FESTIVAL_DATA__;
-  if (!vscode) {
-    try { raw = JSON.parse(localStorage.getItem(PLACE) ?? 'null'); } catch { raw = null; }
-  }
+// Only for songs this game has. Broken results are left out.
+export const cleanSongBests = (raw: unknown): SongBests =>
+  Object.fromEntries(Object.entries(mergeSongBests(raw)).filter(([id]) => findSong(id)));
+
+export function load(): { settings: Settings; bests: Bests; songBests: SongBests } {
+  const raw: unknown = vscode ? window.__FESTIVAL_DATA__ : readStored();
   const data = isObject(raw) ? raw : {};
-  return { settings: cleanSettings(data.settings), bests: cleanBests(data.bests) };
+  return { settings: cleanSettings(data.settings), bests: cleanBests(data.bests), songBests: cleanSongBests(data.songBests) };
 }
 
-export function save(settings: Settings, bests: Bests) {
-  const data = { settings, bests };
-  if (vscode) vscode.postMessage({ type: 'festival-save', data });
-  else try { localStorage.setItem(PLACE, JSON.stringify(data)); } catch { /* private windows may refuse; the game still works */ }
+// Two tabs can have the game open. Whatever is stored is merged in first, so one tab can't erase a
+// record from the other. src/festival.js does the same for VS Code, so change both together.
+export function mergeBests(stored: unknown, fresh: Bests): Bests {
+  const out = cleanBests(stored);
+  for (const d of DIFFICULTIES) if (fresh[d] && fresh[d].score >= (out[d]?.score ?? 0)) out[d] = fresh[d];
+  return out;
+}
+// Each number is the best ever, so these are merged number by number. Songs this game doesn't know
+// are kept too: the small file for friends has fewer songs, but can share its storage with the full game.
+const MAX_SONGS = 100;
+const goodNumber = (x: unknown): x is number => typeof x === 'number' && Number.isFinite(x) && x >= 0;
+export function mergeSongBests(...sides: unknown[]): SongBests {
+  const out: SongBests = {};
+  for (const side of sides) {
+    if (!isObject(side)) continue;
+    for (const [id, levels] of Object.entries(side)) {
+      if (!/^[a-z0-9][a-z0-9-]{0,39}$/i.test(id) || id in {} || !isObject(levels)) continue;
+      if (!out[id] && Object.keys(out).length >= MAX_SONGS) continue;
+      for (const d of DIFFICULTIES) {
+        const b = levels[d];
+        if (!isObject(b) || !goodNumber(b.score) || !goodNumber(b.combo) || !goodNumber(b.accuracy) || b.accuracy > 1) continue;
+        const old = out[id]?.[d];
+        out[id] = { ...out[id], [d]: { score: Math.max(old?.score ?? 0, b.score), accuracy: Math.max(old?.accuracy ?? 0, b.accuracy),
+          combo: Math.max(old?.combo ?? 0, b.combo), full: Boolean(old?.full) || b.full === true } };
+      }
+    }
+  }
+  return out;
+}
+
+const readStored = (): Record<string, unknown> => {
+  try { const raw: unknown = JSON.parse(localStorage.getItem(PLACE) ?? 'null'); return isObject(raw) ? raw : {}; } catch { return {}; }
+};
+export function save(settings: Settings, bests: Bests, songBests: SongBests) {
+  if (vscode) return vscode.postMessage({ type: 'festival-save', data: { settings, bests, songBests } });
+  const stored = readStored();
+  const data = { settings, bests: mergeBests(stored.bests, bests), songBests: mergeSongBests(songBests, stored.songBests) };
+  try { localStorage.setItem(PLACE, JSON.stringify(data)); } catch { /* private windows may refuse; the game still works */ }
 }
 
 // Puts a new key on a lane. If another lane already used it, the two lanes swap.

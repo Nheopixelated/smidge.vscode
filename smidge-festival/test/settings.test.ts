@@ -1,5 +1,6 @@
-import { expect, test } from 'vitest';
-import { bindControl, bindKey, canBind, cleanBests, cleanSettings, DEFAULTS, keyName } from '../src/settings';
+import { afterEach, expect, test, vi } from 'vitest';
+import { SONGS } from '../src/music/songs';
+import { bindControl, bindKey, canBind, cleanBests, cleanSettings, cleanSongBests, DEFAULTS, keyName, load, mergeBests, mergeSongBests, save } from '../src/settings';
 
 test('missing or broken saves fall back to the defaults', () => {
   for (const bad of [undefined, null, 5, 'x', [], {}, { keys: 3, noteColors: 'red', music: 'loud' }]) expect(cleanSettings(bad)).toEqual(DEFAULTS);
@@ -57,4 +58,60 @@ test('Smidge Power glow and Smidge moves: old saves get defaults, bad values too
   for (const bad of ['loud', 3, null, {}]) expect(cleanSettings({ ...old, powerGlow: bad, moves: bad })).toEqual({ ...old, powerGlow: 'full', moves: 'normal' });
   for (const powerGlow of ['off', 'soft', 'full']) expect(cleanSettings({ powerGlow }).powerGlow).toBe(powerGlow);
   for (const moves of ['gentle', 'normal', 'big']) expect(cleanSettings({ moves }).moves).toBe(moves);
+});
+
+const [one, two] = SONGS.map((s) => s.id);
+const best = (score: number, accuracy = 0.9, combo = 50, full = false) => ({ score, accuracy, combo, full });
+afterEach(() => { vi.unstubAllGlobals(); });
+// A pretend browser storage that starts with these contents
+const storage = (start: unknown) => {
+  const box = { text: typeof start === 'string' ? start : JSON.stringify(start) };
+  vi.stubGlobal('localStorage', { getItem: () => box.text, setItem: (_: string, text: string) => { box.text = text; } });
+  return () => JSON.parse(box.text);
+};
+
+test('old saves without Endless and Song Select choices get the defaults and keep the rest', () => {
+  const { vibe: _, climb: __, songLevel: ___, lastSong: ____, ...old } = { ...DEFAULTS, noteSpeed: 7, offset: -30 };
+  expect(cleanSettings(old)).toEqual({ ...DEFAULTS, noteSpeed: 7, offset: -30 });
+  storage({ settings: old, bests: { hard: { score: 9, accuracy: 0.5, combo: 3 } } });
+  expect(load()).toEqual({ settings: { ...DEFAULTS, noteSpeed: 7, offset: -30 }, bests: { hard: { score: 9, accuracy: 0.5, combo: 3 } }, songBests: {} });
+});
+
+test('Endless and Song Select choices: bad values fall back, good ones stay', () => {
+  for (const bad of ['groovy', 5, null, {}]) expect(cleanSettings({ vibe: bad, climb: 'yes', songLevel: bad, lastSong: 'no-such-song' })).toEqual(DEFAULTS);
+  const good = { vibe: 'fast', climb: true, songLevel: 'expert', lastSong: one };
+  expect(cleanSettings(good)).toEqual({ ...DEFAULTS, ...good });
+});
+
+test('song bests: unknown songs, unknown difficulties and broken results are dropped', () => {
+  for (const bad of [undefined, null, 4, 'x', [], { [one]: 7 }, { [one]: { easy: 'x', silly: best(5) } }]) expect(cleanSongBests(bad)).toEqual({});
+  const broken = { easy: best(NaN), normal: best(-1), hard: best(5, 1.2), expert: { score: 5 } };
+  expect(cleanSongBests({ 'no-such-song': { easy: best(1) }, [one]: broken, [two]: { ...broken, hard: { ...best(7), full: 'yes', extra: 1 } } })).toEqual({ [two]: { hard: best(7) } });
+});
+
+test('two tabs: every song number keeps its best, and neither tab erases the other', () => {
+  expect(mergeSongBests({ [one]: { easy: best(10, 0.9, 70) } }, { [one]: { easy: best(20, 0.8, 60, true), hard: best(3) }, [two]: { easy: best(1) } }))
+    .toEqual({ [one]: { easy: best(20, 0.9, 70, true), hard: best(3) }, [two]: { easy: best(1) } });
+  expect(mergeBests({ easy: { score: 9, accuracy: 0.5, combo: 1 }, hard: { score: 1, accuracy: 1, combo: 1 } }, { easy: { score: 8, accuracy: 1, combo: 9 }, hard: { score: 2, accuracy: 0.2, combo: 2 } }))
+    .toEqual({ easy: { score: 9, accuracy: 0.5, combo: 1 }, hard: { score: 2, accuracy: 0.2, combo: 2 } });
+
+  // The other tab saved after this one was opened. A song only the full game knows must survive too
+  const saved = storage({ settings: DEFAULTS, bests: { easy: { score: 50, accuracy: 1, combo: 5 } }, songBests: { [one]: { easy: best(100, 0.7) }, 'song-of-the-full-game': { hard: best(4) } } });
+  save({ ...DEFAULTS, noteSpeed: 9 }, { easy: { score: 5, accuracy: 1, combo: 5 } }, { [one]: { easy: best(90, 0.8) }, [two]: { hard: best(2) } });
+  expect(saved()).toEqual({ settings: { ...DEFAULTS, noteSpeed: 9 }, bests: { easy: { score: 50, accuracy: 1, combo: 5 } },
+    songBests: { [one]: { easy: best(100, 0.8) }, [two]: { hard: best(2) }, 'song-of-the-full-game': { hard: best(4) } } });
+  expect(Object.keys(load().songBests).sort()).toEqual([one, two].sort());
+});
+
+test('a broken storage is replaced by a good save', () => {
+  const saved = storage('{ not json');
+  expect(load()).toEqual({ settings: DEFAULTS, bests: {}, songBests: {} });
+  save(DEFAULTS, {}, { [one]: { easy: best(1) } });
+  expect(saved().songBests).toEqual({ [one]: { easy: best(1) } });
+});
+
+test('all songs on all difficulties still fit in one VS Code save', () => {
+  const level = best(12345678, 0.9876543209876543, 1234, true);
+  const songBests = Object.fromEntries(SONGS.map((s) => [s.id, { easy: level, normal: level, hard: level, expert: level }]));
+  expect(JSON.stringify({ settings: DEFAULTS, bests: {}, songBests }).length).toBeLessThan(40000); // MAX_SAVE in src/festival.js
 });

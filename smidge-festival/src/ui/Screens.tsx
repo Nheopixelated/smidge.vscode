@@ -1,16 +1,18 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { DIFFICULTIES, RULES } from '../game/difficulty';
-import type { Game } from '../game/Game';
+import type { Game, Screen } from '../game/Game';
 import { useStore } from '../game/store';
-import { bindControl, canBind, DEFAULTS, HIGHWAY_PRESETS, keyName, NOTE_PRESETS, type Effects, type Moves, type PowerGlow, type SmidgeMode } from '../settings';
+import { STYLES } from '../music/song';
+import { SONGS } from '../music/songs';
+import { bindControl, canBind, DEFAULTS, HIGHWAY_PRESETS, keyName, NOTE_PRESETS, type Effects, type EndlessVibe, type Moves, type PowerGlow, type SmidgeMode } from '../settings';
 import { percent } from './Hud';
 import { PixelText } from './PixelText';
 
 type P = { game: Game };
 
-function Item({ game, label, note, onClick, first, color, children }: P & { label: string; note?: string; onClick: () => void; first?: boolean; color?: string; children?: ReactNode }) {
+function Item({ game, label, note, onClick, first, color, card, children }: P & { label: string; note?: string; onClick: () => void; first?: boolean; color?: string; card?: boolean; children?: ReactNode }) {
   return (
-    <button className="item" data-first={first || undefined} style={color ? { ['--tint' as string]: color } : undefined}
+    <button className={card ? 'item card' : 'item'} data-first={first || undefined} style={color ? { ['--tint' as string]: color } : undefined}
       onClick={() => { game.click(); onClick(); }} onMouseEnter={(e) => e.currentTarget.focus({ preventScroll: true })}>
       <PixelText text={label} />
       {note && <span className="item-note">{note}</span>}
@@ -18,7 +20,7 @@ function Item({ game, label, note, onClick, first, color, children }: P & { labe
     </button>
   );
 }
-const Head = ({ title }: { title: string }) => <h1 className="head"><PixelText text={title} /></h1>;
+export const Head = ({ title }: { title: string }) => <h1 className="head"><PixelText text={title} /></h1>;
 const Logo = () => <h1 className="logo"><PixelText text="Smidge" className="logo-a" /><PixelText text="Festival" className="logo-b" /></h1>;
 
 export const Title = ({ game }: P) => {
@@ -39,19 +41,47 @@ export const Main = ({ game }: P) => (
   <div className="column">
     <Logo />
     <nav className="items">
-      <Item game={game} first label="Play" onClick={() => game.go('play')} />
+      <Item game={game} first label="Play" onClick={() => game.go('mode')} />
       <Item game={game} label="Customize" onClick={() => game.go('customize')} />
       <Item game={game} label="Settings" onClick={() => game.go('settings', 'main')} />
       <Item game={game} label="How to play" onClick={() => game.go('help')} />
+      <Item game={game} label="Credits" onClick={() => game.go('credits')} />
     </nav>
   </div>
 );
 
+// Small pixel pictures: a list with one song marked, and a loop that never ends
+const LIST = 'M0 0h2v2h-2zM3 0h9v2h-9zM0 8h2v2h-2zM3 8h9v2h-9z', MARKED = 'M0 4h2v2h-2zM3 4h9v2h-9z';
+const LOOP = 'M2 2h3v2h-3zM0 4h2v3h-2zM2 7h3v2h-3zM5 4h1v1h-1zM5 6h1v1h-1zM6 5h1v1h-1zM7 4h1v1h-1zM7 6h1v1h-1zM8 2h3v2h-3zM11 4h2v3h-2zM8 7h3v2h-3z';
+
+export const ModeScreen = ({ game }: P) => (
+  <div className="column">
+    <Head title="Play" />
+    <nav className="items cards">
+      <Item game={game} card first label="Song Select" note="Pick a song and play it to the end" onClick={() => game.go('songs')}>
+        <svg className="card-art" viewBox="0 0 13 10" aria-hidden="true" shapeRendering="crispEdges"><path d={LIST} fill="#7d6aa8" /><path d={MARKED} fill="currentColor" /></svg></Item>
+      <Item game={game} card color="var(--cyan)" label="Endless" note="Songs that never stop" onClick={() => game.go('play')}>
+        <svg className="card-art" viewBox="0 0 13 11" aria-hidden="true" shapeRendering="crispEdges"><path d={LOOP} fill="currentColor" /></svg></Item>
+    </nav>
+    <Back game={game} />
+  </div>
+);
+
+const VIBES: Record<EndlessVibe, [string, string]> = { chill: ['Chill', 'Only slow, relaxed songs'], mixed: ['Mixed', 'Songs of every speed'], fast: ['Fast', 'Only quick, energetic songs'] };
+
+// Endless
 export const Play = ({ game }: P) => {
-  const { bests } = useStore(game.ui);
+  const { bests, settings: { vibe, climb } } = useStore(game.ui);
   return (
-    <div className="column">
-      <Head title="Play" />
+    <div className="column endless">
+      <Head title="Endless" />
+      <div className="panel options">
+        <div className="option"><div className="row-label"><span>Vibe</span><small>{VIBES[vibe][1]}</small></div>
+          <div className="choice" role="group" aria-label="Vibe">{(Object.keys(VIBES) as EndlessVibe[]).map((id) => (
+            <button key={id} aria-pressed={vibe === id} onClick={() => { game.click(); game.change({ vibe: id }); }}>{VIBES[id][0]}</button>))}</div></div>
+        <div className="option"><div className="row-label"><span id="climb">Speed climb</span><small>Every song is faster than the last, up to 200 BPM</small></div>
+          <button className="switch" role="switch" aria-checked={climb} aria-labelledby="climb" onClick={() => { game.click(!climb); game.change({ climb: !climb }); }}><i />{climb ? 'On' : 'Off'}</button></div>
+      </div>
       <nav className="items">
         {DIFFICULTIES.map((d, i) => (
           <Item key={d} game={game} first={i === 0} label={RULES[d].name} note={RULES[d].blurb} color={RULES[d].color} onClick={() => game.play(d)}>
@@ -59,13 +89,13 @@ export const Play = ({ game }: P) => {
           </Item>
         ))}
       </nav>
-      <Back game={game} />
+      <Back game={game} to="mode" />
     </div>
   );
 };
 
-const Back = ({ game, to = 'main', first }: P & { to?: 'main' | 'back'; first?: boolean }) => (
-  <button className="small-button back" data-first={first || undefined} onClick={() => { game.click(false); game.go(to === 'back' ? game.ui.get().back : 'main'); }}>Back</button>
+export const Back = ({ game, to = 'main', first }: P & { to?: Screen | 'back'; first?: boolean }) => (
+  <button className="small-button back" data-first={first || undefined} onClick={() => { game.click(false); game.go(to === 'back' ? game.ui.get().back : to); }}>Back</button>
 );
 
 export const Paused = ({ game }: P) => (
@@ -75,6 +105,8 @@ export const Paused = ({ game }: P) => (
       <Item game={game} first label="Resume" onClick={() => game.resume()} />
       <Item game={game} label="Restart" onClick={() => game.restart()} />
       <Item game={game} label="Settings" onClick={() => game.go('settings', 'paused')} />
+      {/* Only a picked song has progress. Leaving early never saves a score, so go straight to the list */}
+      {game.hud.get().progress !== null && <Item game={game} label="Choose another song" onClick={() => { game.finish(); game.go('songs'); }} />}
       <Item game={game} label="Main menu" onClick={() => game.finish()} />
     </nav>
   </div>
@@ -87,12 +119,17 @@ export const ResultsScreen = ({ game }: P) => {
   const hits = r.counts.perfect + r.counts.great + r.counts.good;
   const wanted = Math.max(-250, Math.min(250, settings.offset + r.offset));
   return (
-    <div className="column results">
-      <Head title={r.newBest ? 'New best!' : 'Nice run!'} />
-      <div className="final"><PixelText text={r.score.toLocaleString('en-US')} /><span style={{ color: RULES[r.difficulty].color }}>{RULES[r.difficulty].name}</span></div>
+    <div className={`column results ${r.song ? 'one-song' : ''}`}>
+      <Head title={!r.finished ? 'Not finished' : r.newBest ? 'New best!' : r.song ? 'Song complete!' : 'Nice run!'} />
+      {r.song && <div className="played"><PixelText text={r.song.title} /><p>{r.song.artist ?? STYLES[r.song.style].name} · {r.song.bpm} BPM</p></div>}
+      {!r.finished && <p className="tip">You stopped early, so this score was not saved. Play to the end to get a grade.</p>}
+      <div className="final">{r.song && r.finished && <span className={`grade grade-${r.grade}`}><PixelText text={r.grade} /></span>}<div className="final-score"><PixelText text={r.score.toLocaleString('en-US')} /><span className="final-level" style={{ color: RULES[r.difficulty].color }}>{RULES[r.difficulty].name}</span>
+        {r.song && r.finished && r.full && <strong className="full">Full combo!</strong>}</div></div>
       <dl className="facts">
         <div><dt>Accuracy</dt><dd>{percent(r.accuracy)}</dd></div>
         <div><dt>Best combo</dt><dd>{r.combo}</dd></div>
+        {!r.song && <div><dt>Songs cleared</dt><dd>{r.songs}</dd></div>}
+        {!r.song && r.topBpm > 0 && <div><dt>Top speed</dt><dd>{r.topBpm} BPM</dd></div>}
         <div className="j-perfect"><dt>Perfect</dt><dd>{r.counts.perfect}</dd></div>
         <div className="j-great"><dt>Great</dt><dd>{r.counts.great}</dd></div>
         <div className="j-good"><dt>Good</dt><dd>{r.counts.good}</dd></div>
@@ -104,7 +141,8 @@ export const ResultsScreen = ({ game }: P) => {
           <button className="small-button" onClick={() => { game.change({ offset: wanted }); setFixed(true); }}>Fix my timing</button></p>
       ))}
       <nav className="items">
-        <Item game={game} first label="Play again" onClick={() => game.play(r.difficulty)} />
+        <Item game={game} first label="Play again" onClick={() => (r.song ? game.restart() : game.play(r.difficulty))} />
+        {r.song && <Item game={game} label="Choose another song" onClick={() => game.go('songs')} />}
         <Item game={game} label="Main menu" onClick={() => game.go('main')} />
       </nav>
     </div>
@@ -114,7 +152,7 @@ export const ResultsScreen = ({ game }: P) => {
 export const Help = ({ game }: P) => {
   const { settings } = useStore(game.ui);
   return (
-    <div className="column wide">
+    <div className="column wide help">
       <Head title="How to play" />
       <div className="keys-row">{settings.keys.map((k, i) => <kbd key={k} className="lane-key" style={{ ['--tint' as string]: settings.noteColors[i] }}>{keyName(k)}</kbd>)}
         <span className="power-key"><kbd className="lane-key">{keyName(settings.boostKey)}</kbd>Smidge Power</span></div>
@@ -124,10 +162,38 @@ export const Help = ({ game }: P) => {
         <div><dt>Double</dt><dd>Two notes joined by a white line are pressed together.</dd></div>
         <div><dt>Combo</dt><dd>Every 10 notes in a row raises your multiplier, up to ×4. A miss sets it back to ×1.</dd></div>
         <div><dt>Smidge Power</dt><dd>Good hits fill the Smidge Power bar. When it is half full or more, press <kbd>{keyName(settings.boostKey)}</kbd> for double points until it runs out.</dd></div>
-        <div><dt>No game over</dt><dd>The music never ends and you can't fail. Press Esc when you want to stop, and choose Main Menu to see your results.</dd></div>
+        <div><dt>Song Select</dt><dd>Pick a song and play it to the end. Rest on a song to hear a bit of it. A higher BPM means a faster song. Choose Famous to find songs you may already know.</dd></div>
+        <div><dt>Endless</dt><dd>Songs flow into each other until you stop. Press Esc, then choose Main menu to see your results.</dd></div>
+        <div><dt>Grades</dt><dd>Accuracy gives a finished song its grade: S from 95%, A from 90%, B from 80%, C from 70%, and D below that. Full combo means your combo never broke.</dd></div>
+        <div><dt>No game over</dt><dd>You can't fail. Miss as many notes as you like.</dd></div>
         <div><dt>Hard and Expert</dt><dd>Pressing a key when no note is near also breaks your combo.</dd></div>
       </dl>
-      <Back game={game} first />
+      <div className="foot"><Back game={game} first /></div>
+    </div>
+  );
+};
+
+// Who made the famous songs, and the tools inside the game. All song text comes from the song list.
+const LIBRARIES = [['React, React DOM and Scheduler', 'Meta Platforms and contributors', 'https://react.dev'], ['Three.js', 'Three.js authors', 'https://threejs.org']];
+
+export const Credits = ({ game }: P) => {
+  const recordings = SONGS.filter((s) => s.kind === 'recording');
+  const classics = SONGS.filter((s) => s.kind === 'classic');
+  return (
+    <div className="column wide help credits">
+      <Head title="Credits" />
+      {recordings.length > 0 && <section><h2>Recordings</h2>{recordings.map(({ id, title, artist, credit }) => (
+        <div key={id} className="credit"><b>{title}{artist && ` by ${artist}`}</b>
+          {credit && <><p>{credit.text}</p><p>License: {credit.license}</p><p className="address">{credit.url}</p>{credit.changes && <p>Changes: {credit.changes}</p>}</>}</div>
+      ))}</section>}
+      {classics.length > 0 && <section><h2>Classics</h2><p>Old tunes that everybody may use, played by the game's own instruments.</p>{classics.map(({ id, title, artist, credit }) => (
+        <div key={id} className="credit"><b>{title}{artist && ` by ${artist}`}</b>{credit && <p>{credit.text}</p>}</div>
+      ))}</section>}
+      <section><h2>{recordings.length + classics.length ? 'All other songs' : 'Songs'}</h2><p>Written by the game itself.</p></section>
+      <section><h2>Open source libraries</h2>{LIBRARIES.map(([name, by, url]) => (
+        <div key={name} className="credit"><b>{name}</b><p>{by}, MIT License</p><p className="address">{url}</p></div>
+      ))}</section>
+      <div className="foot"><Back game={game} first /></div>
     </div>
   );
 };
