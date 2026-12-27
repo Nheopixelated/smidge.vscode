@@ -1,7 +1,7 @@
 # Project handoff: The Cursed Arcade and Smidge Festival
 
 **Audience:** an AI assistant taking over as technical reviewer and prompt engineer.
-**Last updated:** 2026-12-28, for extension v1.7.0 and game v1.3.0.
+**Last updated:** 2026-12-28, for extension v1.7.1 and game v1.3.1.
 **State:** both products are complete and working. Nothing is half-built.
 
 This repository holds two connected products:
@@ -226,7 +226,7 @@ Game.pose() ──> Pose ──> motion() ──> block, .glb or .png Smidge
 | `src/game/coins.ts` | Smidge Coins, pay, the daily song, the streak, and the rules for saving them. `src/festival.js` repeats the saving rules, so change both |
 | `src/game/chart.ts` | `ChartWriter`: song events to notes, with a recipe per difficulty |
 | `src/game/judge.ts` | `Judge`: timing, score, combo, holds and Smidge Power (`POWER`, `activate()`, `chargeAt()`). No graphics |
-| `src/game/difficulty.ts` | Names, colours, timing windows, strict flag, and `charge`, the Smidge Power fill rate |
+| `src/game/difficulty.ts` | Names, colours, timing windows, and `charge`, the Smidge Power fill rate |
 | `src/game/input.ts` | Keyboard to lanes and the Smidge Power key, with exact press times |
 | `src/game/store.ts` | Small observable store and React hook |
 | `src/scene/Stage.ts` | Renderer, camera, bloom, automatic sharpness reduction |
@@ -247,7 +247,7 @@ Game.pose() ──> Pose ──> motion() ──> block, .glb or .png Smidge
 | `src/ui/Hud.tsx`, `PixelText.tsx`, `festival.css` | Score display, pixel lettering, styling |
 | `public/smidge/` | Where a custom character file goes |
 | `public/songs/` | The five recordings as scripts holding base64 MP3 sound, and `LICENSE.txt` |
-| `test/` | 247 tests: music, songs, classics, recordings, charts, levels, judging and Smidge Power, coins and the daily song, outfits, movement, settings, grades, random play |
+| `test/` | 253 tests: music, songs, classics, recordings, charts, levels, judging and Smidge Power, coins and the daily song, outfits, movement, settings, grades, random play |
 | `vite.config.ts` | Builds into `../media/festival` as a plain script |
 
 ---
@@ -278,21 +278,22 @@ Game.pose() ──> Pose ──> motion() ──> block, .glb or .png Smidge
 - **Song levels**: every song shows a number from 1 to 10 for the chosen difficulty. It comes from the notes per second, on average (60%) and in the busiest 8 seconds (40%).
 - **Smidge Coins**: play money, never real money. A finished song pays `level × 14 + 6, 12, 20 or 30` (by difficulty) times the accuracy. S adds 50% of that base, A 30%, B 15%, a full combo 30%. A picked song that was stopped early pays nothing. Endless pays 6, 12, 20 or 30 times the accuracy for each song cleared.
 - **Shop**: 13 hats, 11 colours and 11 accessories. Resting on one shows it on Smidge. The first press asks, the second buys. Six things cannot be bought and are worked out from the best results: Crown (S on 5 songs), Solid gold (S on 15), Galaxy (S on a level 8 song), Combo medal (one full combo), Halo (full combo on 5 songs), Hot streak (7 daily songs in a row). Outfits only fit the block Smidge.
-- **Daily song**: chosen from the date alone, so it is the same for everybody. All 39 songs without recordings come by before one repeats. The first finish of the day pays `40 + 10 × streak` extra, up to 140. The streak ends after a whole missed day. It uses the computer's own date. Adding songs changes the order, so everybody then needs the new version.
+- **Daily song**: chosen from the date alone, so it is the same for everybody. All 39 songs without recordings come by before one repeats. The first finish of the day with at least 40% accuracy pays `40 + 10 × streak` extra, up to 140. The streak ends after a whole missed day. It uses the computer's own date. Adding songs changes the order, so everybody then needs the new version.
 - **Endless in 19 styles**: the 13 earlier ones plus Block nostalgia, eurodance, hardcore, drum and bass, pixel punk and glitch. Every style plays before any repeats, and none plays twice in a row. Neighbouring songs differ in title, chords and hook rhythm. Options: a vibe (chill, mixed, fast) and Speed climb, where each song is a little faster. A short recap appears after each song.
 - **No song is shorter than 1:30** (owner's wish). Endless songs last at least about 1:35, picked songs at least 2:00.
 - **Song shapes.** Every Endless song is 48 bars, or more when it is fast, in an order of intro, verse, build, chorus, break, breakdown and climax. Each ends with a build, an 8-bar climax and a 4-bar goodbye that leads into the next song's tempo and key.
 - **Four difficulties**, each with its own note rules and patterns:
 
-| | Perfect / Great / Good (ms) | Notes per second | Doubles | Stray press breaks combo |
-| --- | --- | --- | --- | --- |
-| Easy | 70 / 120 / 170 | about 1.35 | about 3% | no |
-| Normal | 55 / 100 / 145 | about 2.7 | about 5% | no |
-| Hard | 45 / 80 / 120 | about 4.2 | about 8% | yes |
-| Expert | 32 / 60 / 90 | about 6.2 | about 18% | yes |
+| | Perfect / Great / Good (ms) | Notes per second | Doubles |
+| --- | --- | --- | --- |
+| Easy | 70 / 120 / 170 | about 1.35 | about 3% |
+| Normal | 55 / 100 / 145 | about 2.7 | about 5% |
+| Hard | 45 / 80 / 120 | about 4.2 | about 8% |
+| Expert | 32 / 60 / 90 | about 6.2 | about 18% |
 
   The density figures are averages over all styles. Slow styles such as cozy are calmer, and glitch is the busiest, with about 8.2 notes a second on Expert. From about 168 BPM, Hard and Expert get calmer bars and fewer doubles, and no lane comes more than three times in a row faster than 0.2 s apart.
 - **Scoring**: Perfect 100, Great 75, Good 50. The multiplier rises every 10 notes to ×4. Holds pay 120 points a second before the multiplier. Releasing a hold early only stops the pay.
+- **No spamming** (owner's wish): on every difficulty, a press with no note near breaks the combo. `accuracyOf()` in `judge.ts` also lowers the accuracy for many stray presses: the first 5, plus 1 per 5 notes, are free, and each one after that counts as half a missed note. Not counted: presses before the first note, up to 0.1 s after a note was missed, and taking a dropped long note back up.
 - **Smidge Power**: a meter from 0 to 100% that doubles all points while active, so `points = base × combo multiplier × 2`. A Perfect at ×4 is 800.
   - It fills by 2% for a Perfect, 1.5% for a Great and 1% for a Good or a finished hold, times the level's `charge` (Easy 1, Normal 0.6, Hard 0.35, Expert 0.25). A miss adds nothing and takes nothing.
   - From 50% it can be started with Space. A full meter lasts 15 seconds and half lasts 7.5. It does not fill while active.
@@ -313,7 +314,7 @@ Game.pose() ──> Pose ──> motion() ──> block, .glb or .png Smidge
 
 **None.** No branch, stub or partial feature is waiting to be finished. Do not assume that the ideas in section 8 were approved.
 
-One question is open, and only the owner can answer it: whether the songs sound good, the notes on the recordings feel right, and Smidge Power feels fun. Everything was judged by measurement only; no person had listened to it when v1.7.0 was built. The same goes for the coin prices: whether the shop fills up at a nice speed can only be felt by playing.
+One question is open, and only the owner can answer it: whether the songs sound good, the notes on the recordings feel right, and Smidge Power feels fun. Everything was judged by measurement only; no person had listened to it when v1.7.1 was built. The same goes for the coin prices: whether the shop fills up at a nice speed can only be felt by playing.
 
 ---
 
@@ -363,7 +364,8 @@ Git history begins on 2026-12-27 with v1.3.0, so earlier work is not recorded th
 
 | Commit | Version | What changed |
 | --- | --- | --- |
-| Commit titled "Add Smidge Coins..." | 1.7.0 | Smidge Festival 1.3.0: song levels, Smidge Coins, a shop with outfits, and the daily song (details below) |
+| Commit titled "Release Cursed Arcade 1.7.1" | 1.7.1 | Stray key presses break the combo on every difficulty (details below) |
+| `c4c0166` | 1.7.0 | Smidge Festival 1.3.0: song levels, Smidge Coins, a shop with outfits, and the daily song (details below) |
 | `dc39b60` | 1.6.0 | Smidge Festival 1.2.0: Song Select with 44 songs, famous songs, fast styles, grades, Endless options (details below) |
 | `fb50307` | 1.5.0 | Smidge Festival 1.1.0: 13 music styles, a livelier Smidge, Smidge Power, new settings (details below) |
 | Commit titled "Fix missing bonks..." | 1.4.3 | Fix for missing bonks (details below). Never released on its own |
@@ -372,6 +374,15 @@ Git history begins on 2026-12-27 with v1.3.0, so earlier work is not recorded th
 | `f247596` | 1.4.0 | Finished the game and connected it to the dashboard: `src/festival.js`, the card, and the build into `media/festival` |
 | `623303a` | 1.3.0 | Added `.gitignore` and the unfinished game source |
 | `557845a` | 1.3.0 | First upload of the extension |
+
+Changed in 1.7.1 (game 1.3.1):
+
+1. Before, a robot that hammered all four keys got a full combo on Easy. Stray presses now break the combo on every difficulty, and many of them lower the accuracy (rules in section 3, "No spamming"). The `strict` flag is gone.
+2. Results show "Extra presses". The daily song needs 40% accuracy, and the results say so when it was missed.
+3. Results saved earlier stay as they are, also when they came from hammering.
+4. The one-click timing correction is not offered after many stray presses, because the measured timing means nothing then.
+
+Test results on 2026-12-28: 28 of 28 extension tests and 253 of 253 game tests pass, and the type check is clean. Hammering all keys on the daily song with real key presses gave grade D, 5% accuracy, a best combo of 1 and 1 coin; a clean robot got S and a full combo. Game 1.3.0 also passed a full run in a separate VS Code (daily song, coins, buying, dashboard card, reopening) and ran at about 143 frames a second on Expert in the fastest song. Neither of those two was repeated for 1.3.1.
 
 Changed in 1.7.0 (game 1.3.0):
 

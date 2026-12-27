@@ -9,10 +9,12 @@ A 3D rhythm game with 44 songs, an endless mode and a shop full of hats, starrin
 
 Press **D F J K** when the notes reach the pads. **Esc** pauses. You can change your keys in *Settings*.
 
+Pressing a key when no note is near breaks your combo, and lots of extra presses lower your accuracy too. So hammering all the keys doesn't work.
+
 ### Ways to play
 
 - **Song Select:** pick one of 44 songs and a difficulty, and play to the end for a grade from S to D. Rest on a song to hear a bit of it. The game keeps your best result for every song. The **level** from 1 to 10 tells you how hard it is.
-- **Daily song:** one song a day, the same for everybody. Finish it on any difficulty for extra coins. Play every day to grow your streak and the bonus.
+- **Daily song:** one song a day, the same for everybody. Finish it on any difficulty with at least 40% accuracy for extra coins. Play every day to grow your streak and the bonus.
 - **Endless:** music that never stops. Choose a vibe (chill, mixed or fast), or turn on *Speed climb*, where every song is a little faster than the last.
 
 ### Smidge Coins and the shop
