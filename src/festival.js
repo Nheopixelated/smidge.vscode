@@ -57,6 +57,40 @@ function mergeSongBests(...sides) {
   return out;
 }
 
+// Smidge Coins, bought shop items and the daily song streak. The same rules as smidge-festival/src/game/coins.ts.
+// A save only says what is new (gain), so two windows can't lose coins or count them twice.
+const MAX_COINS = 1e9;
+const whole = (x) => typeof x === 'number' && Number.isInteger(x) && x >= 0 && x <= MAX_COINS;
+const two = (n) => String(n).padStart(2, '0');
+const dayOf = (date = new Date()) => `${date.getFullYear()}-${two(date.getMonth() + 1)}-${two(date.getDate())}`;
+function dayNumber(day) {
+  const [, y, m, d] = /^(\d{4})-(\d\d)-(\d\d)$/.exec(day) ?? [];
+  const n = y ? Date.UTC(+y, +m - 1, +d) / 864e5 : NaN;
+  return Number.isInteger(n) && new Date(n * 864e5).toISOString().startsWith(day) ? n : NaN;
+}
+function cleanBought(raw) {
+  if (!isObject(raw)) return {};
+  return Object.fromEntries(Object.entries(raw).filter(([id, paid]) => /^[a-z][a-z0-9-]{0,29}$/.test(id) && !(id in {}) && whole(paid)).slice(0, 200));
+}
+function addToPurse(stored, bought, gain) {
+  const old = isObject(stored) ? stored : {};
+  const was = isObject(old.daily) ? old.daily : {};
+  const best = whole(was.best) ? was.best : 0;
+  // A day in the future comes from a wrong clock, and would block the daily song until then
+  const good = dayNumber(was.day) <= dayNumber(dayOf()) + 1 && whole(was.streak) && was.streak > 0;
+  let daily = good ? { day: was.day, streak: was.streak, best: Math.max(best, was.streak) } : { day: '', streak: 0, best };
+  const last = dayNumber(daily.day), now = dayNumber(gain?.day);
+  if (!Number.isNaN(now) && !(last >= now)) {
+    const streak = last === now - 1 ? daily.streak + 1 : 1;
+    daily = { day: gain.day, streak, best: Math.max(daily.best, streak) };
+  }
+  return {
+    earned: Math.min(MAX_COINS, (whole(old.earned) ? old.earned : 0) + (whole(gain?.coins) ? gain.coins : 0)),
+    bought: { ...cleanBought(bought), ...cleanBought(old.bought) },
+    daily
+  };
+}
+
 class Festival {
   constructor(context, onChange) {
     this.context = context;
@@ -75,7 +109,13 @@ class Festival {
       const score = data.bests?.[name]?.score;
       return Number.isFinite(score) && score > 0 ? [{ name: name[0].toUpperCase() + name.slice(1), score }] : [];
     });
-    return { keys: keys.map(keyName), boost: keyName(boost), best, songs: Object.keys(mergeSongBests(data.songBests)).length };
+    const { earned, bought, daily } = addToPurse(data.purse);
+    const coins = Math.max(0, earned - Object.values(bought).reduce((sum, paid) => sum + paid, 0));
+    const today = dayNumber(dayOf()), last = dayNumber(daily.day);
+    return {
+      keys: keys.map(keyName), boost: keyName(boost), best, songs: Object.keys(mergeSongBests(data.songBests)).length,
+      coins, streak: last >= today - 1 ? daily.streak : 0, dailyDone: last >= today
+    };
   }
 
   open(screen) {
@@ -99,7 +139,8 @@ class Festival {
       await this.context.globalState.update(PLACE, {
         settings: msg.data.settings,
         bests: mergeBests(kept?.bests, msg.data.bests),
-        songBests: mergeSongBests(kept?.songBests, msg.data.songBests)
+        songBests: mergeSongBests(kept?.songBests, msg.data.songBests),
+        purse: addToPurse(kept?.purse, msg.data.bought, msg.data.gain)
       });
       this.onChange();
     });

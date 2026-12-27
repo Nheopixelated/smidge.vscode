@@ -375,13 +375,13 @@ async function withFestival(run) {
 
 test('Smidge Festival opens safely, once, and remembers your keys', () => withFestival(async ({ newGame, panel, posted, kept, count, receive }) => {
   const game = newGame();
-  assert.deepEqual(game.summary(), { keys: ['D', 'F', 'J', 'K'], boost: 'Space', best: [], songs: 0 });
+  assert.deepEqual(game.summary(), { keys: ['D', 'F', 'J', 'K'], boost: 'Space', best: [], songs: 0, coins: 0, streak: 0, dailyDone: false });
   game.open();
   await receive({ type: 'festival-save', data: { settings: { keys: ['KeyA', 'Space', 'ArrowLeft', 'KeyL'], note: '</script><b>' }, bests: { hard: { score: 1200 } } } });
   await receive({ type: 'festival-save', data: 'nonsense' });
   await receive({ type: 'festival-save', data: { settings: 'x'.repeat(60000) } });
   assert.equal(count.changes, 1);
-  assert.deepEqual(game.summary(), { keys: ['A', 'Space', '←', 'L'], boost: 'B', best: [{ name: 'Hard', score: 1200 }], songs: 0 });
+  assert.deepEqual(game.summary(), { keys: ['A', 'Space', '←', 'L'], boost: 'B', best: [{ name: 'Hard', score: 1200 }], songs: 0, coins: 0, streak: 0, dailyDone: false });
   // A second window that knows of no record, or a lower one, can't erase this one.
   await receive({ type: 'festival-save', data: { settings: { keys: ['KeyA', 'Space', 'ArrowLeft', 'KeyL'] }, bests: {} } });
   await receive({ type: 'festival-save', data: { settings: { keys: ['KeyA', 'Space', 'ArrowLeft', 'KeyL'], note: '</script><b>' }, bests: { hard: { score: 900 }, easy: { score: 50 }, hacked: 1 } } });
@@ -447,6 +447,32 @@ test('broken song results are dropped, and the good ones stay', () => withFestiv
   }
   assert.equal(Object.keys(kept.festival.songBests).length, 100);
   assert.deepEqual(kept.festival.songBests['ok-song'], { easy: good });
+}));
+
+test('Smidge Coins: gains are added up, items are paid once, and the daily streak grows', () => withFestival(async ({ newGame, panel, kept, save }) => {
+  const game = newGame();
+  game.open();
+  const base = { settings: {}, bests: {}, songBests: {} };
+  const day = (back) => { const d = new Date(); d.setDate(d.getDate() - back); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+  await save({ ...base, bought: {}, gain: { coins: 100, day: day(1) } });
+  assert.equal(game.summary().dailyDone, false);
+  await save({ ...base, bought: {}, gain: { coins: 70, day: day(0) } });
+  await save({ ...base, bought: {}, gain: { day: day(0) } });
+  await save({ ...base, bought: { mint: 60 } });
+  await save({ ...base, bought: { mint: 1, party: 80 } }); // another window that bought something else
+  await save(base); // an older game knows nothing about coins, and erases nothing
+  const purse = { earned: 170, bought: { mint: 60, party: 80 }, daily: { day: day(0), streak: 2, best: 2 } };
+  assert.deepEqual(kept.festival.purse, purse);
+  assert.deepEqual(JSON.parse(game.html(panel.webview).match(/__FESTIVAL_DATA__ = (.*);/)[1]).purse, purse);
+  assert.deepEqual([game.summary().coins, game.summary().streak, game.summary().dailyDone], [30, 2, true]);
+
+  for (const gain of ['text', null, 5, { coins: -5 }, { coins: 1.5 }, { coins: '9' }, { coins: NaN }, { day: 'soon' }, { day: day(3) }, { day: 7 }]) await save({ ...base, bought: 'x', gain });
+  await save(JSON.parse('{"settings":{},"bests":{},"bought":{"__proto__":{"x":1},"constructor":5,"<b>":1,"cap":-1}}'));
+  assert.deepEqual(kept.festival.purse, purse);
+  kept.festival.purse = { earned: 'x', bought: [], daily: { day: '2999-01-01', streak: 5, best: 5 } };
+  assert.deepEqual([game.summary().coins, game.summary().streak], [0, 0]);
+  await save({ ...base, gain: { coins: 5, day: day(0) } });
+  assert.deepEqual(kept.festival.purse, { earned: 5, bought: {}, daily: { day: day(0), streak: 1, best: 5 } });
 }));
 
 test('a full list of song results fits in one save', () => withFestival(async ({ newGame, kept, save }) => {
