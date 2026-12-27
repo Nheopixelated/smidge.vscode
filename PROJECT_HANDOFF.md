@@ -1,7 +1,7 @@
 # Project handoff: The Cursed Arcade and Smidge Festival
 
 **Audience:** an AI assistant taking over as technical reviewer and prompt engineer.
-**Last updated:** 2026-12-28, for extension v1.6.0 and game v1.2.0.
+**Last updated:** 2026-12-28, for extension v1.7.0 and game v1.3.0.
 **State:** both products are complete and working. Nothing is half-built.
 
 This repository holds two connected products:
@@ -107,7 +107,7 @@ Messages:
 | panel to extension | `{type:'do', name, value}` | Run an action |
 | extension to panel | `{type:'state', state}` | Full snapshot |
 | extension to panel | `{type:'react', kind, text}` | One-time mascot animation: `coding` (the bonk), `success`, `error`, `levelup` |
-| game to extension | `{type:'festival-save', data:{settings, bests, songBests}}` | Save game data. Rejected if not an object or over 40,000 characters. Endless bests: the higher score wins. `songBests` (song id, then level) are merged number by number. Older saves without `songBests` still work |
+| game to extension | `{type:'festival-save', data:{settings, bests, songBests, bought, gain}}` | Save game data. Rejected if not an object or over 40,000 characters. `bought` is a list of shop items and the price paid; `gain` is only what is new since the last save (`coins`, and `day` for a finished daily song). The extension adds it to the stored `purse`. Endless bests: the higher score wins. `songBests` (song id, then level) are merged number by number. Older saves without `songBests` still work |
 | extension to game | `{type:'festival-open', screen:'settings'}` | Show Settings in a game that is already open |
 | extension to game | `{type:'festival-visible', visible}` | Tab shown or hidden. Pauses the music |
 
@@ -128,8 +128,8 @@ Timers and delays in `extension.js`:
 | XP, quests, bosses, achievements, projects | `save.json` in the extension's global storage folder | Atomic write through a temp file. Re-read before each change. Each entry is checked by `tidy()`. A damaged file is moved aside |
 | Claude activity | `claude/signals.jsonl` in global storage | One JSON line per event. Restarted after about 200 KB |
 | Cozy settings backup | `globalState` key `cozyBackup`, plus a readable copy in `backups/` | Key `cozyTodo` lets an interrupted setup finish later |
-| Game settings and best scores (VS Code) | `globalState` key `festival` | Sent to the page as `window.__FESTIVAL_DATA__` |
-| Game settings and best scores (browser) | `localStorage` key `smidge-festival` | Separate from the VS Code copy, by design |
+| Game settings, best scores and coins (VS Code) | `globalState` key `festival` | Sent to the page as `window.__FESTIVAL_DATA__` |
+| Game settings, best scores and coins (browser) | `localStorage` keys `smidge-festival` and `smidge-festival-coins` | Separate from the VS Code copy, by design |
 | Claude Code hooks | Claude Code's own `settings.json` | Changed only after the owner presses Connect. A timestamped backup is made beside it |
 
 Personal progress is not in Git.
@@ -151,7 +151,7 @@ Game.pose() ──> Pose ──> motion() ──> block, .glb or .png Smidge
 
 - `src/game/Game.ts` is the coordinator. It owns the screen state, the frame loop, saving, pausing and the per-frame `View` object given to the 3D stage.
 - React draws menus and the HUD only. The 3D scene is plain Three.js in one canvas behind it. The two share state through `Store`, a small observable read with `useSyncExternalStore`.
-- Screens: `title`, `main`, `mode` (Song Select or Endless), `songs`, `play` (Endless levels), `customize`, `settings`, `help`, `credits`, `playing`, `paused`, `countdown`, `results`.
+- Screens: `title`, `main`, `mode` (Song Select or Endless), `songs`, `shop`, `play` (Endless levels), `customize`, `settings`, `help`, `credits`, `playing`, `paused`, `countdown`, `results`.
 - In menus, the game plays itself on Normal behind the interface (`live = false`).
 - The build is a single classic script (IIFE) and one CSS file, so it works under the webview's security policy and from a double-clicked `index.html`.
 
@@ -201,7 +201,7 @@ Game.pose() ──> Pose ──> motion() ──> block, .glb or .png Smidge
 | `themes/` | The colour theme |
 | `icons/` | **Generated** by `tools/build-icons.js` |
 | `gifs/` | **Generated** by `tools/make-gifs.js` from the real mascot code |
-| `test/unit.js` | 27 extension tests using Node's built-in runner and a stand-in `vscode` module |
+| `test/unit.js` | 28 extension tests using Node's built-in runner and a stand-in `vscode` module |
 | `tools/build.ps1` | Draws icons, runs extension tests, packs the installer |
 | `tools/share-game.js` | Packs the built game into one HTML file. The small one sets `window.__FESTIVAL_SMALL__`, which hides the recordings; `--full` includes them |
 | `tools/prepare-songs/` | Turns the original MP3s into small files and beat maps, using headless Edge. Only needed when a recording changes |
@@ -222,6 +222,8 @@ Game.pose() ──> Pose ──> motion() ──> block, .glb or .png Smidge
 | `src/music/conductor.ts` | `Conductor`: the shared clock, sound scheduling, pause and resume |
 | `src/game/Game.ts` | Coordinator (see section 1) |
 | `src/game/grade.ts` | S, A, B, C and D from accuracy |
+| `src/game/levels.ts` | `LEVELS`: the 1 to 10 number of every song on each difficulty, as a table. `test/levels.test.ts` works it out again from the notes, so a new song needs a new line |
+| `src/game/coins.ts` | Smidge Coins, pay, the daily song, the streak, and the rules for saving them. `src/festival.js` repeats the saving rules, so change both |
 | `src/game/chart.ts` | `ChartWriter`: song events to notes, with a recipe per difficulty |
 | `src/game/judge.ts` | `Judge`: timing, score, combo, holds and Smidge Power (`POWER`, `activate()`, `chargeAt()`). No graphics |
 | `src/game/difficulty.ts` | Names, colours, timing windows, strict flag, and `charge`, the Smidge Power fill rate |
@@ -235,15 +237,17 @@ Game.pose() ──> Pose ──> motion() ──> block, .glb or .png Smidge
 | `src/scene/blocks.ts`, `view.ts` | Coloured-box geometry helper; the per-frame `View` type and lane sizes |
 | `src/smidge/config.ts` | `MY_SMIDGE`: the one line to change for a custom character |
 | `src/smidge/types.ts` | `Performer` interface and `Pose` |
+| `src/smidge/outfits.ts` | `ITEMS`: every hat, color and accessory with its blocks, price or goal. **Never change or reuse an id**: purchases belong to them |
 | `src/smidge/motion.ts` | `motion()`: idle, groove, dance moves and reactions, shared by all characters. `Settle` glides over sudden changes |
 | `src/smidge/BlockSmidge.ts`, `ModelSmidge.ts`, `SpriteSmidge.ts` | Built-in block body, `.glb` loader, `.png` loader |
 | `src/ui/App.tsx` | Chooses the screen, arrow-key navigation, Esc handling |
 | `src/ui/Screens.tsx` | All menus, settings, customize, help, pause, results |
 | `src/ui/Songs.tsx` | The song list: filters, previews, levels, loading message |
+| `src/ui/Shop.tsx`, `Coins.tsx` | The shop, whose pictures are drawn from the same blocks Smidge wears; a number with a coin |
 | `src/ui/Hud.tsx`, `PixelText.tsx`, `festival.css` | Score display, pixel lettering, styling |
 | `public/smidge/` | Where a custom character file goes |
 | `public/songs/` | The five recordings as scripts holding base64 MP3 sound, and `LICENSE.txt` |
-| `test/` | 233 tests: music, songs, classics, recordings, charts, judging and Smidge Power, movement, settings, grades, random play |
+| `test/` | 247 tests: music, songs, classics, recordings, charts, levels, judging and Smidge Power, coins and the daily song, outfits, movement, settings, grades, random play |
 | `vite.config.ts` | Builds into `../media/festival` as a plain script |
 
 ---
@@ -263,7 +267,7 @@ Game.pose() ──> Pose ──> motion() ──> block, .glb or .png Smidge
 - **Levels**: level `L` starts at `50 × L × (L − 1)` XP and needs `100 × L` more. 11 achievements and 10 titles.
 - **Mascot**: idle, thinking and waiting moods, plus bonk, success, error and level-up reactions. Respects the animation setting and reduced motion.
 - **Claude link** (Windows only) through seven hook events: `UserPromptSubmit`, `PreToolUse` (Edit, Write, NotebookEdit), `PostToolUseFailure`, `Notification`, `Stop`, `StopFailure`, `Interrupt`.
-- **Smidge Festival card**: Play, Change keys, Open in browser, plus current keys, the Smidge Power key and best scores.
+- **Smidge Festival card**: Play, Change keys, Open in browser, plus current keys, the Smidge Power key, best scores, Smidge Coins and the daily streak.
 
 ### Game
 
@@ -271,6 +275,10 @@ Game.pose() ──> Pose ──> motion() ──> block, .glb or .png Smidge
   - 28 originals from 86 to 202 BPM, 13 of them at 150 or faster, plus 6 in the "Block nostalgia" style. Their tunes are written by the game and copy no existing game.
   - 5 classics: Canon in D, Turkish March, In the Hall of the Mountain King (it speeds up from 126 to 168 BPM), Für Elise, Can-Can.
   - 5 recordings by Kevin MacLeod under CC BY 4.0. The song list and the Credits screen must keep naming him, the licence and the changes.
+- **Song levels**: every song shows a number from 1 to 10 for the chosen difficulty. It comes from the notes per second, on average (60%) and in the busiest 8 seconds (40%).
+- **Smidge Coins**: play money, never real money. A finished song pays `level × 14 + 6, 12, 20 or 30` (by difficulty) times the accuracy. S adds 50% of that base, A 30%, B 15%, a full combo 30%. A picked song that was stopped early pays nothing. Endless pays 6, 12, 20 or 30 times the accuracy for each song cleared.
+- **Shop**: 13 hats, 11 colours and 11 accessories. Resting on one shows it on Smidge. The first press asks, the second buys. Six things cannot be bought and are worked out from the best results: Crown (S on 5 songs), Solid gold (S on 15), Galaxy (S on a level 8 song), Combo medal (one full combo), Halo (full combo on 5 songs), Hot streak (7 daily songs in a row). Outfits only fit the block Smidge.
+- **Daily song**: chosen from the date alone, so it is the same for everybody. All 39 songs without recordings come by before one repeats. The first finish of the day pays `40 + 10 × streak` extra, up to 140. The streak ends after a whole missed day. It uses the computer's own date. Adding songs changes the order, so everybody then needs the new version.
 - **Endless in 19 styles**: the 13 earlier ones plus Block nostalgia, eurodance, hardcore, drum and bass, pixel punk and glitch. Every style plays before any repeats, and none plays twice in a row. Neighbouring songs differ in title, chords and hook rhythm. Options: a vibe (chill, mixed, fast) and Speed climb, where each song is a little faster. A short recap appears after each song.
 - **No song is shorter than 1:30** (owner's wish). Endless songs last at least about 1:35, picked songs at least 2:00.
 - **Song shapes.** Every Endless song is 48 bars, or more when it is fast, in an order of intro, verse, build, chorus, break, breakdown and climax. Each ends with a build, an 8-bar climax and a 4-bar goodbye that leads into the next song's tempo and key.
@@ -305,9 +313,7 @@ Game.pose() ──> Pose ──> motion() ──> block, .glb or .png Smidge
 
 **None.** No branch, stub or partial feature is waiting to be finished. Do not assume that the ideas in section 8 were approved.
 
-The owner has picked the next version: a difficulty number from 1 to 10 for every song, a daily song with a streak, and Smidge Coins, earned by finishing songs (more for harder ones) and spent on hats, colours and accessories. Nothing of it is in the code yet.
-
-One question is open, and only the owner can answer it: whether the songs sound good, the notes on the recordings feel right, and Smidge Power feels fun. Everything was judged by measurement only; no person had listened to it when v1.6.0 was built.
+One question is open, and only the owner can answer it: whether the songs sound good, the notes on the recordings feel right, and Smidge Power feels fun. Everything was judged by measurement only; no person had listened to it when v1.7.0 was built. The same goes for the coin prices: whether the shop fills up at a nice speed can only be felt by playing.
 
 ---
 
@@ -357,7 +363,8 @@ Git history begins on 2026-12-27 with v1.3.0, so earlier work is not recorded th
 
 | Commit | Version | What changed |
 | --- | --- | --- |
-| Commit titled "Add Song Select..." | 1.6.0 | Smidge Festival 1.2.0: Song Select with 44 songs, famous songs, fast styles, grades, Endless options (details below) |
+| Commit titled "Add Smidge Coins..." | 1.7.0 | Smidge Festival 1.3.0: song levels, Smidge Coins, a shop with outfits, and the daily song (details below) |
+| `dc39b60` | 1.6.0 | Smidge Festival 1.2.0: Song Select with 44 songs, famous songs, fast styles, grades, Endless options (details below) |
 | `fb50307` | 1.5.0 | Smidge Festival 1.1.0: 13 music styles, a livelier Smidge, Smidge Power, new settings (details below) |
 | Commit titled "Fix missing bonks..." | 1.4.3 | Fix for missing bonks (details below). Never released on its own |
 | Commit titled "Fix save, score and dashboard bugs..." | 1.4.2 | Bug-fix release (details below), and this file |
@@ -365,6 +372,16 @@ Git history begins on 2026-12-27 with v1.3.0, so earlier work is not recorded th
 | `f247596` | 1.4.0 | Finished the game and connected it to the dashboard: `src/festival.js`, the card, and the build into `media/festival` |
 | `623303a` | 1.3.0 | Added `.gitignore` and the unfinished game source |
 | `557845a` | 1.3.0 | First upload of the extension |
+
+Changed in 1.7.0 (game 1.3.0):
+
+1. Song levels, Smidge Coins, the shop, outfits and the daily song (rules in section 3).
+2. Saving works with gains instead of totals, so two windows can neither lose coins nor count them twice. In a browser, coins have their own storage key, `smidge-festival-coins`, because game 1.2.0 would erase them from the shared one. In VS Code they are `purse` in the game's stored data.
+3. `BlockSmidge.wear()` rebuilds only the parts that change with the outfit. Capes and wings hang from a `flap` that moves with him. White parts use a soft white, because pure white glares in the bloom.
+4. The shop has its own camera position in windows of 860 pixels or narrower, and the main menu and mode screen are tighter in low windows.
+5. "Reset everything" in Settings leaves the outfit alone.
+
+Test results on 2026-12-28: 28 of 28 extension tests and 247 of 247 game tests pass, and the type check is clean. In a browser with a robot player: pay, the daily bonus, unlocking, buying, wearing, reloading, Endless pay, two tabs, stray keys, song endings and two random-input runs passed. The song loading check passed alone, but failed in two runs beside other browser tests. In the failing run that was logged, the sound was still waking up when the script looked, so the likely cause is the busy computer. Frame rate was not measured again. Chrome and Firefox were not tried.
 
 Changed in 1.6.0 (game 1.2.0):
 

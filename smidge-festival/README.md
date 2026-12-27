@@ -1,6 +1,6 @@
 # Smidge Festival
 
-A 3D rhythm game with 44 songs and an endless mode, starring Smidge.
+A 3D rhythm game with 44 songs, an endless mode and a shop full of hats, starring Smidge.
 
 ## Play
 
@@ -9,10 +9,17 @@ A 3D rhythm game with 44 songs and an endless mode, starring Smidge.
 
 Press **D F J K** when the notes reach the pads. **Esc** pauses. You can change your keys in *Settings*.
 
-### Two ways to play
+### Ways to play
 
-- **Song Select:** pick one of 44 songs and a difficulty, and play to the end for a grade from S to D. Rest on a song to hear a bit of it. The game keeps your best result for every song.
+- **Song Select:** pick one of 44 songs and a difficulty, and play to the end for a grade from S to D. Rest on a song to hear a bit of it. The game keeps your best result for every song. The **level** from 1 to 10 tells you how hard it is.
+- **Daily song:** one song a day, the same for everybody. Finish it on any difficulty for extra coins. Play every day to grow your streak and the bonus.
 - **Endless:** music that never stops. Choose a vibe (chill, mixed or fast), or turn on *Speed climb*, where every song is a little faster than the last.
+
+### Smidge Coins and the shop
+
+Finish songs to earn **Smidge Coins**. Harder songs pay more, and good grades and full combos pay extra. Endless pays a little for every song you clear. Stopping a picked song early pays nothing.
+
+Spend them in the **Shop** on hats, colors and accessories. Rest on something to see it on Smidge first. Six special things can't be bought, only earned: the shop shows how. The coins are only for fun and never cost real money.
 
 ### Smidge Power
 
@@ -41,7 +48,7 @@ In the main folder, run `node tools/share-game.js`. It makes one small file that
 ## Use your own Smidge
 
 1. Put a 3D model (`.glb`) or a picture with a see-through background (`.png`) in `public/smidge`.
-2. Open `src/smidge/config.ts` and write the file's name where it says `MY_SMIDGE`.
+2. Open `src/smidge/config.ts` and write the file's name where it says `MY_SMIDGE`. (The clothes from the shop only fit the block Smidge.)
 3. Make a new version (see below).
 
 Your own Smidge shows up in VS Code and with `start.cmd`. *Open in browser* may still show the block Smidge, because browsers block some files opened straight from a folder.
@@ -53,9 +60,9 @@ If a model has animations with these words in their names, the game plays them: 
 | Folder | What it does |
 | --- | --- |
 | `src/music` | Writes the songs in all 19 styles, holds the song list and the famous songs, plays the instruments, and keeps the one shared clock |
-| `src/game` | Turns the music into notes, judges your timing, runs Smidge Power, and reads the keyboard |
+| `src/game` | Turns the music into notes, judges your timing, runs Smidge Power, counts the coins, picks the daily song, and reads the keyboard |
 | `src/scene` | The 3D world: highway, lights, particles, camera |
-| `src/smidge` | Smidge's body and dance moves |
+| `src/smidge` | Smidge's body, clothes and dance moves |
 | `src/ui` | Menus, score display and settings |
 | `test` | Automatic checks |
 
