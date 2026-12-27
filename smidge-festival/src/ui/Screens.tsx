@@ -1,10 +1,13 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { DIFFICULTIES, RULES } from '../game/difficulty';
+import { balance, dailyBonus, dailySong, dayOf, finishDaily, streakNow } from '../game/coins';
 import type { Game, Screen } from '../game/Game';
+import { levelOf } from '../game/levels';
 import { useStore } from '../game/store';
 import { STYLES } from '../music/song';
 import { SONGS } from '../music/songs';
 import { bindControl, canBind, DEFAULTS, HIGHWAY_PRESETS, keyName, NOTE_PRESETS, type Effects, type EndlessVibe, type Moves, type PowerGlow, type SmidgeMode } from '../settings';
+import { Coins } from './Coins';
 import { percent } from './Hud';
 import { PixelText } from './PixelText';
 
@@ -42,6 +45,7 @@ export const Main = ({ game }: P) => (
     <Logo />
     <nav className="items">
       <Item game={game} first label="Play" onClick={() => game.go('mode')} />
+      <Item game={game} label="Shop" onClick={() => game.go('shop')}><Coins n={balance(useStore(game.ui).purse)} /></Item>
       <Item game={game} label="Customize" onClick={() => game.go('customize')} />
       <Item game={game} label="Settings" onClick={() => game.go('settings', 'main')} />
       <Item game={game} label="How to play" onClick={() => game.go('help')} />
@@ -54,12 +58,29 @@ export const Main = ({ game }: P) => (
 const LIST = 'M0 0h2v2h-2zM3 0h9v2h-9zM0 8h2v2h-2zM3 8h9v2h-9z', MARKED = 'M0 4h2v2h-2zM3 4h9v2h-9z';
 const LOOP = 'M2 2h3v2h-3zM0 4h2v3h-2zM2 7h3v2h-3zM5 4h1v1h-1zM5 6h1v1h-1zM6 5h1v1h-1zM7 4h1v1h-1zM7 6h1v1h-1zM8 2h3v2h-3zM11 4h2v3h-2zM8 7h3v2h-3z';
 
+const SUN = 'M5 0h2v2h-2zM5 9h2v2h-2zM0 5h2v1h-2zM10 5h2v1h-2zM1 1h2v1h-2zM9 1h2v1h-2zM1 9h2v1h-2zM9 9h2v1h-2zM4 3h4v1h1v3h-1v1h-4v-1h-1v-3h1z';
+
+// The song of the day. Opens the song list with it marked, so you can choose a difficulty
+function DailyCard({ game }: P) {
+  const { purse: { daily } } = useStore(game.ui);
+  const day = dayOf(), song = dailySong(day), streak = streakNow(daily, day);
+  const done = daily.day === day;
+  const days = `${streak} day${streak === 1 ? '' : 's'}`;
+  return (
+    <Item game={game} card color="#ffb84f" label="Daily song" note={done ? `Done for today! Your streak is ${days}. A new song comes tomorrow` : `Today: ${song.title}`} onClick={() => { game.change({ lastSong: song.id }); game.go('songs'); }}>
+      <svg className="card-art" viewBox="0 0 12 11" aria-hidden="true" shapeRendering="crispEdges"><path d={SUN} fill="currentColor" /></svg>
+      {!done && <span className="card-more"><Coins plus n={dailyBonus(finishDaily(daily, day).streak)} /> bonus{streak > 0 && <b> · Streak: {days}</b>}</span>}
+    </Item>
+  );
+}
+
 export const ModeScreen = ({ game }: P) => (
   <div className="column">
     <Head title="Play" />
     <nav className="items cards">
       <Item game={game} card first label="Song Select" note="Pick a song and play it to the end" onClick={() => game.go('songs')}>
         <svg className="card-art" viewBox="0 0 13 10" aria-hidden="true" shapeRendering="crispEdges"><path d={LIST} fill="#7d6aa8" /><path d={MARKED} fill="currentColor" /></svg></Item>
+      <DailyCard game={game} />
       <Item game={game} card color="var(--cyan)" label="Endless" note="Songs that never stop" onClick={() => game.go('play')}>
         <svg className="card-art" viewBox="0 0 13 11" aria-hidden="true" shapeRendering="crispEdges"><path d={LOOP} fill="currentColor" /></svg></Item>
     </nav>
@@ -121,10 +142,13 @@ export const ResultsScreen = ({ game }: P) => {
   return (
     <div className={`column results ${r.song ? 'one-song' : ''}`}>
       <Head title={!r.finished ? 'Not finished' : r.newBest ? 'New best!' : r.song ? 'Song complete!' : 'Nice run!'} />
-      {r.song && <div className="played"><PixelText text={r.song.title} /><p>{r.song.artist ?? STYLES[r.song.style].name} · {r.song.bpm} BPM</p></div>}
-      {!r.finished && <p className="tip">You stopped early, so this score was not saved. Play to the end to get a grade.</p>}
+      {r.song && <div className="played"><PixelText text={r.song.title} /><p>{r.song.artist ?? STYLES[r.song.style].name} · {r.song.bpm} BPM · Level {levelOf(r.song.id, r.difficulty)}</p></div>}
+      {!r.finished && <p className="tip">You stopped early, so this score was not saved. Play to the end to get a grade and Smidge Coins.</p>}
       <div className="final">{r.song && r.finished && <span className={`grade grade-${r.grade}`}><PixelText text={r.grade} /></span>}<div className="final-score"><PixelText text={r.score.toLocaleString('en-US')} /><span className="final-level" style={{ color: RULES[r.difficulty].color }}>{RULES[r.difficulty].name}</span>
         {r.song && r.finished && r.full && <strong className="full">Full combo!</strong>}</div></div>
+      {r.pay && r.pay.total > 0 && <div className="pay"><strong><Coins plus n={r.pay.total} /></strong><p>{r.pay.parts.map(([what, coins]) => <span key={what}>{what} {coins}</span>)}</p>
+        <button className="small-button" onClick={() => { game.click(); game.go('shop'); }}>Shop</button></div>}
+      {r.unlocked.length > 0 && <p className="tip new-item"><b>New for Smidge:</b> {r.unlocked.map((i) => i.name).join(', ')}! Put it on in the shop.</p>}
       <dl className="facts">
         <div><dt>Accuracy</dt><dd>{percent(r.accuracy)}</dd></div>
         <div><dt>Best combo</dt><dd>{r.combo}</dd></div>
@@ -165,6 +189,10 @@ export const Help = ({ game }: P) => {
         <div><dt>Song Select</dt><dd>Pick a song and play it to the end. Rest on a song to hear a bit of it. A higher BPM means a faster song. Choose Famous to find songs you may already know.</dd></div>
         <div><dt>Endless</dt><dd>Songs flow into each other until you stop. Press Esc, then choose Main menu to see your results.</dd></div>
         <div><dt>Grades</dt><dd>Accuracy gives a finished song its grade: S from 95%, A from 90%, B from 80%, C from 70%, and D below that. Full combo means your combo never broke.</dd></div>
+        <div><dt>Levels</dt><dd>Every song has a level from 1 to 10 on each difficulty. The higher the level, the busier the notes.</dd></div>
+        <div><dt>Smidge Coins</dt><dd>Finish a song to earn coins. Harder songs pay more, and good grades and full combos pay extra. Endless pays a little for every song you clear. Stopping a picked song early pays nothing.</dd></div>
+        <div><dt>Shop</dt><dd>Spend your coins on hats, colors and accessories for Smidge. A few special things can't be bought, only earned.</dd></div>
+        <div><dt>Daily song</dt><dd>One song a day, the same for everybody. Finish it on any difficulty for bonus coins. Play every day and the bonus grows.</dd></div>
         <div><dt>No game over</dt><dd>You can't fail. Miss as many notes as you like.</dd></div>
         <div><dt>Hard and Expert</dt><dd>Pressing a key when no note is near also breaks your combo.</dd></div>
       </dl>
@@ -314,7 +342,7 @@ export const SettingsScreen = ({ game }: P) => {
         <NoteColors game={game} />
         <HighwayColors game={game} />
       </div>
-      <div className="foot"><Back game={game} to="back" /><button className="small-button" onClick={() => game.change({ ...DEFAULTS, keys: [...DEFAULTS.keys], noteColors: [...DEFAULTS.noteColors] })}>Reset everything</button></div>
+      <div className="foot"><Back game={game} to="back" /><button className="small-button" onClick={() => game.change({ ...DEFAULTS, keys: [...DEFAULTS.keys], noteColors: [...DEFAULTS.noteColors], outfit: s.outfit })}>Reset everything</button></div>
     </div>
   );
 };

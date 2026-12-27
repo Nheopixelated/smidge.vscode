@@ -1,8 +1,10 @@
 // Song Select: the list of songs. Rest on one to hear it, click it or press Enter to play it.
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { DIFFICULTIES, RULES, type Difficulty } from '../game/difficulty';
+import { dailySong } from '../game/coins';
 import type { Game } from '../game/Game';
 import { gradeOf } from '../game/grade';
+import { levelOf } from '../game/levels';
 import { useStore } from '../game/store';
 import { STYLES } from '../music/song';
 import { findSong, SONGS, vibeOf, type SongInfo, type Vibe } from '../music/songs';
@@ -25,6 +27,7 @@ export const SongsScreen = ({ game }: { game: Game }) => {
   const list = useRef<HTMLDivElement>(null);
   const mouse = useRef(false); // true while the mouse leads. Rows sliding under a resting mouse must not take over from the keys
   const songs = songsAt(speed);
+  const daily = dailySong().id;
 
   const goTo = (id: string) => { setAt(id); setJump((n) => n + 1); };
   useLayoutEffect(() => {
@@ -90,7 +93,7 @@ export const SongsScreen = ({ game }: { game: Game }) => {
       ))}</div>
       <div className="song-list" ref={list} role="group" aria-label="Songs" onMouseMove={() => { mouse.current = true; }} onWheel={() => { mouse.current = true; }}>
         {songs.map((s) => (
-          <SongRow key={s.id} song={s} best={songBests[s.id]?.[level]} on={s.id === at} onRest={() => setAt(s.id)} follows={() => mouse.current}
+          <SongRow key={s.id} song={s} level={levelOf(s.id, level)} daily={s.id === daily} best={songBests[s.id]?.[level]} on={s.id === at} onRest={() => setAt(s.id)} follows={() => mouse.current}
             onPlay={() => { game.click(); void game.playSong(s.id, level); }} />
         ))}
         {!songs.length && <p className="tip">There are no {speed} songs yet. Choose another speed above.</p>}
@@ -110,7 +113,7 @@ export const SongsScreen = ({ game }: { game: Game }) => {
   );
 };
 
-function SongRow({ song, best, on, onRest, onPlay, follows }: { song: SongInfo; best?: SongBest; on: boolean; onRest: () => void; onPlay: () => void; follows: () => boolean }) {
+function SongRow({ song, level, daily, best, on, onRest, onPlay, follows }: { song: SongInfo; level: number; daily: boolean; best?: SongBest; on: boolean; onRest: () => void; onPlay: () => void; follows: () => boolean }) {
   const style = STYLES[song.style].name;
   // Famous songs show who made them. A recording also needs its license here, in its short form (Credits has the full one)
   const about = song.artist ? `${song.artist}${song.kind === 'recording' && song.credit ? `, ${song.credit.license.replace('Creative Commons: By Attribution 4.0 License', 'CC BY 4.0')}` : ''}` : style;
@@ -120,11 +123,12 @@ function SongRow({ song, best, on, onRest, onPlay, follows }: { song: SongInfo; 
   const mark = (e: { currentTarget: HTMLElement }) => e.currentTarget.focus({ preventScroll: true });
   return (
     <button className={`song speed-${vibeOf(song.bpm)}`} aria-current={on || undefined} data-first={on || undefined} tabIndex={on ? 0 : -1}
-      aria-label={`${song.title}, ${song.kind ? 'famous, ' : ''}${about}, ${song.bpm} BPM, ${length}. ${best ? `Best ${score}, grade ${grade}${best.full ? ', full combo' : ''}` : 'Not played yet'}`}
+      aria-label={`${song.title}, level ${level}, ${daily ? 'daily song, ' : ''}${song.kind ? 'famous, ' : ''}${about}, ${song.bpm} BPM, ${length}. ${best ? `Best ${score}, grade ${grade}${best.full ? ', full combo' : ''}` : 'Not played yet'}`}
       onClick={onPlay} onFocus={onRest} onMouseMove={mark} onMouseEnter={(e) => follows() && mark(e)}>
       <span className="song-bpm"><PixelText text={String(song.bpm)} /><small>BPM</small></span>
-      <span className="song-main"><PixelText text={song.title} /><span className="song-about">{song.kind && <b className="famous">Famous</b>}{about} · {length}</span>
+      <span className="song-main"><PixelText text={song.title} /><span className="song-about">{daily && <b className="famous daily">Daily song</b>}{song.kind && <b className="famous">Famous</b>}{about} · {length}</span>
         <span className="best">{best ? <>Best {score}{best.full && <b> · Full combo</b>}</> : 'Not played yet'}</span></span>
+      <span className={`song-level level-${level < 4 ? 'low' : level < 7 ? 'mid' : level < 9 ? 'high' : 'top'}`}><small>LEVEL</small><PixelText text={String(level)} /></span>
       {grade && <span className={`grade grade-${grade}`}><PixelText text={grade} /></span>}
     </button>
   );

@@ -1,7 +1,9 @@
 // Your settings and best scores. Saved in the browser, or by the Cursed Arcade when the
 // game runs inside VS Code. Broken or missing data always falls back to safe defaults.
 import { DIFFICULTIES, type Difficulty } from './game/difficulty';
+import { addToPurse, cleanPurse, type Gain, type Purse } from './game/coins';
 import { findSong } from './music/songs';
+import { cleanOutfit, DEFAULT_OUTFIT, type Outfit } from './smidge/outfits';
 
 export type SmidgeMode = 'runner' | 'singer';
 export type Effects = 'low' | 'medium' | 'high';
@@ -26,6 +28,7 @@ export interface Settings {
   climb: boolean; // Endless gets faster with every song
   songLevel: Difficulty; // last choices in Song Select
   lastSong: string;
+  outfit: Outfit; // what Smidge wears
 }
 export type EndlessVibe = 'chill' | 'mixed' | 'fast';
 export interface Best { score: number; accuracy: number; combo: number }
@@ -51,7 +54,8 @@ export const DEFAULTS: Settings = {
   vibe: 'mixed',
   climb: false,
   songLevel: 'normal',
-  lastSong: ''
+  lastSong: '',
+  outfit: DEFAULT_OUTFIT
 };
 
 export const NOTE_PRESETS: Record<string, string[]> = {
@@ -81,6 +85,8 @@ declare global {
 }
 const vscode = typeof window === 'undefined' ? undefined : window.acquireVsCodeApi?.();
 const PLACE = 'smidge-festival';
+// Coins have a place of their own. Version 1.2.0 of the file for friends would erase them from the other one
+const PURSE = 'smidge-festival-coins';
 
 const isObject = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null && !Array.isArray(x);
 const number = (x: unknown, min: number, max: number, fallback: number) =>
@@ -120,7 +126,8 @@ export function cleanSettings(raw: unknown): Settings {
     vibe: oneOf(r.vibe, ['chill', 'mixed', 'fast'], DEFAULTS.vibe),
     climb: r.climb === true,
     songLevel: oneOf(r.songLevel, DIFFICULTIES, DEFAULTS.songLevel),
-    lastSong: typeof r.lastSong === 'string' && findSong(r.lastSong) ? r.lastSong : ''
+    lastSong: typeof r.lastSong === 'string' && findSong(r.lastSong) ? r.lastSong : '',
+    outfit: cleanOutfit(r.outfit)
   };
 }
 
@@ -139,10 +146,11 @@ export function cleanBests(raw: unknown): Bests {
 export const cleanSongBests = (raw: unknown): SongBests =>
   Object.fromEntries(Object.entries(mergeSongBests(raw)).filter(([id]) => findSong(id)));
 
-export function load(): { settings: Settings; bests: Bests; songBests: SongBests } {
-  const raw: unknown = vscode ? window.__FESTIVAL_DATA__ : readStored();
+export interface Saved { settings: Settings; bests: Bests; songBests: SongBests; purse: Purse }
+export function load(): Saved {
+  const raw: unknown = vscode ? window.__FESTIVAL_DATA__ : readStored(PLACE);
   const data = isObject(raw) ? raw : {};
-  return { settings: cleanSettings(data.settings), bests: cleanBests(data.bests), songBests: cleanSongBests(data.songBests) };
+  return { settings: cleanSettings(data.settings), bests: cleanBests(data.bests), songBests: cleanSongBests(data.songBests), purse: cleanPurse(vscode ? data.purse : readStored(PURSE)) };
 }
 
 // Two tabs can have the game open. Whatever is stored is merged in first, so one tab can't erase a
@@ -175,14 +183,18 @@ export function mergeSongBests(...sides: unknown[]): SongBests {
   return out;
 }
 
-const readStored = (): Record<string, unknown> => {
-  try { const raw: unknown = JSON.parse(localStorage.getItem(PLACE) ?? 'null'); return isObject(raw) ? raw : {}; } catch { return {}; }
+const readStored = (place: string): Record<string, unknown> => {
+  try { const raw: unknown = JSON.parse(localStorage.getItem(place) ?? 'null'); return isObject(raw) ? raw : {}; } catch { return {}; }
 };
-export function save(settings: Settings, bests: Bests, songBests: SongBests) {
-  if (vscode) return vscode.postMessage({ type: 'festival-save', data: { settings, bests, songBests } });
-  const stored = readStored();
+// gain: coins and a daily song earned since the last save. Each gain is sent once, and added to whatever is stored.
+export function save({ settings, bests, songBests, purse }: Saved, gain?: Gain) {
+  if (vscode) return vscode.postMessage({ type: 'festival-save', data: { settings, bests, songBests, bought: purse.bought, gain } });
+  const stored = readStored(PLACE);
   const data = { settings, bests: mergeBests(stored.bests, bests), songBests: mergeSongBests(songBests, stored.songBests) };
-  try { localStorage.setItem(PLACE, JSON.stringify(data)); } catch { /* private windows may refuse; the game still works */ }
+  try {
+    localStorage.setItem(PURSE, JSON.stringify(addToPurse(readStored(PURSE), purse.bought, gain)));
+    localStorage.setItem(PLACE, JSON.stringify(data));
+  } catch { /* private windows may refuse; the game still works */ }
 }
 
 // Puts a new key on a lane. If another lane already used it, the two lanes swap.

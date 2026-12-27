@@ -7,6 +7,7 @@ import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPa
 import type { Judgment } from '../game/judge';
 import type { Settings } from '../settings';
 import { createSmidge, createSpareSmidge } from '../smidge/config';
+import type { Outfit } from '../smidge/outfits';
 import type { Performer } from '../smidge/types';
 import { Aura } from './aura';
 import { Backdrop, STAGE, STRIP_X } from './backdrop';
@@ -19,7 +20,10 @@ interface Shot { from: [number, number, number]; to: [number, number, number]; f
 const SHOTS: Record<string, Shot> = {
   play: { from: [0, 3.9, 4.7], to: [0, 0.35, -6.2], fov: 56 },
   runnerMenu: { from: [1.1, 1.75, 2.9], to: [1.55, 0.95, -3.5], fov: 50 },
-  singerMenu: { from: [-1.6, 2.6, -14], to: [-6.6, 5, -36], fov: 50 }
+  singerMenu: { from: [-1.6, 2.6, -14], to: [-6.6, 5, -36], fov: 50 },
+  // The shop in a narrow window has its list at the bottom, so Smidge stands in the middle above it
+  runnerShop: { from: [STRIP_X, 1.4, 5.8], to: [STRIP_X, -0.4, -2.2], fov: 50 },
+  singerShop: { from: [0, 6.5, -9], to: [0, 1, STAGE.z + 1.6], fov: 50 }
 };
 
 export class Stage {
@@ -43,6 +47,9 @@ export class Stage {
   private smooth = 0;
   private patience = 10; // smooth seconds in the menu before trying a sharper picture again
   private jumped = false;
+  private outfit: Outfit | null = null;
+  private turned = 0; // the shop turns him around to show a cape or a backpack. 0 = facing you, 1 = his back
+  turnAround = false;
 
   constructor(readonly canvas: HTMLCanvasElement) {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
@@ -57,13 +64,23 @@ export class Stage {
     this.smidge = createSmidge(() => {
       this.scene.remove(this.smidge.object);
       this.smidge = createSpareSmidge();
+      if (this.outfit) this.smidge.wear?.(this.outfit);
       this.scene.add(this.smidge.object);
     });
     this.scene.add(this.backdrop.object, this.highway.object, this.sparks.object, this.aura.object, this.smidge.object);
     window.addEventListener('resize', () => this.resize());
   }
 
+  // Building blocks takes a moment, so only when something really changed
+  dress(outfit: Outfit) {
+    if (JSON.stringify(outfit) === JSON.stringify(this.outfit)) return;
+    this.outfit = outfit;
+    this.smidge.wear?.(outfit);
+  }
+  get canDress() { return Boolean(this.smidge.wear); }
+
   apply(s: Settings) {
+    this.dress(s.outfit);
     const first = !this.settings;
     const sharper = first || this.settings.effects !== s.effects;
     this.settings = s;
@@ -123,6 +140,9 @@ export class Stage {
       body.scale.setScalar(3.1);
     }
     this.smidge.update(v.pose);
+    const turn = this.turnAround ? 1 : 0;
+    this.turned = v.pose.calm ? turn : this.turned + (turn - this.turned) * Math.min(1, v.dt * 7);
+    body.rotation.y = this.turned * 2.75;
     this.aura.object.position.copy(body.position);
     this.aura.object.scale.copy(body.scale);
     this.aura.object.position.x += (body.children[0]?.position.x ?? 0) * body.scale.x; // follow the dance steps
@@ -136,7 +156,7 @@ export class Stage {
   }
 
   private moveCamera(v: View) {
-    const shot = SHOTS[v.menu ? `${v.mode}Menu` : 'play'];
+    const shot = SHOTS[v.shop && window.innerWidth <= 860 ? `${v.mode}Shop` : v.menu ? `${v.mode}Menu` : 'play'];
     const ease = this.jumped ? 1 - Math.exp(-v.dt * 4.5) : 1;
     this.jumped = true;
     // On narrow windows, step back so all four lanes stay visible

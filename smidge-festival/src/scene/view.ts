@@ -23,6 +23,7 @@ export interface View {
   mode: SmidgeMode;
   effects: Effects;
   menu: boolean;
+  shop: boolean; // the shop is open
   pose: Pose;
 }
 

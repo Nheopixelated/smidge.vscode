@@ -3,6 +3,7 @@ import type { Game } from '../game/Game';
 import { useStore } from '../game/store';
 import { HudView } from './Hud';
 import { Credits, Customize, Help, Main, ModeScreen, Paused, Play, ResultsScreen, SettingsScreen, Title } from './Screens';
+import { ShopScreen } from './Shop';
 import { SongsScreen } from './Songs';
 
 export function App({ game }: { game: Game }) {
@@ -13,7 +14,7 @@ export function App({ game }: { game: Game }) {
       {inRun && <HudView game={game} />}
       {screen === 'countdown' && <div className="count" key={count} role="status">{count}</div>}
       {screen !== 'playing' && screen !== 'countdown' && <Menu key={screen} game={game}>{{
-        title: <Title game={game} />, main: <Main game={game} />, mode: <ModeScreen game={game} />, songs: <SongsScreen game={game} />, play: <Play game={game} />, customize: <Customize game={game} />,
+        title: <Title game={game} />, main: <Main game={game} />, mode: <ModeScreen game={game} />, songs: <SongsScreen game={game} />, shop: <ShopScreen game={game} />, play: <Play game={game} />, customize: <Customize game={game} />,
         settings: <SettingsScreen game={game} />, help: <Help game={game} />, credits: <Credits game={game} />, paused: <Paused game={game} />, results: <ResultsScreen game={game} />
       }[screen]}</Menu>}
       <EscapeKey game={game} />
@@ -58,7 +59,7 @@ function EscapeKey({ game }: { game: Game }) {
         case 'songs': return game.go(game.ui.get().loading ? 'songs' : 'mode'); // the first Esc only stops loading
         case 'play': return game.go('mode');
         case 'results': return game.go(game.ui.get().results?.song ? 'songs' : 'main');
-        case 'mode': case 'customize': case 'help': case 'credits': return game.go('main');
+        case 'mode': case 'shop': case 'customize': case 'help': case 'credits': return game.go('main');
         case 'settings': return game.go(game.ui.get().back);
       }
     };

@@ -1,5 +1,7 @@
 import { afterEach, expect, test, vi } from 'vitest';
+import { balance, EMPTY } from '../src/game/coins';
 import { SONGS } from '../src/music/songs';
+import { DEFAULT_OUTFIT, ITEMS } from '../src/smidge/outfits';
 import { bindControl, bindKey, canBind, cleanBests, cleanSettings, cleanSongBests, DEFAULTS, keyName, load, mergeBests, mergeSongBests, save } from '../src/settings';
 
 test('missing or broken saves fall back to the defaults', () => {
@@ -65,16 +67,16 @@ const best = (score: number, accuracy = 0.9, combo = 50, full = false) => ({ sco
 afterEach(() => { vi.unstubAllGlobals(); });
 // A pretend browser storage that starts with these contents
 const storage = (start: unknown) => {
-  const box = { text: typeof start === 'string' ? start : JSON.stringify(start) };
-  vi.stubGlobal('localStorage', { getItem: () => box.text, setItem: (_: string, text: string) => { box.text = text; } });
-  return () => JSON.parse(box.text);
+  const box: Record<string, string> = { 'smidge-festival': typeof start === 'string' ? start : JSON.stringify(start) };
+  vi.stubGlobal('localStorage', { getItem: (place: string) => box[place] ?? null, setItem: (place: string, text: string) => { box[place] = text; } });
+  return (place = 'smidge-festival') => JSON.parse(box[place]);
 };
 
 test('old saves without Endless and Song Select choices get the defaults and keep the rest', () => {
-  const { vibe: _, climb: __, songLevel: ___, lastSong: ____, ...old } = { ...DEFAULTS, noteSpeed: 7, offset: -30 };
+  const { vibe: _, climb: __, songLevel: ___, lastSong: ____, outfit: _____, ...old } = { ...DEFAULTS, noteSpeed: 7, offset: -30 };
   expect(cleanSettings(old)).toEqual({ ...DEFAULTS, noteSpeed: 7, offset: -30 });
   storage({ settings: old, bests: { hard: { score: 9, accuracy: 0.5, combo: 3 } } });
-  expect(load()).toEqual({ settings: { ...DEFAULTS, noteSpeed: 7, offset: -30 }, bests: { hard: { score: 9, accuracy: 0.5, combo: 3 } }, songBests: {} });
+  expect(load()).toEqual({ settings: { ...DEFAULTS, noteSpeed: 7, offset: -30 }, bests: { hard: { score: 9, accuracy: 0.5, combo: 3 } }, songBests: {}, purse: EMPTY });
 });
 
 test('Endless and Song Select choices: bad values fall back, good ones stay', () => {
@@ -97,7 +99,7 @@ test('two tabs: every song number keeps its best, and neither tab erases the oth
 
   // The other tab saved after this one was opened. A song only the full game knows must survive too
   const saved = storage({ settings: DEFAULTS, bests: { easy: { score: 50, accuracy: 1, combo: 5 } }, songBests: { [one]: { easy: best(100, 0.7) }, 'song-of-the-full-game': { hard: best(4) } } });
-  save({ ...DEFAULTS, noteSpeed: 9 }, { easy: { score: 5, accuracy: 1, combo: 5 } }, { [one]: { easy: best(90, 0.8) }, [two]: { hard: best(2) } });
+  save({ settings: { ...DEFAULTS, noteSpeed: 9 }, bests: { easy: { score: 5, accuracy: 1, combo: 5 } }, songBests: { [one]: { easy: best(90, 0.8) }, [two]: { hard: best(2) } }, purse: EMPTY });
   expect(saved()).toEqual({ settings: { ...DEFAULTS, noteSpeed: 9 }, bests: { easy: { score: 50, accuracy: 1, combo: 5 } },
     songBests: { [one]: { easy: best(100, 0.8) }, [two]: { hard: best(2) }, 'song-of-the-full-game': { hard: best(4) } } });
   expect(Object.keys(load().songBests).sort()).toEqual([one, two].sort());
@@ -105,13 +107,34 @@ test('two tabs: every song number keeps its best, and neither tab erases the oth
 
 test('a broken storage is replaced by a good save', () => {
   const saved = storage('{ not json');
-  expect(load()).toEqual({ settings: DEFAULTS, bests: {}, songBests: {} });
-  save(DEFAULTS, {}, { [one]: { easy: best(1) } });
+  expect(load()).toEqual({ settings: DEFAULTS, bests: {}, songBests: {}, purse: EMPTY });
+  save({ settings: DEFAULTS, bests: {}, songBests: { [one]: { easy: best(1) } }, purse: EMPTY });
   expect(saved().songBests).toEqual({ [one]: { easy: best(1) } });
 });
 
 test('all songs on all difficulties still fit in one VS Code save', () => {
   const level = best(12345678, 0.9876543209876543, 1234, true);
   const songBests = Object.fromEntries(SONGS.map((s) => [s.id, { easy: level, normal: level, hard: level, expert: level }]));
-  expect(JSON.stringify({ settings: DEFAULTS, bests: {}, songBests }).length).toBeLessThan(40000); // MAX_SAVE in src/festival.js
+  const bought = Object.fromEntries(ITEMS.map((i) => [i.id, i.price]));
+  expect(JSON.stringify({ settings: DEFAULTS, bests: {}, songBests, bought, gain: { coins: 500, day: '2026-12-28' } }).length).toBeLessThan(40000); // MAX_SAVE in src/festival.js
+});
+
+test('two tabs: coins from both count, an item is paid once, and a plain save adds nothing', () => {
+  const saved = storage({});
+  const base = { settings: DEFAULTS, bests: {}, songBests: {} };
+  const purse = { ...EMPTY, earned: 100 };
+  save({ ...base, purse }, { coins: 100 });
+  save({ ...base, purse: { ...EMPTY, earned: 70 } }, { coins: 70 }); // a tab that never heard of the first 100
+  save({ ...base, purse });
+  save({ ...base, purse: { ...purse, bought: { mint: 60 } } });
+  save({ ...base, purse: { ...purse, bought: { mint: 60, party: 80 } } });
+  expect(saved('smidge-festival-coins')).toEqual({ earned: 170, bought: { mint: 60, party: 80 }, daily: EMPTY.daily });
+  expect(balance(load().purse)).toBe(30);
+  expect(saved()).toEqual({ settings: DEFAULTS, bests: {}, songBests: {} }); // an older copy of the game may rewrite this part
+});
+
+test('the outfit is saved, and unknown clothes fall back', () => {
+  const outfit = { color: 'cow', hat: '', face: 'nose', body: 'cape' };
+  expect(cleanSettings({ outfit }).outfit).toEqual(outfit);
+  for (const bad of [undefined, null, 5, [], { color: '', hat: 'cow', face: 'cape', body: 3 }]) expect(cleanSettings({ outfit: bad }).outfit).toEqual(DEFAULT_OUTFIT);
 });
