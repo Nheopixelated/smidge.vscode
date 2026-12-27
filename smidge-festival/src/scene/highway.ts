@@ -58,6 +58,8 @@ export class Highway {
   private pads: { group: THREE.Group; ring: THREE.MeshBasicMaterial; fill: THREE.MeshBasicMaterial; label: THREE.MeshBasicMaterial; heat: number }[] = [];
   private colors: THREE.Color[] = [];
   private labels: string[] = [];
+  private line = new THREE.Color();
+  private gold = new THREE.Color('#ffd166');
   private grey = new THREE.Color('#3a3450');
   private spot = new THREE.Object3D();
   private paint = new THREE.Color();
@@ -114,9 +116,8 @@ export class Highway {
     this.colors = s.noteColors.map((c) => new THREE.Color(c));
     const u = this.road.uniforms;
     u.uBase.value.set(s.highway);
-    u.uLine.value.set(s.lines);
     this.colors.forEach((c, i) => u.uLane.value[i].copy(c));
-    this.rails.color.set(s.lines);
+    this.line.set(s.lines);
     this.pads.forEach((pad, i) => {
       pad.ring.color.copy(this.colors[i]);
       pad.fill.color.copy(this.colors[i]);
@@ -141,7 +142,10 @@ export class Highway {
     u.uBeat.value = v.beatLen;
     u.uNextBeat.value = v.nextBeatLen;
     u.uPulse.value = pulse;
-    u.uPower.value = v.multiplier - 1;
+    u.uPower.value = v.multiplier - 1 + v.boost;
+    // The road turns golden while Smidge Power is on
+    this.rails.color.copy(this.line).lerp(this.gold, v.boost);
+    (u.uLine.value as THREE.Color).copy(this.line).lerp(this.gold, v.boost * 0.65);
     u.uReach.value = reach;
     this.pads.forEach((pad, i) => {
       const down = v.down[i];

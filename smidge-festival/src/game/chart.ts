@@ -27,32 +27,38 @@ const RECIPES: Record<Difficulty, Recipe> = {
 
 // How much each sound deserves a note
 const weight = (e: SongEvent) =>
-  ({ lead: 6, snare: 4, kick: 3, crash: 3, bass: 2, openhat: 1.5, arp: 1, hat: 0.5, pad: 0, riser: 0 })[e.part] * (0.6 + e.vel * 0.4);
+  ({ lead: 6, snare: 4, kick: 3, crash: 3, bass: 2, openhat: 1.5, arp: 1, hat: 0.5, pad: 0, riser: 0, clap: 4, tom: 2.5, stab: 2.5, bell: 3, counter: 2 })[e.part] * (0.6 + e.vel * 0.4);
+
+const isTune = (e: SongEvent) => e.part === 'lead' || e.part === 'bell';
+const isLively = (s: Section) => s.kind === 'chorus' || s.kind === 'climax';
 
 function wanted(difficulty: Difficulty, e: SongEvent, s: Section): boolean {
   const { part, step } = e;
   const bar = Math.floor(step / 16);
-  const drum = part === 'kick' || part === 'snare';
-  const lively = s.kind === 'chorus';
+  const drum = part === 'kick' || part === 'snare' || part === 'clap';
+  const tune = isTune(e);
+  const lively = isLively(s);
+  // Slow songs may use more of their sounds, very fast ones fewer, so a level always feels like itself
+  const slow = s.step > 0.14, fast = s.step < 0.101;
   switch (difficulty) {
     case 'easy':
       // Beats 1 and 3, plus beat 2 and 4 in choruses
-      return step % (lively ? 4 : 8) === 0 && (part === 'lead' || drum || part === 'arp' || part === 'bass');
+      return step % (lively ? 4 : 8) === 0 && (tune || drum || part === 'arp' || part === 'bass');
     case 'normal':
-      if (step % 4 === 0) return part === 'lead' || drum || part === 'arp';
-      return step % 2 === 0 && part === 'lead' && (lively ? bar % 4 !== 3 : bar % 2 === 1);
+      if (step % 4 === 0) return tune || drum || part === 'arp' || part === 'stab';
+      return step % 2 === 0 && tune && (slow || (lively && !fast ? bar % 4 !== 3 : bar % 2 === 1));
     case 'hard':
-      return part === 'lead' || (drum && e.vel > 0.4) || (part === 'bass' && step % 2 === 0 && (lively || bar % 2 === 1)) || (s.kind === 'intro' && part === 'arp' && step % 4 === 0);
+      return tune || (drum && e.vel > 0.4) || part === 'tom' || (part === 'stab' && step % 2 === 0) || (part === 'bass' && step % 2 === 0 && (lively || bar % 2 === 1)) || (part === 'arp' && (slow ? step % 2 === 0 : s.kind === 'intro' && step % 4 === 0));
     case 'expert':
-      if (part === 'lead' || drum) return true;
+      if (tune || drum || part === 'tom' || part === 'stab' || part === 'counter') return true;
       if (part === 'bass') return step % 2 === 0 || lively;
       // Streams in alternate bars, so your fingers get to breathe
-      if (part === 'arp') return bar % 2 === 1 || step % 4 === 0;
+      if (part === 'arp') return slow || bar % (fast ? 4 : 2) === 1 || step % 4 === 0;
       return part === 'openhat';
   }
 }
 
-interface Slot { step: number; time: number; weight: number; lead?: SongEvent }
+interface Slot { step: number; time: number; weight: number; parts: Set<string>; lead?: SongEvent }
 
 export class ChartWriter {
   private id = 0;
@@ -74,9 +80,10 @@ export class ChartWriter {
     const slots = new Map<number, Slot>();
     for (const e of s.events) {
       if (!wanted(this.difficulty, e, s)) continue;
-      const slot = slots.get(e.step) ?? { step: e.step, time: e.time, weight: 0 };
-      slot.weight += weight(e) + (e.step % 16 === 0 ? 2 : e.step % 4 === 0 ? 1 : 0);
-      if (e.part === 'lead' && !slot.lead) slot.lead = e;
+      const slot = slots.get(e.step) ?? { step: e.step, time: e.time, weight: e.step % 16 === 0 ? 2 : e.step % 4 === 0 ? 1 : 0, parts: new Set() };
+      if (!slot.parts.has(e.part)) slot.weight += weight(e); // a chord counts as one sound
+      slot.parts.add(e.part);
+      if (isTune(e) && (!slot.lead || e.part === 'lead')) slot.lead = e;
       slots.set(e.step, slot);
     }
     const chosen = this.thin([...slots.values()].sort((a, b) => a.step - b.step), r.gap);
@@ -108,8 +115,8 @@ export class ChartWriter {
       this.put(notes, first, time, dur, r);
 
       const strong = slot.step % 8 === 0 || (this.difficulty === 'expert' && slot.step % 4 === 0);
-      const rare = this.difficulty === 'easy' && s.kind === 'chorus' && slot.step % 64 === 0; // a treat on Easy
-      if (rare || (strong && rng() < r.double * (s.kind === 'chorus' ? 1.3 : 0.8))) {
+      const rare = this.difficulty === 'easy' && isLively(s) && slot.step % 64 === 0; // a treat on Easy
+      if (rare || (strong && rng() < r.double * (isLively(s) ? 1.3 : 0.8))) {
         const second = this.freeLane((first + 2) % 4, time, rng, first);
         const holding = this.laneFree.filter((free) => free > time + r.laneGap + 0.01).length;
         if (second >= 0 && holding < 2) this.put(notes, second, time, 0, r);

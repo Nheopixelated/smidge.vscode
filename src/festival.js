@@ -35,11 +35,14 @@ class Festival {
   summary() {
     const data = this.context.globalState.get(PLACE) || {};
     const keys = Array.isArray(data.settings?.keys) && data.settings.keys.length === 4 ? data.settings.keys : ['KeyD', 'KeyF', 'KeyJ', 'KeyK'];
+    // The same choice the game makes: Space, or B when Space is already one of the four keys
+    const saved = data.settings?.boostKey;
+    const boost = typeof saved === 'string' && !keys.includes(saved) ? saved : keys.includes('Space') ? 'KeyB' : 'Space';
     const best = LEVELS.flatMap((name) => {
       const score = data.bests?.[name]?.score;
       return Number.isFinite(score) && score > 0 ? [{ name: name[0].toUpperCase() + name.slice(1), score }] : [];
     });
-    return { keys: keys.map(keyName), best };
+    return { keys: keys.map(keyName), boost: keyName(boost), best };
   }
 
   open(screen) {

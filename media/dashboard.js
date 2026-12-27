@@ -78,7 +78,7 @@
   function festivalCard(f) {
     return card('Smidge Festival', 'glow',
       p('A 3D rhythm game with endless music. Hit the notes in time and Smidge runs or sings along.'),
-      el('p', { class: 'soft' }, 'Your keys: ', f.keys.map((k) => [el('code', null, k), ' '])),
+      el('p', { class: 'soft' }, 'Your keys: ', f.keys.map((k) => [el('code', null, k), ' ']), ' Smidge Power: ', el('code', null, f.boost)),
       f.best.length > 0 && p(`Best: ${f.best.map((b) => `${b.name} ${b.score.toLocaleString('en-US')}`).join(' · ')}`, 'soft small'),
       row(button('Play', 'festival', undefined, 'main'), button('Change keys', 'festival', 'settings'), button('Open in browser', 'festivalBrowser', undefined, 'link')));
   }

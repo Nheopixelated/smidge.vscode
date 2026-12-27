@@ -14,6 +14,18 @@ export interface Pose {
   combo: number;
   lookBack: number; // 0 facing the way it runs, 1 facing you
   calm: boolean; // reduced motion
+  // Everything below is already smoothed, so it can be used as a blending weight
+  idle: number; // real seconds, still counting while the music is paused. Only for breathing, blinking and fidgeting
+  still: number; // 1 when the music is frozen (paused), 0 while it plays
+  lively: number; // 0 calm part of the song, 0.5 normal, 1 chorus or climax
+  kick: number; // 1 the moment you hear a kick drum, fading to 0
+  snare: number; // the same for snares and claps
+  phrase: number; // whole number, goes up every 8 beats. Use it to choose the dance move
+  hit: number; // 1 right after a good press, fading to 0
+  hitKind: 'perfect' | 'great' | 'good'; // how good that press was
+  confidence: number; // 0 no combo, 1 from combo 100
+  boost: number; // 0 normal, 1 while Smidge Power is on
+  size: number; // how big the moves are, from the player's settings: 0.5 gentle, 1 normal, 1.3 big
 }
 
 // Any new Smidge only has to provide these three things.

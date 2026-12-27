@@ -8,6 +8,7 @@ import type { Judgment } from '../game/judge';
 import type { Settings } from '../settings';
 import { createSmidge, createSpareSmidge } from '../smidge/config';
 import type { Performer } from '../smidge/types';
+import { Aura } from './aura';
 import { Backdrop, STAGE, STRIP_X } from './backdrop';
 import { Sparks } from './effects';
 import { Highway } from './highway';
@@ -27,6 +28,7 @@ export class Stage {
   private highway = new Highway();
   private sparks = new Sparks();
   private backdrop = new Backdrop();
+  private aura = new Aura(); // the glow of Smidge Power
   private smidge: Performer;
   private composer: EffectComposer;
   private bloom: UnrealBloomPass;
@@ -56,7 +58,7 @@ export class Stage {
       this.smidge = createSpareSmidge();
       this.scene.add(this.smidge.object);
     });
-    this.scene.add(this.backdrop.object, this.highway.object, this.sparks.object, this.smidge.object);
+    this.scene.add(this.backdrop.object, this.highway.object, this.sparks.object, this.aura.object, this.smidge.object);
     window.addEventListener('resize', () => this.resize());
   }
 
@@ -67,6 +69,7 @@ export class Stage {
     this.highway.apply(s);
     this.backdrop.apply(s.noteColors, s.lines);
     this.sparks.amount = { low: 0.35, medium: 0.75, high: 1 }[s.effects];
+    this.aura.apply(s.noteColors, this.sparks.amount * { off: 0, soft: 0.45, full: 1 }[s.powerGlow]);
     this.bloom.strength = s.effects === 'high' ? 0.42 : 0.28;
     if (!sharper) return; // rebuilding the picture is slow, so only do it when needed
     this.soften = 1;
@@ -104,6 +107,8 @@ export class Stage {
   }
   celebrate(big: boolean) { this.sparks.celebrate(this.settings.noteColors, big); }
 
+  powerUp() { if (this.settings.powerGlow !== 'off') this.aura.burst(); }
+
   frame(v: View) {
     this.highway.update(v);
     this.backdrop.update(v);
@@ -117,6 +122,10 @@ export class Stage {
       body.scale.setScalar(3.1);
     }
     this.smidge.update(v.pose);
+    this.aura.object.position.copy(body.position);
+    this.aura.object.scale.copy(body.scale);
+    this.aura.object.position.x += (body.children[0]?.position.x ?? 0) * body.scale.x; // follow the dance steps
+    this.aura.update({ boost: v.boost, charge: v.charge, beat: v.beat, energy: v.energy, calm: v.pose.calm, dt: v.dt });
 
     this.moveCamera(v);
     this.sparks.update(v.dt, (this.canvas.height / 2) / Math.tan((this.camera.fov * Math.PI) / 360));

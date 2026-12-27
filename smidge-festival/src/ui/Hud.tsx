@@ -1,7 +1,9 @@
-import { useLayoutEffect, useRef, type ReactNode } from 'react';
-import type { Game } from '../game/Game';
+import { memo, useLayoutEffect, useRef, type ReactNode } from 'react';
+import type { Game, Hud } from '../game/Game';
 import { RULES } from '../game/difficulty';
+import { POWER } from '../game/judge';
 import { useStore } from '../game/store';
+import { keyName } from '../settings';
 import { PixelText } from './PixelText';
 
 export const percent = (x: number) => `${(Math.floor(x * 1000) / 10).toFixed(1)}%`;
@@ -26,18 +28,43 @@ function Replay({ id, frames, ms, hide, className, children }: { id: number; fra
   return <div ref={box} className={className}>{children}</div>;
 }
 
+// The Smidge Power meter: filling, ready (press the key) or active (double points, draining).
+const PowerMeter = memo(function PowerMeter({ power, charge, boostKey }: Pick<Hud, 'power' | 'charge'> & { boostKey: string }) {
+  const full = Math.round(charge * 100);
+  const key = keyName(boostKey);
+  return (
+    <div className={`power power-${power}`}>
+      <div className="power-top"><span className="tag">SMIDGE POWER</span><PixelText text={`${full}%`} /></div>
+      {/* Screen readers get steps of 10, and only two spoken messages: ready and started */}
+      <div className="power-bar" role="meter" aria-label="Smidge Power" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.floor(full / 10) * 10}>
+        <div className="power-empty" style={{ transform: `scaleX(${1 - charge})` }} />
+        <i className="power-mark" style={{ left: `${POWER.needs * 100}%` }} />
+      </div>
+      <div className="power-say" aria-hidden="true">
+        {power === 'ready' ? <><PixelText text="Ready" /><kbd>{key}</kbd></> : power === 'active' ? <PixelText text={`×${POWER.times} points`} /> : `Ready at ${POWER.needs * 100}%`}
+      </div>
+      <span className="unseen" role="status">{power === 'ready' ? `Smidge Power ready. Press ${key}` : power === 'active' ? 'Double points' : ''}</span>
+    </div>
+  );
+});
+
 export function HudView({ game }: { game: Game }) {
   const h = useStore(game.hud);
+  const { boostKey, powerGlow } = useStore(game.ui).settings;
   const fill = h.multiplier === 4 ? 10 : h.combo % 10;
   return (
-    <div className="hud">
-      <div className="hud-score">
-        <span className="tag">SCORE</span>
-        <PixelText text={h.score.toLocaleString('en-US')} />
-        <div className={`multi multi-${h.multiplier}`}>
-          <PixelText text={`×${h.multiplier}`} />
-          <div className="ticks" aria-hidden="true">{Array.from({ length: 10 }, (_, i) => <i key={i} className={i < fill ? 'on' : ''} />)}</div>
+    <div className={`hud glow-${powerGlow}`}>
+      <div className="hud-left">
+        <div className="hud-score">
+          <span className="tag">SCORE</span>
+          <PixelText text={h.score.toLocaleString('en-US')} />
+          <div className={`multi multi-${h.multiplier}`}>
+            <PixelText text={`×${h.multiplier}`} />
+            <div className="ticks" aria-hidden="true">{Array.from({ length: 10 }, (_, i) => <i key={i} className={i < fill ? 'on' : ''} />)}</div>
+            {h.power === 'active' && <span className="extra"><PixelText text={`×${POWER.times}`} /></span>}
+          </div>
         </div>
+        <PowerMeter power={h.power} charge={h.charge} boostKey={boostKey} />
       </div>
       <div className="hud-right">
         <div><span className="tag">ACCURACY</span><PixelText text={percent(h.accuracy)} /></div>
@@ -47,7 +74,7 @@ export function HudView({ game }: { game: Game }) {
         <div className="judge-slot">{h.judgment && (
           <Replay id={h.hitId} frames={POP} ms={650} hide className={`judge judge-${h.judgment}`}>
             <PixelText text={h.judgment === 'miss' ? 'Miss' : `${h.judgment}!`} />
-            <small>{h.timing}</small>
+            <small>{h.points > 0 && <span className={h.power === 'active' ? 'earned double' : 'earned'}><PixelText text={`+${h.points}`} /></span>}{h.timing}</small>
           </Replay>
         )}</div>
         <div className={`combo ${h.combo >= 100 ? 'hot' : h.combo >= 50 ? 'warm' : ''}`}>

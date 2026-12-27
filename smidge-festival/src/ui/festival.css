@@ -32,7 +32,7 @@ kbd { font: inherit; font-weight: 700; border: 2px solid var(--line); border-rad
 .title .logo { justify-items: center; }
 .press { font-size: 22px; font-weight: 600; animation: breathe 1.8s ease-in-out infinite; }
 @keyframes breathe { 50% { opacity: 0.45; } }
-.head { font-size: 44px; color: var(--gold); }
+.head { font-size: min(44px, 7.6vw); color: var(--gold); }
 .items { display: grid; gap: 6px; }
 .item { display: grid; grid-template-columns: 1fr; gap: 7px; justify-items: start; text-align: left; border: 0; background: none; padding: 13px 18px; margin-left: -18px; cursor: pointer; border-left: 6px solid transparent; font-size: 26px; transition: transform 0.12s, background 0.12s; }
 .item:focus { outline: none; background: linear-gradient(90deg, #2a1f45, #2a1f4500); border-left-color: var(--tint); color: var(--tint); transform: translateX(8px); }
@@ -65,6 +65,9 @@ input[type='range']::-moz-range-thumb { width: 18px; height: 24px; border: 0; bo
 button.lane-key { cursor: pointer; }
 button.lane-key:hover { background: var(--raised); }
 .lane-key.waiting { background: var(--tint); color: #140a24; animation: breathe 1.2s infinite; }
+.power-key { --tint: #c084fc; display: flex; align-items: center; gap: 12px; font-weight: 600; }
+.power-key small { display: block; color: var(--soft); font-size: 13.5px; font-weight: 400; }
+.keys-row > .power-key { padding-left: 14px; border-left: 2px solid var(--line); }
 .stack { display: grid; gap: 10px; }
 .presets { display: flex; flex-wrap: wrap; gap: 8px; }
 .preset { display: flex; align-items: center; gap: 8px; padding: 5px 12px 5px 8px; border: 2px solid var(--line); border-radius: 8px; background: var(--raised); cursor: pointer; font-size: 14.5px; }
@@ -80,6 +83,9 @@ button.lane-key:hover { background: var(--raised); }
 .mode span { font-size: 14px; color: var(--soft); }
 .foot { display: flex; gap: 12px; }
 .foot, .column > .back { position: sticky; bottom: 14px; z-index: 1; } /* always in sight, even in a small window */
+/* a dark plate, so the rows scrolling behind stay out of the button text */
+.foot { bottom: 0; padding: 12px 0 14px; background: linear-gradient(transparent, #0d0a1a 12px); }
+.column > .back { box-shadow: 0 0 0 8px #0d0a1a; }
 
 /* ---------- How to play, results ---------- */
 .rules { display: grid; gap: 14px; }
@@ -91,6 +97,7 @@ button.lane-key:hover { background: var(--raised); }
 .facts > div { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid #4a3a7299; }
 .facts dd { font-weight: 700; font-variant-numeric: tabular-nums; }
 .j-perfect { color: var(--gold); } .j-great { color: var(--green); } .j-good { color: var(--cyan); } .j-miss { color: var(--red); }
+.facts .j-power { grid-column: 1 / -1; color: var(--pink); }
 .tip { background: var(--panel); border: 2px solid var(--line); border-radius: 10px; padding: 12px 16px; }
 .tip { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
 .tip .small-button { align-self: center; }
@@ -98,14 +105,43 @@ button.lane-key:hover { background: var(--raised); }
 /* ---------- Score display ---------- */
 .hud { position: absolute; inset: 0; pointer-events: none; }
 .hud .tag { text-shadow: 0 1px 4px #0b0914; color: var(--text); }
-.hud-score, .hud-right { background: #0b0914c4; border: 2px solid #4a3a7299; border-radius: 12px; padding: 16px 20px; }
-.hud-score { position: absolute; left: 24px; top: 22px; display: grid; gap: 9px; justify-items: start; }
+.hud-score, .hud-right, .power { background: #0b0914c4; border: 2px solid #4a3a7299; border-radius: 12px; padding: 16px 20px; }
+.hud-left { position: absolute; left: 24px; top: 22px; display: grid; gap: 12px; justify-items: start; }
+.hud-score { min-width: 290px; display: grid; gap: 9px; justify-items: start; }
 .hud-score > .pixel { font-size: 42px; }
 .multi { display: flex; align-items: center; gap: 12px; font-size: 26px; color: var(--soft); }
 .multi-2 { color: var(--cyan); } .multi-3 { color: var(--green); } .multi-4 { color: var(--gold); }
 .ticks { display: flex; gap: 3px; }
 .ticks i { width: 9px; height: 16px; background: #0b0914b3; border: 1px solid #ffffff38; }
 .ticks i.on { background: currentColor; border-color: currentColor; }
+.extra { margin: -4px 0; padding: 5px 7px; border-radius: 5px; background: var(--pink); color: #140a24; font-size: 20px; }
+.extra .pixel-shadow { display: none; }
+
+/* Smidge Power. The bar is always painted in full, and a dark cover shrinks away from the right. */
+.power { --glow: var(--purple); width: 290px; display: grid; gap: 9px; padding: 13px 20px; position: relative; }
+.power-top { display: flex; justify-content: space-between; align-items: center; }
+.power-top .pixel { font-size: 18px; }
+.power-bar { position: relative; height: 24px; border: 2px solid var(--glow); background: linear-gradient(90deg, #7c3aed, var(--purple) 45%, var(--pink)); }
+.power-ready .power-bar { background: linear-gradient(90deg, #35d6a4, var(--green)); }
+.power-active .power-bar { background: linear-gradient(90deg, var(--pink), #ff9a4d 45%, var(--gold)); }
+.power-empty { position: absolute; inset: 0; background: #0b0914eb; transform-origin: right; transition: transform 0.12s linear; will-change: transform; }
+.power-bar::after { content: ''; position: absolute; inset: 0; background: linear-gradient(#ffffff3d 0 5px, #fff0 5px 15px, #0b091447 15px), repeating-linear-gradient(90deg, #0b091400 0 calc(5% - 3px), #0b0914 calc(5% - 3px) 5%); }
+.power-mark { position: absolute; z-index: 1; top: -5px; bottom: -5px; width: 4px; margin-left: -3px; background: var(--text); }
+.power-say { display: flex; align-items: center; gap: 10px; height: 26px; font-size: 14px; color: var(--soft); }
+.power-say .pixel { font-size: 18px; }
+.power-ready { --glow: var(--green); } .power-active { --glow: var(--gold); }
+.power-ready .pixel { color: var(--green); } .power-active .pixel { color: var(--gold); }
+.power-say kbd { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 14px; line-height: 1.3; color: var(--text); border-color: var(--green); border-bottom-width: 4px; }
+.hud .power-ready, .hud .power-active { border-color: var(--glow); }
+/* Only the glow layer fades in and out, which is cheap to draw */
+.power::before { content: ''; position: absolute; inset: -2px; border-radius: 12px; box-shadow: 0 0 22px var(--glow); opacity: 0; }
+.power-ready::before { opacity: 0.9; animation: glow 2.4s ease-in-out infinite; }
+.power-active::before { opacity: 0.6; }
+.hud.glow-soft .power::before { animation: none; } .glow-soft .power-ready::before, .glow-soft .power-active::before { opacity: 0.35; }
+.glow-off .power::before { display: none; } /* the "Smidge Power glow" setting. The meter itself always shows */
+@keyframes glow { 50% { opacity: 0.25; } }
+.unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
 .hud-right { position: absolute; right: 24px; top: 22px; display: grid; gap: 18px; }
 .hud-right > div { display: grid; gap: 7px; justify-items: end; }
 .hud-right .pixel { font-size: 27px; }
@@ -114,8 +150,9 @@ button.lane-key:hover { background: var(--raised); }
 .judge-slot { height: 58px; display: grid; justify-items: center; align-items: end; }
 .judge { display: grid; gap: 6px; justify-items: center; will-change: transform, opacity; }
 .judge .pixel { font-size: 32px; }
-.judge small { height: 18px; font-weight: 700; font-size: 13px; letter-spacing: 0.08em; color: var(--text); text-shadow: 0 1px 4px #0b0914; }
+.judge small { display: flex; align-items: center; gap: 10px; height: 18px; font-weight: 700; font-size: 13px; letter-spacing: 0.08em; color: var(--text); text-shadow: 0 1px 4px #0b0914; }
 .judge-perfect { color: var(--gold); } .judge-great { color: var(--green); } .judge-good { color: var(--cyan); } .judge-miss { color: var(--red); }
+.judge .earned .pixel { font-size: 14px; color: var(--text); } .judge .double .pixel { color: var(--gold); }
 @keyframes pop { 0% { transform: scale(1.35); } 22% { transform: scale(1); } 70% { opacity: 1; } 100% { opacity: 0.25; } }
 .combo { display: grid; gap: 8px; justify-items: center; }
 .combo-number { will-change: transform; }
@@ -123,16 +160,34 @@ button.lane-key:hover { background: var(--raised); }
 .combo.warm { color: var(--gold); } .combo.hot { color: var(--pink); }
 .banner-place { position: absolute; left: 0; right: 0; top: 13%; display: grid; justify-items: center; }
 .banner { display: grid; gap: 12px; justify-items: center; will-change: transform, opacity; }
-.banner .pixel { font-size: 46px; color: var(--gold); }
+.banner .pixel { font-size: clamp(14px, 2.5vw, 46px); color: var(--gold); }
 .banner p { font-size: 19px; font-weight: 600; text-shadow: 0 2px 6px #0b0914; }
 .hud-hint { position: absolute; left: 34px; bottom: 24px; color: var(--soft); font-size: 14px; }
 .count { position: absolute; inset: 0; display: grid; place-items: center; font-size: 170px; font-weight: 800; color: var(--gold); text-shadow: 0 8px 0 #0b0914; animation: pop 0.55s ease-out forwards; pointer-events: none; }
 
 @media (max-width: 1100px) {
-  .hud-combo { right: auto; left: 14px; top: 34%; width: auto; margin: 0; }
+  .menu-results { background: linear-gradient(90deg, #0b0914f2 0%, #0b0914d1 70%, #0b091433 100%); }
+  .hud-combo { right: auto; left: 14px; top: 290px; width: auto; margin: 0; }
   .combo .pixel { font-size: 44px; } .judge .pixel { font-size: 22px; }
-  .hud-score { left: 18px; top: 16px; } .hud-score > .pixel { font-size: 28px; } .hud-right { right: 18px; top: 16px; } .hud-right .pixel { font-size: 19px; }
-  .banner .pixel { font-size: 30px; }
+  .hud-left { left: 18px; top: 16px; } .hud-score > .pixel { font-size: 28px; } .hud-right { right: 18px; top: 16px; } .hud-right .pixel { font-size: 19px; }
+  .banner .pixel { font-size: max(14px, 2vw); }
+}
+/* A small window: the same things, just tighter, so nothing covers the road */
+@media (max-width: 960px), (max-height: 660px) {
+  .hud-left { left: 12px; top: 10px; gap: 7px; } .hud-right { right: 12px; top: 10px; gap: 9px; }
+  .hud-score, .hud-right { padding: 8px 13px; } .hud-score { min-width: 218px; gap: 6px; } .hud-score > .pixel { font-size: 22px; } .hud-right .pixel { font-size: 16px; } .hud-right > div { gap: 4px; }
+  .hud .tag { font-size: 12px; }
+  .multi { font-size: 18px; gap: 8px; } .ticks i { width: 8px; height: 13px; } .ticks { gap: 2px; } .extra { font-size: 15px; padding: 3px 6px; }
+  .power { width: 218px; padding: 6px 13px 7px; gap: 5px; } .power-top .pixel, .power-say .pixel { font-size: 14px; } .power-bar { height: 18px; }
+  .power-say { height: 22px; font-size: 13px; } .power-say kbd { font-size: 12px; border-bottom-width: 3px; }
+  .judge-slot { height: 42px; } .judge { gap: 4px; } .judge .pixel { font-size: 20px; } .hud-combo { gap: 10px; } .combo { gap: 5px; } .combo .pixel { font-size: 36px; }
+  .banner { gap: 8px; } .banner p { font-size: 14px; }
+}
+@media (max-width: 960px), (max-width: 1100px) and (max-height: 660px) { .hud-combo { top: 206px; } }
+@media (max-width: 560px) {
+  .banner-place { top: 206px; right: 12px; justify-items: end; } .banner { justify-items: end; } .banner .pixel { font-size: 13px; }
+  .power { width: 172px; } .power-top .tag { font-size: 11px; letter-spacing: 0; } .power-top .pixel, .power-ready .power-say .pixel { font-size: 11px; } .power-say { gap: 6px; }
+  .hud-hint { left: 14px; bottom: 12px; }
 }
 @media (max-width: 720px) {
   .row { grid-template-columns: 1fr; gap: 8px; } .modes { grid-template-columns: 1fr; } .rules > div { grid-template-columns: 1fr; gap: 2px; }

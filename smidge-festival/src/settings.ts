@@ -4,9 +4,12 @@ import { DIFFICULTIES, type Difficulty } from './game/difficulty';
 
 export type SmidgeMode = 'runner' | 'singer';
 export type Effects = 'low' | 'medium' | 'high';
+export type PowerGlow = 'off' | 'soft' | 'full'; // how strongly Smidge Power lights up the stage. The meter always shows
+export type Moves = 'gentle' | 'normal' | 'big'; // how much Smidge moves
 
 export interface Settings {
   keys: string[]; // four keyboard codes, left to right
+  boostKey: string; // starts Smidge Power. Never the same as a lane key
   noteSpeed: number; // 1 to 10
   music: number; // 0 to 1
   sfx: number; // 0 to 1
@@ -16,12 +19,15 @@ export interface Settings {
   effects: Effects;
   offset: number; // milliseconds. Positive when you press late.
   smidge: SmidgeMode;
+  powerGlow: PowerGlow;
+  moves: Moves;
 }
 export interface Best { score: number; accuracy: number; combo: number }
 export type Bests = Partial<Record<Difficulty, Best>>;
 
 export const DEFAULTS: Settings = {
   keys: ['KeyD', 'KeyF', 'KeyJ', 'KeyK'],
+  boostKey: 'Space',
   noteSpeed: 5,
   music: 0.8,
   sfx: 0.5,
@@ -30,7 +36,9 @@ export const DEFAULTS: Settings = {
   lines: '#a855f7',
   effects: 'high',
   offset: 0,
-  smidge: 'runner'
+  smidge: 'runner',
+  powerGlow: 'full',
+  moves: 'normal'
 };
 
 export const NOTE_PRESETS: Record<string, string[]> = {
@@ -70,13 +78,20 @@ const oneOf = <T extends string>(x: unknown, options: readonly T[], fallback: T)
 export const canBind = (code: unknown): code is string =>
   typeof code === 'string' && code !== '' && !/^(Escape|Control|Alt|Meta|OS|ContextMenu|F\d|Browser|Audio|Media|Launch|Unidentified)/.test(code);
 
+// Older saves have no Smidge Power key, and may already use Space for a lane. Lanes always win.
+const BOOST_KEYS = [DEFAULTS.boostKey, 'KeyB', 'KeyG', 'KeyN', 'KeyV'];
+const cleanBoostKey = (x: unknown, lanes: string[]) =>
+  canBind(x) && !lanes.includes(x) ? x : BOOST_KEYS.find((k) => !lanes.includes(k))!; // five choices, four lanes
+
 export function cleanSettings(raw: unknown): Settings {
   const r = isObject(raw) ? raw : {};
   const keys = Array.isArray(r.keys) ? r.keys : [];
   const goodKeys = keys.length === 4 && new Set(keys).size === 4 && keys.every(canBind);
+  const lanes = goodKeys ? (keys as string[]) : [...DEFAULTS.keys];
   const colors = Array.isArray(r.noteColors) ? r.noteColors : [];
   return {
-    keys: goodKeys ? (keys as string[]) : [...DEFAULTS.keys],
+    keys: lanes,
+    boostKey: cleanBoostKey(r.boostKey, lanes),
     noteSpeed: number(r.noteSpeed, 1, 10, DEFAULTS.noteSpeed),
     music: number(r.music, 0, 1, DEFAULTS.music),
     sfx: number(r.sfx, 0, 1, DEFAULTS.sfx),
@@ -85,7 +100,9 @@ export function cleanSettings(raw: unknown): Settings {
     lines: color(r.lines, DEFAULTS.lines),
     effects: oneOf(r.effects, ['low', 'medium', 'high'], DEFAULTS.effects),
     offset: number(r.offset, -250, 250, 0),
-    smidge: oneOf(r.smidge, ['runner', 'singer'], DEFAULTS.smidge)
+    smidge: oneOf(r.smidge, ['runner', 'singer'], DEFAULTS.smidge),
+    powerGlow: oneOf(r.powerGlow, ['off', 'soft', 'full'], DEFAULTS.powerGlow),
+    moves: oneOf(r.moves, ['gentle', 'normal', 'big'], DEFAULTS.moves)
   };
 }
 
@@ -122,6 +139,12 @@ export function bindKey(keys: string[], lane: number, code: string): string[] {
   if (other >= 0) next[other] = next[lane];
   next[lane] = code;
   return next;
+}
+
+// The same for all five controls: lanes 0 to 3 and the Smidge Power key. A key already in use swaps places.
+export function bindControl(settings: Settings, slot: number | 'boost', code: string): Pick<Settings, 'keys' | 'boostKey'> {
+  const [boostKey, ...keys] = bindKey([settings.boostKey, ...settings.keys], slot === 'boost' ? 0 : slot + 1, code);
+  return { keys, boostKey };
 }
 
 const NAMES: Record<string, string> = {

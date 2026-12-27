@@ -18,6 +18,8 @@ export interface View {
   bass: number; // 0 to 1
   energy: number; // 0 to 1
   multiplier: number;
+  boost: number; // 0 to 1, fades in and out while Smidge Power is on. Smaller if the player turned the glow down
+  charge: number; // 0 to 1, how full the power meter is
   mode: SmidgeMode;
   effects: Effects;
   menu: boolean;

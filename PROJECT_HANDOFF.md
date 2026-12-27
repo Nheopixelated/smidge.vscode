@@ -1,7 +1,7 @@
 # Project handoff: The Cursed Arcade and Smidge Festival
 
 **Audience:** an AI assistant taking over as technical reviewer and prompt engineer.
-**Last updated:** 2026-12-28, for extension v1.4.2 and game v1.0.0.
+**Last updated:** 2026-12-28, for extension v1.5.0 and game v1.1.0.
 **State:** both products are complete and working. Nothing is half-built.
 
 This repository holds two connected products:
@@ -115,7 +115,7 @@ Timers and delays in `extension.js`:
 | --- | --- |
 | Check whether to bonk while Claude works (a bonk every 10 s) | 1 s |
 | Count work time towards XP | 20 s |
-| Recount tokens and limits, while a panel is visible | 30 s |
+| Recount tokens and limits, and notice that Claude is working again, while a panel is visible | 10 s |
 | Stop claiming Claude is busy after 5 quiet minutes | 60 s |
 | Wait after file changes / diagnostics / game saves | 700 / 800 / 400 ms |
 
@@ -142,6 +142,7 @@ SongWriter (seed) ──> Section.events ──┬──> Conductor.pump() ─�
 Conductor.songTime() = the only clock ──> Judge, Highway, Backdrop, Smidge, camera
 Keyboard (event.timeStamp) ──> Input ──> Conductor.songTimeAt() ──> Judge
 Judge events ──> Game.react() ──> sounds, sparks, HUD store ──> React
+Game.pose() ──> Pose ──> motion() ──> block, .glb or .png Smidge
 ```
 
 - `src/game/Game.ts` is the coordinator. It owns the screen state, the frame loop, saving, pausing and the per-frame `View` object given to the 3D stage.
@@ -206,29 +207,30 @@ Judge events ──> Game.react() ──> sounds, sparks, HUD store ──> Reac
 | --- | --- |
 | `src/main.tsx` | Starts the game. `?debug` in the address exposes `window.festival` |
 | `src/settings.ts` | Defaults, colour presets, validation, load and save, keybind rules |
-| `src/music/song.ts` | `SongWriter`: endless seeded songs, five styles, melodies, sections |
-| `src/music/synth.ts` | `Band`: every instrument, Smidge's voice, effects, limiter |
+| `src/music/song.ts` | `SongWriter`: `STYLES` (13 of them), five song shapes, melodies, sections, joins between songs |
+| `src/music/synth.ts` | `Band`: one recipe per style in `SOUNDS`, drum kits in `KITS`, Smidge's voice, effects, Smidge Power sounds, limiter and peak guard |
 | `src/music/conductor.ts` | `Conductor`: the shared clock, sound scheduling, pause and resume |
 | `src/game/Game.ts` | Coordinator (see section 1) |
 | `src/game/chart.ts` | `ChartWriter`: song events to notes, with a recipe per difficulty |
-| `src/game/judge.ts` | `Judge`: timing, score, combo, holds. No graphics |
-| `src/game/difficulty.ts` | Names, colours, timing windows, strict flag |
-| `src/game/input.ts` | Keyboard to lanes, with exact press times |
+| `src/game/judge.ts` | `Judge`: timing, score, combo, holds and Smidge Power (`POWER`, `activate()`, `chargeAt()`). No graphics |
+| `src/game/difficulty.ts` | Names, colours, timing windows, strict flag, and `charge`, the Smidge Power fill rate |
+| `src/game/input.ts` | Keyboard to lanes and the Smidge Power key, with exact press times |
 | `src/game/store.ts` | Small observable store and React hook |
 | `src/scene/Stage.ts` | Renderer, camera, bloom, automatic sharpness reduction |
 | `src/scene/highway.ts` | Road shader, notes (instanced), pads, key labels |
 | `src/scene/backdrop.ts` | Sky, equaliser city, roadside props, beams, runner strip, singer stage, crowd |
 | `src/scene/effects.ts` | Reused pool of 1,400 sparks and 20 rings |
+| `src/scene/aura.ts` | `Aura`: the glow, floating squares and ground ring around Smidge during Smidge Power |
 | `src/scene/blocks.ts`, `view.ts` | Coloured-box geometry helper; the per-frame `View` type and lane sizes |
 | `src/smidge/config.ts` | `MY_SMIDGE`: the one line to change for a custom character |
 | `src/smidge/types.ts` | `Performer` interface and `Pose` |
-| `src/smidge/motion.ts` | Dance and run movement shared by all characters |
+| `src/smidge/motion.ts` | `motion()`: idle, groove, dance moves and reactions, shared by all characters. `Settle` glides over sudden changes |
 | `src/smidge/BlockSmidge.ts`, `ModelSmidge.ts`, `SpriteSmidge.ts` | Built-in block body, `.glb` loader, `.png` loader |
 | `src/ui/App.tsx` | Chooses the screen, arrow-key navigation, Esc handling |
 | `src/ui/Screens.tsx` | All menus, settings, customize, help, pause, results |
 | `src/ui/Hud.tsx`, `PixelText.tsx`, `festival.css` | Score display, pixel lettering, styling |
 | `public/smidge/` | Where a custom character file goes |
-| `test/` | 31 tests: music and charts, judging, settings, random play |
+| `test/` | 80 tests: music and charts, judging and Smidge Power, movement, settings, random play |
 | `vite.config.ts` | Builds into `../media/festival` as a plain script |
 
 ---
@@ -248,26 +250,33 @@ Judge events ──> Game.react() ──> sounds, sparks, HUD store ──> Reac
 - **Levels**: level `L` starts at `50 × L × (L − 1)` XP and needs `100 × L` more. 11 achievements and 10 titles.
 - **Mascot**: idle, thinking and waiting moods, plus bonk, success, error and level-up reactions. Respects the animation setting and reduced motion.
 - **Claude link** (Windows only) through seven hook events: `UserPromptSubmit`, `PreToolUse` (Edit, Write, NotebookEdit), `PostToolUseFailure`, `Notification`, `Stop`, `StopFailure`, `Interrupt`.
-- **Smidge Festival card**: Play, Change keys, Open in browser, plus current keys and best scores.
+- **Smidge Festival card**: Play, Change keys, Open in browser, plus current keys, the Smidge Power key and best scores.
 
 ### Game
 
-- **Endless music.** Each song is 48 bars: intro 4, verse 8, build 4, chorus 8, break 4, verse 8, build 4, chorus 8. Five styles (electronic, chiptune, synthwave, dance, retro arcade) each appear once in every five songs.
+- **Endless music in 13 styles**: electronic, chiptune, synthwave, dance, retro arcade, future bass, funky disco, dreamy synth-pop, festival EDM, boss battle, cozy electronic, arcade rock and fantasy. All 13 play before any repeats, and none plays twice in a row. Neighbouring songs differ in title, chords and hook rhythm.
+- **Song shapes.** Every song is 48 bars in one of five orders of intro, verse, build, chorus, break, breakdown and climax. Each ends with a build, an 8-bar climax and a 4-bar goodbye that leads into the next song's tempo and key.
 - **Four difficulties**, each with its own note rules and patterns:
 
 | | Perfect / Great / Good (ms) | Notes per second | Doubles | Stray press breaks combo |
 | --- | --- | --- | --- | --- |
-| Easy | 70 / 120 / 170 | about 1.3 | about 3% | no |
-| Normal | 55 / 100 / 145 | about 2.9 | about 5% | no |
-| Hard | 45 / 80 / 120 | about 4.3 | about 8% | yes |
-| Expert | 32 / 60 / 90 | about 6.4 | about 18% | yes |
+| Easy | 70 / 120 / 170 | about 1.35 | about 3% | no |
+| Normal | 55 / 100 / 145 | about 2.7 | about 5% | no |
+| Hard | 45 / 80 / 120 | about 4.2 | about 8% | yes |
+| Expert | 32 / 60 / 90 | about 6.2 | about 18% | yes |
 
-  The density figures come from the test suite, using three seeds and 40 sections each.
+  The density figures are averages over all styles, from three seeds and 1,170 sections each. Slow styles such as cozy are calmer, and boss battle is the busiest.
 - **Scoring**: Perfect 100, Great 75, Good 50. The multiplier rises every 10 notes to ×4. Holds pay 120 points a second before the multiplier. Releasing a hold early only stops the pay.
+- **Smidge Power**: a meter from 0 to 100% that doubles all points while active, so `points = base × combo multiplier × 2`. A Perfect at ×4 is 800.
+  - It fills by 2% for a Perfect, 1.5% for a Great and 1% for a Good or a finished hold, times the level's `charge` (Easy 1, Normal 0.6, Hard 0.38, Expert 0.27). A miss adds nothing and takes nothing.
+  - From 50% it can be started with Space. A full meter lasts 15 seconds and half lasts 7.5. It does not fill while active.
+  - Pause, a hidden tab and the countdown freeze it. A new run or Restart empties it.
+  - Results show how often it was used and the extra points. This is not saved.
+- **Living Smidge**: breathing, blinking, looking around and small gestures; 10 basic and 8 bolder dance moves plus 6 for Smidge Power; different reactions to Perfect, Great, Good and Miss; bolder dancing as the combo grows.
 - **No failing.** A run ends from Pause, then Main menu, which shows results. Best scores are also saved on pause and restart.
 - **Melody ducking**: the tune gets quieter after a miss and returns on the next hit.
 - **Runner mode** (Smidge runs beside the road) and **Singer mode** (Smidge sings on a stage, with the mouth following the melody).
-- **Settings**: four keys, note speed, music and effects volume, timing offset from −250 to +250 ms, note and road colours, visual effects level, character mode.
+- **Settings**: four lane keys and the Smidge Power key, note speed, music and effects volume, timing offset from −250 to +250 ms, note and road colours, visual effects level, Smidge Power glow (off, soft, full), Smidge moves (gentle, normal, big), character mode.
 - **Timing help**: results show the average early or late amount and offer a one-click correction.
 - **Pause** freezes music and notes together and resumes after a 3-2-1. Losing focus or hiding the tab pauses automatically.
 - **Custom character** from a `.glb` or `.png`, with the block Smidge as fallback.
@@ -278,7 +287,7 @@ Judge events ──> Game.react() ──> sounds, sparks, HUD store ──> Reac
 
 **None.** No branch, stub or partial feature is waiting to be finished. Do not assume that the ideas in section 8 were approved.
 
-One question is open, and only the owner can answer it: whether the music sounds good and the timing feels right. The owner has not reported on either yet.
+One question is open, and only the owner can answer it: whether the 13 styles sound good, the timing feels right and Smidge Power feels fun. The music was judged by measurement only; no person had listened to it when v1.5.0 was built.
 
 ---
 
@@ -288,7 +297,7 @@ Mark entries **Confirmed** (reproduced) or **From code** (found by reading only)
 
 ### Bugs
 
-No confirmed bug is open. Everything found in the 2026-12-28 review was fixed in v1.4.2 (section 6).
+No confirmed bug is open. Everything found in the 2026-12-28 review was fixed in v1.4.2, and the missing bonks in v1.4.3 (section 6).
 
 ### Limitations
 
@@ -303,6 +312,9 @@ No confirmed bug is open. Everything found in the 2026-12-28 review was fixed in
 - **Token and limit figures depend on unofficial Claude Code files.** A Claude Code update could blank the card. The code is written to show nothing in that case.
 - **Terminal errors** need VS Code's shell integration, which some terminals lack.
 - **Best scores reward long runs.** Songs never end and nobody can fail, so score grows with time. Accuracy and combo are saved with the best-scoring run only.
+- **Custom `.glb` characters** get all whole-body movement, but no arm, leg or face movement of their own unless the file has animations. This was tested with an exported block Smidge, not with an artist's rigged model.
+- **Changing the timing offset while paused during Smidge Power** shifts what is left of it by the same amount, at most half a second. From code.
+- **In Singer mode, large messages** such as "SMIDGE POWER!" cover Smidge for about two seconds.
 - **Custom models** compressed with Draco or Meshopt will not load, because no decoder is set up. They fall back to the block Smidge.
 - **Open in browser** may not load a custom character, because browsers restrict files opened from a folder.
 
@@ -322,11 +334,27 @@ Git history begins on 2026-12-27 with v1.3.0, so earlier work is not recorded th
 
 | Commit | Version | What changed |
 | --- | --- | --- |
+| Commit titled "Upgrade Smidge Festival..." | 1.5.0 | Smidge Festival 1.1.0: 13 music styles, a livelier Smidge, Smidge Power, new settings (details below) |
+| Commit titled "Fix missing bonks..." | 1.4.3 | Fix for missing bonks (details below). Never released on its own |
 | Commit titled "Fix save, score and dashboard bugs..." | 1.4.2 | Bug-fix release (details below), and this file |
 | `f62e075` | 1.4.1 | Bug-fix release for the game (details below) |
 | `f247596` | 1.4.0 | Finished the game and connected it to the dashboard: `src/festival.js`, the card, and the build into `media/festival` |
 | `623303a` | 1.3.0 | Added `.gitignore` and the unfinished game source |
 | `557845a` | 1.3.0 | First upload of the extension |
+
+Changed in 1.5.0 (game 1.1.0):
+
+1. Eight new music styles, five song shapes, new sections (breakdown, climax) and new parts (claps, toms, chord stabs, bells, second voice). A peak guard stops the clipping that was possible at 100% volume.
+2. Smidge Power, with its own key, meter, sounds, glow and dance moves.
+3. Layered movement for all three kinds of character, and two new settings.
+4. The score display shows the points of the latest press. Small windows have a tighter layout, and the buttons under Settings no longer overlap the rows behind them.
+5. Misses, hold pay and boost end are now handled in song order, so the frame rate cannot change a score.
+
+Test results on 2026-12-28: 22 of 22 extension tests and 80 of 80 game tests pass, and the type check is clean. The robot hit 307 of 307 notes Perfect on Expert at about 143 frames a second. All 13 styles were measured at full volume without clipping or silent gaps. Four random-input runs, 70 quick restarts, the Smidge Power rules, reduced motion, small windows, custom characters and the full run in a separate VS Code all passed.
+
+Fixed in 1.4.3:
+
+1. **T** The bonks stopped while Claude was still working: after a permission question was answered, and when one chat stopped while its background helpers or a second chat carried on. `claudeNow()` now also uses `Usage.working()`, which finds chats and helpers whose newest reply asked for another step.
 
 Fixed in 1.4.2 (marked **T** where a test in `test/unit.js` guards it):
 
@@ -364,6 +392,7 @@ Test results for v1.4.2 on 2026-12-28: 22 of 22 extension tests and 31 of 31 gam
 ### Extension
 
 - **Honesty over decoration.** Without the hook link, the dashboard says it cannot see Claude. After five quiet minutes it stops claiming Claude is busy. When no error rule matches, it says so. Keep this behaviour in every new feature.
+- **Hooks and chat files together decide whether Claude is busy.** Hook signals carry no chat id, so a Stop from one chat says nothing about the others. A newer unfinished reply overrides it. A helper's reply starts the bonks but never hides "waiting for your answer".
 - **Rules, not AI, for explanations and suggestions.** This keeps them instant, private and offline.
 - **Nothing goes online.** The extension makes no network requests. Links and Play Project open the user's own browser.
 - **Official Claude Code features only.** Reactions use hooks, and messages are placed in the chat box for the user to send.
@@ -382,6 +411,11 @@ Test results for v1.4.2 on 2026-12-28: 22 of 22 extension tests and 31 of 31 gam
 - **Smoothed audio clock.** The audio clock moves in steps, so it is compared with `performance.now()`, keeping the furthest-ahead reading from the last 0.6 seconds. Output latency is subtracted.
 - **Presses use `event.timeStamp`**, not the time of the next frame.
 - **Offset sign:** positive means the player presses late, and the offset is subtracted from song time.
+- **Smidge Power lives in `Judge` and is stored as a start and end in song time.** That is why pausing freezes it. Do not count it down with frame time. A press counts double if its own time falls inside the boost, even when the event arrives late.
+- **No charge while active.** This keeps the boost from extending itself, and a test guards it.
+- **Fill rate differs by level.** Expert has about five times more notes than Easy, so equal rates would keep it boosted most of the time. With the current rates a perfect player fills the meter in about 25 to 36 seconds on every level. The owner approved this.
+- **Old saves stay valid.** `cleanSettings()` adds the missing settings. If Space is already a lane key, Smidge Power uses B. `src/festival.js` repeats this rule for the dashboard card, so change both together.
+- **Movement is a pure function of `Pose`.** Dancing uses song beats. Only breathing, blinking and gestures use real time. Dance moves are neutral at every 8-beat edge, and `motion.test.ts` limits lean, stretch and turning. Reduced motion always wins over "big" moves.
 - **Seeded music.** The same seed gives the same song and chart. Restart reuses the seed; Play again picks a new one.
 - **Sections are written in order.** `ChartWriter.write()` throws if one is skipped, because patterns carry over. Old sections are discarded to keep memory steady.
 - **Verses are deliberately quieter** (`power` 0.78) so choruses feel bigger.

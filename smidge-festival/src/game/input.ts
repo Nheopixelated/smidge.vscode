@@ -1,4 +1,4 @@
-// The keyboard. Reports which lane went down or up, and the exact moment it happened.
+// The keyboard. Reports which lane went down or up, or the Smidge Power key, and the exact moment it happened.
 export class Input {
   readonly down = [false, false, false, false];
   private physical = new Set<string>();
@@ -7,13 +7,21 @@ export class Input {
     private keys: () => string[],
     private onPress: (lane: number, at: number) => void,
     private onRelease: (lane: number, at: number) => void,
-    private active: () => boolean
+    private active: () => boolean,
+    private boostKey: () => string,
+    private onBoost: (at: number) => void
   ) {
     window.addEventListener('keydown', (e) => {
       const lane = this.keys().indexOf(e.code);
-      if (lane < 0 || !this.active() || e.ctrlKey || e.metaKey) return;
+      const boost = lane < 0 && e.code === this.boostKey();
+      if ((lane < 0 && !boost) || !this.active() || e.ctrlKey || e.metaKey) return;
       e.preventDefault(); // so Space or arrows don't scroll or press buttons
       if (e.repeat || this.down[lane]) return;
+      if (boost) {
+        if (this.physical.has(e.code)) return; // still held
+        this.physical.add(e.code);
+        return this.onBoost(e.timeStamp);
+      }
       this.down[lane] = true;
       this.physical.add(e.code);
       this.onPress(lane, e.timeStamp);

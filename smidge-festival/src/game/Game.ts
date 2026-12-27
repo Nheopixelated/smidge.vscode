@@ -1,33 +1,39 @@
 // The boss: connects the music, the notes, your keys, the 3D stage and the screens.
 import { Conductor } from '../music/conductor';
-import { STYLES, type Section, type SongEvent } from '../music/song';
+import { STYLES, type Section, type SectionKind, type SongEvent } from '../music/song';
 import { Stage } from '../scene/Stage';
 import type { View } from '../scene/view';
 import { load, save, type Best, type Bests, type Settings } from '../settings';
 import { ChartWriter } from './chart';
 import { RULES, type Difficulty } from './difficulty';
 import { Input } from './input';
-import { Judge, type GameEvent, type Judgment } from './judge';
+import { Judge, POWER, type GameEvent, type Judgment } from './judge';
 import { Store } from './store';
 
 export type Screen = 'title' | 'main' | 'play' | 'customize' | 'settings' | 'help' | 'playing' | 'paused' | 'countdown' | 'results';
-export interface Results extends Best { difficulty: Difficulty; counts: Record<Judgment, number>; offset: number; newBest: boolean }
+export interface Results extends Best { difficulty: Difficulty; counts: Record<Judgment, number>; offset: number; newBest: boolean; boosts: number; boostPoints: number }
 export interface Ui { screen: Screen; back: Screen; settings: Settings; bests: Bests; results: Results | null; count: number }
 export interface Hud {
   score: number; combo: number; multiplier: number; accuracy: number; difficulty: Difficulty;
   judgment: Judgment | null; timing: '' | 'EARLY' | 'LATE'; hitId: number; // hitId changes every time, to restart animations
   banner: string; note: string; bannerId: number;
+  points: number; // what the latest press earned, 0 after a miss
+  power: 'filling' | 'ready' | 'active'; charge: number; // Smidge Power meter. charge is 0 to 1, in steps of 0.01
 }
 
 const LEAD_IN = 3.2;
 const MILESTONE = (combo: number) => combo === 25 || combo === 50 || (combo > 0 && combo % 100 === 0);
 const MENUS: Screen[] = ['title', 'main', 'play', 'customize', 'settings', 'help', 'results'];
 const calmQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+// How lively Smidge dances in each part of a song
+const LIVELY: Record<SectionKind, number> = { intro: 0.3, verse: 0.5, build: 0.65, chorus: 1, break: 0.1, breakdown: 0.15, climax: 1 };
+const MOVES = { gentle: 0.5, normal: 1, big: 1.3 }; // the 'Smidge moves' setting
+const GLOW = { off: 0, soft: 0.45, full: 1 }; // the 'Smidge Power glow' setting
 const fade = (now: number, since: number, lasts: number) => Math.max(0, 1 - (now - since) / lasts);
 
 export class Game {
   readonly ui: Store<Ui>;
-  readonly hud = new Store<Hud>({ score: 0, combo: 0, multiplier: 1, accuracy: 1, difficulty: 'easy', judgment: null, timing: '', hitId: 0, banner: '', note: '', bannerId: 0 });
+  readonly hud = new Store<Hud>({ score: 0, combo: 0, multiplier: 1, accuracy: 1, difficulty: 'easy', judgment: null, timing: '', hitId: 0, banner: '', note: '', bannerId: 0, points: 0, power: 'filling', charge: 0 });
   readonly stage: Stage;
   conductor: Conductor | null = null; // browsers only allow sound after your first click or key
   judge = new Judge(RULES.normal);
@@ -47,8 +53,17 @@ export class Game {
   private bins = new Uint8Array(128);
   private songShown = -1;
   private countTimer = 0;
-  private leads: { index: number; list: SongEvent[] } = { index: -1, list: [] };
+  // The melody and drum hits of the section you hear now, for Smidge's mouth and dancing
+  private heard: Record<'lead' | 'kick' | 'snare', SongEvent[]> & { index: number } = { index: -1, lead: [], kick: [], snare: [] };
+  private hitAt = -99;
+  private hitKind: Exclude<Judgment, 'miss'> = 'good';
+  // These glide towards their target, so Smidge never jumps from one pose to another
   private lookBack = 1;
+  private still = 1;
+  private lively = 0.3;
+  private confidence = 0;
+  private boost = 0;
+  private tricky = false; // decided just before a trick could start, so one never begins halfway
 
   constructor(canvas: HTMLCanvasElement) {
     const { settings, bests } = load();
@@ -57,7 +72,7 @@ export class Game {
     this.stage = new Stage(canvas);
     this.stage.apply(settings);
     this.input = new Input(() => this.settings.keys, (lane, at) => this.press(lane, at), (lane, at) => this.release(lane, at),
-      () => ['playing', 'countdown'].includes(this.screen));
+      () => ['playing', 'countdown'].includes(this.screen), () => this.settings.boostKey, (at) => this.usePower(at));
 
     // Holding Enter or Space must press a button once, not race through the menus
     window.addEventListener('keydown', (e) => {
@@ -115,12 +130,12 @@ export class Game {
     this.chart = new ChartWriter(difficulty, seed);
     this.charted = 0;
     this.songShown = -1;
-    this.missAt = this.cheerAt = -99;
-    this.leads.index = -1;
+    this.missAt = this.cheerAt = this.hitAt = -99;
+    this.heard.index = -1;
     this.input.letGo();
     this.conductor!.start(seed, leadIn);
     this.mixVolumes();
-    this.updateHud({ judgment: null, timing: '', difficulty, banner: '' });
+    this.updateHud({ judgment: null, timing: '', difficulty, banner: '', points: 0, power: 'filling', charge: 0 });
   }
 
   play(difficulty: Difficulty, seed = Math.floor(Math.random() * 1e9)) {
@@ -180,7 +195,7 @@ export class Game {
     if (j.judged > 0) {
       this.ui.set({ screen: 'results', back: 'main', results: {
         score, accuracy: j.accuracy, combo: j.bestCombo, difficulty, counts: { ...j.counts },
-        offset: Math.round(j.averageOffset * 1000), newBest: score > this.bestBefore
+        offset: Math.round(j.averageOffset * 1000), newBest: score > this.bestBefore, boosts: j.boosts, boostPoints: Math.round(j.boostPoints)
       } });
     } else this.go('main', 'main');
     this.show();
@@ -213,11 +228,18 @@ export class Game {
     if (this.screen === 'playing') this.judge.release(lane, this.conductor!.songTimeAt(at) - this.settings.offset / 1000);
   }
 
+  // Smidge Power: double points until the meter is empty
+  private usePower(at: number) {
+    if (this.screen === 'playing') this.judge.activate(this.conductor!.songTimeAt(at) - this.settings.offset / 1000);
+  }
+
   private react(e: GameEvent) {
     const band = this.conductor!.band;
     const t = performance.now() / 1000;
     if (e.type === 'hit') {
       this.stage.hit(e.note.lane, e.judgment);
+      this.hitAt = t;
+      this.hitKind = e.judgment;
       const { combo } = this.judge;
       if (MILESTONE(combo)) {
         this.cheerAt = t;
@@ -230,15 +252,20 @@ export class Game {
       if (!this.live) return;
       band.hit(e.judgment);
       band.setMelody(true);
-      this.updateHud({ judgment: e.judgment, timing: e.judgment === 'perfect' ? '' : e.early > 0 ? 'EARLY' : 'LATE', hitId: this.hud.get().hitId + 1 });
+      this.updateHud({ judgment: e.judgment, timing: e.judgment === 'perfect' ? '' : e.early > 0 ? 'EARLY' : 'LATE', hitId: this.hud.get().hitId + 1, points: e.points });
     } else if (e.type === 'miss') {
       if (!this.live) return;
       if (t - this.missAt > 0.5) this.missAt = t; // a string of misses is one stumble, not a seizure
       this.stage.miss();
       band.miss();
       band.setMelody(false);
-      this.updateHud({ judgment: 'miss', timing: '', hitId: this.hud.get().hitId + 1 });
-    }
+      this.updateHud({ judgment: 'miss', timing: '', hitId: this.hud.get().hitId + 1, points: 0 });
+    } else if (this.live && e.type === 'ready') band.powerReady();
+    else if (this.live && e.type === 'boostStart') {
+      band.powerStart();
+      this.stage.powerUp();
+      this.banner('SMIDGE POWER!', 'Double points');
+    } else if (this.live && e.type === 'boostEnd') band.powerEnd();
   }
 
   private updateHud(change: Partial<Hud> = {}) {
@@ -267,7 +294,11 @@ export class Game {
       }
       if (this.live) {
         const score = Math.round(this.judge.score);
-        if (score !== this.hud.get().score) this.updateHud();
+        const shown = this.hud.get();
+        const full = this.judge.chargeAt(t - settings.offset / 1000);
+        const charge = Math.floor(full * 100 + 1e-6) / 100;
+        const power = this.judge.boosting ? 'active' : full >= POWER.needs ? 'ready' : 'filling';
+        if (score !== shown.score || charge !== shown.charge || power !== shown.power) this.updateHud({ charge, power });
         if (t >= 0 && section.song !== this.songShown) {
           this.songShown = section.song;
           this.banner(section.title, `${STYLES[section.style].name} · ${section.bpm} BPM`);
@@ -296,6 +327,7 @@ export class Game {
       speed: 34 / (3.1 - settings.noteSpeed * 0.23), // seconds a note stays in view: 2.9 at speed 1, 0.8 at speed 10
       notes: this.judge.notes, down, bins: this.bins, bass: this.bass, energy: this.energy,
       multiplier: this.live ? this.judge.multiplier : 1,
+      boost: this.boost * GLOW[settings.powerGlow], charge: this.live ? this.judge.chargeAt(t - settings.offset / 1000) : 0,
       mode: settings.smidge, effects: settings.effects,
       menu: MENUS.includes(screen) && !(screen === 'settings' && this.live) && !(screen === 'customize'),
       pose: this.pose(wall / 1000, t, beats, section, dt)
@@ -313,12 +345,20 @@ export class Game {
   }
 
   private pose(wall: number, t: number, beats: number, section: Section | null, dt: number): View['pose'] {
-    let mouth = 0, tone = 0.5;
+    let mouth = 0, tone = 0.5, kick = 0, snare = 0;
     if (section) {
+      if (this.heard.index !== section.index) {
+        const only = (...parts: string[]) => section.events.filter((e) => parts.includes(e.part));
+        const lead = only('lead');
+        this.heard = { index: section.index, lead: lead.length ? lead : only('bell'), // bells carry the tune in some calm parts
+          kick: only('kick'), snare: only('snare', 'clap') };
+      }
+      const latest = (list: SongEvent[]) => { let note: SongEvent | null = null; for (const e of list) { if (e.time > t) break; note = e; } return note; };
+      const thump = (e: SongEvent | null) => (e ? Math.min(1, e.vel) * Math.exp(-(t - e.time) * 9) : 0);
+      kick = thump(latest(this.heard.kick));
+      snare = thump(latest(this.heard.snare));
       // The mouth follows the actual melody notes
-      if (this.leads.index !== section.index) this.leads = { index: section.index, list: section.events.filter((e) => e.part === 'lead') };
-      let note: SongEvent | null = null;
-      for (const e of this.leads.list) { if (e.time > t) break; note = e; }
+      const note = latest(this.heard.lead);
       if (note) {
         const age = t - note.time;
         const hold = note.dur * 0.85;
@@ -329,16 +369,25 @@ export class Game {
     // Hard moments: count how many notes are about to arrive
     let soon = 0;
     for (const n of this.judge.notes) { if (n.time > t + 2) break; if (n.time > t) soon++; }
-    const hard = this.live && (soon >= 9 || (section?.kind === 'chorus' && soon >= 6));
     const within = ((beats % 8) + 8) % 8;
-    const trick = hard && within >= 6 && within < 7.5 ? (within - 6) / 1.5 : 0;
+    if (within < 6) this.tricky = this.live && (soon >= 9 || ((section?.kind === 'chorus' || section?.kind === 'climax') && soon >= 6));
+    const trick = this.tricky && within >= 6 && within < 7.5 ? (within - 6) / 1.5 : 0;
     const stumble = this.live ? fade(wall, this.missAt, 0.7) : 0;
     const cheer = stumble ? 0 : fade(wall, this.cheerAt, 1.5);
     const facing = !this.live || stumble > 0 || cheer > 0 || ((beats % 16) + 16) % 16 > 13 ? 1 : 0;
-    this.lookBack += (facing - this.lookBack) * Math.min(1, dt * 9);
+    const glide = (from: number, to: number, speed: number) => from + (to - from) * Math.min(1, dt * speed);
+    this.lookBack = glide(this.lookBack, facing, 9);
+    this.still = glide(this.still, !this.conductor || this.conductor.paused ? 1 : 0, 5);
+    this.lively = glide(this.lively, section ? LIVELY[section.kind] : 0.3, 3);
+    this.confidence = glide(this.confidence, this.live ? Math.min(1, this.judge.combo / 100) : 0.3, 4);
+    this.boost = glide(this.boost, this.live && this.judge.boosting ? 1 : 0, 5);
     return {
       mode: this.settings.smidge, beat: beats, energy: this.energy, mouth, tone, stumble, cheer, trick: stumble || cheer ? 0 : trick,
-      combo: this.judge.combo, lookBack: this.lookBack, calm: calmQuery.matches
+      combo: this.judge.combo, lookBack: this.lookBack, calm: calmQuery.matches,
+      idle: wall, still: this.still, lively: this.lively, kick, snare,
+      phrase: (section?.index ?? 0) * 5 + Math.max(0, Math.floor(beats / 8)),
+      hit: stumble ? 0 : fade(wall, this.hitAt, 0.4), hitKind: this.hitKind, confidence: this.confidence, boost: this.boost,
+      size: MOVES[this.settings.moves]
     };
   }
 }

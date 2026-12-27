@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { DIFFICULTIES, RULES } from '../game/difficulty';
 import type { Game } from '../game/Game';
 import { useStore } from '../game/store';
-import { bindKey, canBind, DEFAULTS, HIGHWAY_PRESETS, keyName, NOTE_PRESETS, type Effects, type SmidgeMode } from '../settings';
+import { bindControl, canBind, DEFAULTS, HIGHWAY_PRESETS, keyName, NOTE_PRESETS, type Effects, type Moves, type PowerGlow, type SmidgeMode } from '../settings';
 import { percent } from './Hud';
 import { PixelText } from './PixelText';
 
@@ -97,6 +97,7 @@ export const ResultsScreen = ({ game }: P) => {
         <div className="j-great"><dt>Great</dt><dd>{r.counts.great}</dd></div>
         <div className="j-good"><dt>Good</dt><dd>{r.counts.good}</dd></div>
         <div className="j-miss"><dt>Miss</dt><dd>{r.counts.miss}</dd></div>
+        {r.boosts > 0 && <div className="j-power"><dt>Smidge Power</dt><dd>+{r.boostPoints.toLocaleString('en-US')} points, used {r.boosts === 1 ? 'once' : `${r.boosts} times`}</dd></div>}
       </dl>
       {hits >= 25 && Math.abs(r.offset) >= 12 && (fixed ? <p className="tip">Timing fixed. The next run will feel closer to the music.</p> : (
         <p className="tip">You press about {Math.abs(r.offset)} ms {r.offset > 0 ? 'late' : 'early'} on average.{' '}
@@ -115,12 +116,14 @@ export const Help = ({ game }: P) => {
   return (
     <div className="column wide">
       <Head title="How to play" />
-      <div className="keys-row">{settings.keys.map((k, i) => <kbd key={k} className="lane-key" style={{ ['--tint' as string]: settings.noteColors[i] }}>{keyName(k)}</kbd>)}</div>
+      <div className="keys-row">{settings.keys.map((k, i) => <kbd key={k} className="lane-key" style={{ ['--tint' as string]: settings.noteColors[i] }}>{keyName(k)}</kbd>)}
+        <span className="power-key"><kbd className="lane-key">{keyName(settings.boostKey)}</kbd>Smidge Power</span></div>
       <dl className="rules">
         <div><dt>Tap</dt><dd>Notes ride down the highway. Press a lane's key when its note reaches the glowing pad.</dd></div>
         <div><dt>Hold</dt><dd>Notes with a long tail earn extra points for as long as you hold the key.</dd></div>
         <div><dt>Double</dt><dd>Two notes joined by a white line are pressed together.</dd></div>
         <div><dt>Combo</dt><dd>Every 10 notes in a row raises your multiplier, up to ×4. A miss sets it back to ×1.</dd></div>
+        <div><dt>Smidge Power</dt><dd>Good hits fill the Smidge Power bar. When it is half full or more, press <kbd>{keyName(settings.boostKey)}</kbd> for double points until it runs out.</dd></div>
         <div><dt>No game over</dt><dd>The music never ends and you can't fail. Press Esc when you want to stop, and choose Main Menu to see your results.</dd></div>
         <div><dt>Hard and Expert</dt><dd>Pressing a key when no note is near also breaks your combo.</dd></div>
       </dl>
@@ -149,9 +152,16 @@ function Choice<T extends string>({ label, hint, value, options, onChange }: { l
 
 const MODES: [SmidgeMode, string][] = [['runner', 'Runner'], ['singer', 'Singer']];
 
+const MovesRow = ({ game }: P) => (
+  <Choice<Moves> label="Smidge moves" hint="How big the dancing is" value={useStore(game.ui).settings.moves} options={[['gentle', 'Gentle'], ['normal', 'Normal'], ['big', 'Big']]} onChange={(moves) => game.change({ moves })} />
+);
+const GlowRow = ({ game }: P) => (
+  <Choice<PowerGlow> label="Smidge Power glow" hint="Only the light. The meter always shows" value={useStore(game.ui).settings.powerGlow} options={[['off', 'Off'], ['soft', 'Soft'], ['full', 'Full']]} onChange={(powerGlow) => game.change({ powerGlow })} />
+);
+
 function KeyRow({ game }: P) {
   const { settings } = useStore(game.ui);
-  const [waiting, setWaiting] = useState<number | null>(null);
+  const [waiting, setWaiting] = useState<number | 'boost' | null>(null);
   const [refused, setRefused] = useState(false);
   useEffect(() => {
     setRefused(false);
@@ -162,7 +172,7 @@ function KeyRow({ game }: P) {
       if (e.repeat) return;
       if (e.code === 'Escape') return setWaiting(null);
       if (!canBind(e.code)) return setRefused(true);
-      game.change({ keys: bindKey(game.settings.keys, waiting, e.code) });
+      game.change(bindControl(game.settings, waiting, e.code));
       game.click();
       setWaiting(null);
     };
@@ -173,10 +183,15 @@ function KeyRow({ game }: P) {
   }, [waiting, game]);
   return (
     <Row label="Your keys" hint={waiting === null ? 'Click a key, then press the new one' : refused ? "That key can't be used. Try a letter, number, arrow or Space" : 'Press the new key, or Esc to cancel'}>
-      <div className="keys-row">{settings.keys.map((k, i) => (
+      <div className="stack"><div className="keys-row">{settings.keys.map((k, i) => (
         <button key={i} data-first={i === 0 || undefined} className={`lane-key ${waiting === i ? 'waiting' : ''}`} style={{ ['--tint' as string]: settings.noteColors[i] }}
           aria-label={`Lane ${i + 1}: ${keyName(k)}. Change key`} onClick={() => setWaiting(waiting === i ? null : i)}>{waiting === i ? '?' : keyName(k)}</button>
       ))}</div>
+        <div className="power-key">
+          <button className={`lane-key ${waiting === 'boost' ? 'waiting' : ''}`} aria-label={`Smidge Power: ${keyName(settings.boostKey)}. Change key`}
+            onClick={() => setWaiting(waiting === 'boost' ? null : 'boost')}>{waiting === 'boost' ? '?' : keyName(settings.boostKey)}</button>
+          <span>Smidge Power<small>Starts double points</small></span>
+        </div></div>
     </Row>
   );
 }
@@ -227,7 +242,9 @@ export const SettingsScreen = ({ game }: P) => {
         <Slider label="Sound effects volume" min={0} max={1} step={0.05} value={s.sfx} show={`${Math.round(s.sfx * 100)}%`} onChange={(sfx) => { game.change({ sfx }); game.click(); }} />
         <Slider label="Hit timing offset" hint="Raise it if you keep getting LATE" min={-250} max={250} step={1} value={s.offset} show={`${s.offset > 0 ? '+' : ''}${s.offset} ms`} onChange={(offset) => game.change({ offset })} />
         <Choice<SmidgeMode> label="Smidge" value={s.smidge} options={MODES} onChange={(smidge) => game.change({ smidge })} />
+        <MovesRow game={game} />
         <Choice<Effects> label="Visual effects" hint="Choose Low if the game stutters" value={s.effects} options={[['low', 'Low'], ['medium', 'Medium'], ['high', 'High']]} onChange={(effects) => game.change({ effects })} />
+        <GlowRow game={game} />
         <NoteColors game={game} />
         <HighwayColors game={game} />
       </div>
@@ -248,6 +265,8 @@ export const Customize = ({ game }: P) => {
               <strong>{name} mode</strong><span>{id === 'runner' ? 'Runs beside the notes, jumps on combos, trips on misses' : 'Sings the melody on a stage with lights and a crowd'}</span></button>
           ))}</div>
         </Row>
+        <MovesRow game={game} />
+        <GlowRow game={game} />
         <HighwayColors game={game} />
         <NoteColors game={game} />
       </div>

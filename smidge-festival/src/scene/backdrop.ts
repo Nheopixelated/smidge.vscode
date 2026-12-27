@@ -251,7 +251,7 @@ export class Backdrop {
       // Lights take turns, changing once a bar. Slow fades only, never quick flashing.
       const on = (i + bar) % 2 === 0 ? 1 : 0.35;
       const p = b.material.uniforms.uPower;
-      p.value += ((0.05 + v.energy * 0.3 + v.pose.cheer * 0.2) * on - p.value) * Math.min(1, v.dt * 4);
+      p.value += ((0.05 + v.energy * 0.3 + v.pose.cheer * 0.2 + v.boost * (v.pose.calm ? 0.12 : 0.07 + 0.14 * Math.exp(-(v.beat - Math.floor(v.beat)) * 3))) * on - p.value) * Math.min(1, v.dt * 4);
     });
     this.lamps.forEach((lamp) => { lamp.intensity = 22 + v.bass * 26; });
 

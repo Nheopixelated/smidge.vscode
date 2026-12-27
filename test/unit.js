@@ -366,13 +366,13 @@ test('Smidge Festival opens safely, once, and remembers your keys', async () => 
     const kept = {};
     let changes = 0;
     const game = new Festival({ extensionUri: 'ext', globalState: { get: (k) => kept[k], update: async (k, v) => { kept[k] = v; } } }, () => changes++);
-    assert.deepEqual(game.summary(), { keys: ['D', 'F', 'J', 'K'], best: [] });
+    assert.deepEqual(game.summary(), { keys: ['D', 'F', 'J', 'K'], boost: 'Space', best: [] });
     game.open();
     await receive({ type: 'festival-save', data: { settings: { keys: ['KeyA', 'Space', 'ArrowLeft', 'KeyL'], note: '</script><b>' }, bests: { hard: { score: 1200 } } } });
     await receive({ type: 'festival-save', data: 'nonsense' });
     await receive({ type: 'festival-save', data: { settings: 'x'.repeat(30000) } });
     assert.equal(changes, 1);
-    assert.deepEqual(game.summary(), { keys: ['A', 'Space', '←', 'L'], best: [{ name: 'Hard', score: 1200 }] });
+    assert.deepEqual(game.summary(), { keys: ['A', 'Space', '←', 'L'], boost: 'B', best: [{ name: 'Hard', score: 1200 }] });
     // A second window that knows of no record, or a lower one, can't erase this one.
     await receive({ type: 'festival-save', data: { settings: { keys: ['KeyA', 'Space', 'ArrowLeft', 'KeyL'] }, bests: {} } });
     await receive({ type: 'festival-save', data: { settings: { keys: ['KeyA', 'Space', 'ArrowLeft', 'KeyL'], note: '</script><b>' }, bests: { hard: { score: 900 }, easy: { score: 50 }, hacked: 1 } } });
