@@ -2,8 +2,23 @@
 // Each rule: a pattern to look for, and a function that explains the match.
 // If nothing matches we say so honestly instead of guessing.
 
+// Some Python add-ons are installed under a different name than the one you import.
+const PIP_NAMES = { cv2: 'opencv-python', PIL: 'pillow', sklearn: 'scikit-learn', yaml: 'pyyaml', bs4: 'beautifulsoup4', dotenv: 'python-dotenv', serial: 'pyserial' };
+const pipName = (name) => { const first = name.split('.')[0]; return Object.hasOwn(PIP_NAMES, first) ? PIP_NAMES[first] : first; };
+
+function missingModule(name) {
+  if (/^[./\\~#]|^@\/|^[A-Za-z]:/.test(name)) return { what: `The code asks for the file "${name}", but it isn't there.`, fix: 'Check the file name and folder in that line.' };
+  // "react-dom/client" lives inside "react-dom". Asking npm for the long name could fetch a stranger's project.
+  const addOn = name.split('/').slice(0, name.startsWith('@') ? 2 : 1).join('/');
+  return { what: `The code needs an add-on called "${addOn}" that isn't installed.`, fix: `Try this in the Command Center: npm install ${addOn}` };
+}
+
 const RULES = [
   // ---- Commands and tools ----
+  [/command not found: ([\w.-]+)|sh: (?:\d+: )?([\w.-]+): not found/, (m) => ({
+    what: `Your computer doesn't know the command "${m[1] || m[2]}".`,
+    fix: 'It may not be installed yet, or it may be a typing mistake. After installing something new, close and reopen VS Code.'
+  })],
   [/'?"?([\w.-]+)'?"?\s*(?::\s*The term '[^']+' is not recognized|is not recognized as|: command not found)|The term '([^']+)' is not recognized/i,
     (m) => ({
       what: `Your computer doesn't know the command "${m[1] || m[2]}".`,
@@ -41,7 +56,7 @@ const RULES = [
   // ---- Python ----
   [/ModuleNotFoundError: No module named '([^']+)'/, (m) => ({
     what: `Python can't find an add-on called "${m[1]}".`,
-    fix: `If it isn't one of your own files, install it in the Command Center: python -m pip install ${m[1].split('.')[0]}`
+    fix: `If it isn't one of your own files, install it in the Command Center: python -m pip install ${pipName(m[1])}`
   })],
   [/IndentationError|TabError|Expected indented block|Unindent not expected|unexpected indent/i, () => ({
     what: 'The spaces at the start of a line are uneven. Python uses those spaces to understand your code.',
@@ -69,9 +84,7 @@ const RULES = [
   })],
 
   // ---- JavaScript / TypeScript ----
-  [/Cannot find module '([^']+)'/, (m) => (/^[./\\]|^[A-Za-z]:/.test(m[1])
-    ? { what: `The code asks for the file "${m[1]}", but it isn't there.`, fix: 'Check the file name and folder in that line.' }
-    : { what: `The code needs an add-on called "${m[1]}" that isn't installed.`, fix: `Try this in the Command Center: npm install ${m[1]}` })],
+  [/Cannot find (?:module|package) '([^']+)'/, (m) => missingModule(m[1])],
   [/Cannot read propert(?:y|ies) of (undefined|null)(?: \(reading '([^']+)'\))?/, (m) => ({
     what: `The code tried to use ${m[2] ? `"${m[2]}" on ` : ''}something that is empty (${m[1]}).`,
     fix: 'Find where that value should have been filled in. It is often a spelling mistake or data that has not loaded yet.'

@@ -5,7 +5,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { spawnSync } = require('child_process');
-const { SaveFile, levelFor } = require('../src/save');
+const { SaveFile, levelFor, samePath } = require('../src/save');
 const { IDEAS, pickQuests } = require('../src/ideas');
 const { explain, plainText } = require('../src/explain');
 const { detectProject } = require('../src/project');
@@ -93,8 +93,35 @@ test('two windows sharing one save file keep both changes', () => {
 test('a damaged save file is kept, not lost', () => {
   const dir = temp();
   fs.writeFileSync(path.join(dir, 'save.json'), '{oops');
-  assert.equal(new SaveFile(dir).read().xp, 0);
-  assert.ok(fs.readdirSync(dir).some((n) => n.includes('damaged')));
+  const save = new SaveFile(dir);
+  for (let i = 0; i < 3; i++) assert.equal(save.read().xp, 0);
+  const kept = fs.readdirSync(dir).filter((n) => n.includes('damaged'));
+  assert.equal(kept.length, 1); // one copy, not a new one on every look
+  assert.equal(fs.readFileSync(path.join(dir, kept[0]), 'utf8'), '{oops');
+});
+
+test('one broken entry does not spoil the rest of the save', () => {
+  const dir = temp();
+  const quest = { id: 'a', project: 'p', title: 'Real quest', size: 'big', done: 0 };
+  fs.writeFileSync(path.join(dir, 'save.json'), JSON.stringify({
+    xp: 40, stats: { quests: 'many', plays: 3 }, earned: { work: 'x' }, future: 'kept',
+    quests: [null, 5, { id: 1 }, quest, { ...quest, id: 'b', size: 'huge' }],
+    bosses: [null, { id: 'c', project: 'p', name: 'Lich', bug: 'It broke', hearts: 'lots' }],
+    projects: [null, { name: 'no path' }, { path: '/x', name: 'x', seen: 1 }], given: [null, { project: 'p', title: 'Old' }]
+  }));
+  const save = new SaveFile(dir);
+  const s = save.read();
+  assert.deepEqual(s.quests.map((q) => [q.id, q.size]), [['a', 'big'], ['b', 'small']]);
+  assert.equal(s.bosses[0].hearts, 5);
+  assert.equal(s.projects.length, 1);
+  assert.deepEqual([s.xp, s.stats.quests, s.stats.plays, s.earned.work, s.future], [40, 0, 3, 0, 'kept']);
+  assert.equal(save.toggleQuest('b').state.xp, 65);
+  assert.deepEqual(save.usedTitles('p'), ['Real quest', 'Real quest', 'Old']);
+});
+
+test('Windows folder names match in any case', { skip: process.platform !== 'win32' }, () => {
+  assert.ok(samePath('C:\\My Game', 'c:\\my game'));
+  assert.ok(!samePath('C:\\Game', 'C:\\Game2'));
 });
 
 test('project types are recognised', () => {
@@ -140,6 +167,16 @@ const theirs = {
   env: { SECRET: 'abc' },
   hooks: { Stop: [{ hooks: [{ type: 'command', command: 'echo hi' }] }], PreToolUse: [{ matcher: 'Bash', hooks: [{ type: 'command', command: 'check' }] }] }
 };
+
+test('install advice names the real add-on', () => {
+  const advice = (name) => explain(`Error: Cannot find module '${name}'`).fix;
+  assert.match(advice('react-dom/client'), /npm install react-dom$/); // "react-dom/client" would fetch a stranger's project
+  assert.match(advice('@scope/tool/part'), /npm install @scope\/tool$/);
+  assert.doesNotMatch(advice('@/ui/Button'), /npm install/);
+  assert.match(explain("Cannot find package 'express' imported from a.js").fix, /npm install express$/);
+  assert.match(explain("ModuleNotFoundError: No module named 'cv2'").fix, /pip install opencv-python$/);
+  assert.match(explain('zsh: command not found: node').what, /"node"/);
+});
 
 test('connecting keeps other settings, and disconnecting restores them exactly', () => {
   const on = addHooks(theirs, 'C:\\x\\claude-signal.ps1', 'C:\\x\\signals.jsonl');
@@ -205,14 +242,22 @@ test('the Arcade starts even when old Claude signals are waiting', async () => {
     get: (t, k) => (k === 'then' ? undefined : k === Symbol.toPrimitive ? () => '' : anything()), set: () => true, apply: anything, construct: anything
   });
   const having = (known) => new Proxy(known, { get: (t, k) => (k in t ? t[k] : anything()) });
-  const values = { mode: 'arcade', animations: true, openLobbyOnStartup: true, statusBarButtons: true };
+  const values = { mode: 'arcade', animations: true, openLobbyOnStartup: false, statusBarButtons: true };
+  const providers = {};
+  const windowListeners = [];
   const vscode = having({
     workspace: having({
       workspaceFolders: [{ name: 'game', uri: { scheme: 'file', fsPath: project } }], isTrusted: true, findFiles: async () => [],
       getConfiguration: () => ({ get: (k) => values[k], inspect: () => undefined, update: async () => {} })
     }),
-    languages: having({ getDiagnostics: () => [] }),
-    window: having({ tabGroups: { all: [] }, state: { focused: false, active: false } })
+    languages: having({ getDiagnostics: () => [project, `${project}-old`].map((dir) => [
+      { scheme: 'file', fsPath: path.join(dir, 'a.js') }, [{ severity: undefined, message: 'Oops', range: { start: { line: 0 } } }]]) }),
+    DiagnosticSeverity: { Error: undefined },
+    window: having({
+      tabGroups: { all: [] }, state: { focused: false, active: false },
+      registerWebviewViewProvider: (id, provider) => { providers[id] = provider; return { dispose() {} }; },
+      onDidChangeWindowState: (f) => { windowListeners.push(f); return { dispose() {} }; }
+    })
   });
   const Module = require('module');
   const load = Module._load;
@@ -223,18 +268,40 @@ test('the Arcade starts even when old Claude signals are waiting', async () => {
     const arcade = require('../src/extension').activate(context);
     await new Promise((r) => setTimeout(r, 100));
     assert.match(arcade.snapshot().claude.activity[0].text, /finished/);
+    assert.equal(arcade.snapshot().errors.count, 1); // not the one from the folder next door
+
+    // Claude is busy: Smidge is bonked (and earns XP) only while you can see the panel.
+    let ready;
+    const view = { visible: false, onDidDispose() {}, webview: { asWebviewUri: () => '', postMessage() {}, onDidReceiveMessage: (f) => { ready = f; } } };
+    providers['cursedArcade.mascot'].resolveWebviewView(view);
+    await ready({ type: 'ready' });
+    fs.appendFileSync(link.log, JSON.stringify({ time: Date.now(), event: 'UserPromptSubmit', folder: project }) + '\n');
+    await new Promise((r) => setTimeout(r, 1300));
+    assert.equal(arcade.snapshot().claude.status, 'thinking');
+    assert.equal(arcade.snapshot().level.xp, 0);
+    view.visible = true;
+    await new Promise((r) => setTimeout(r, 1300));
+    assert.equal(arcade.snapshot().level.xp, 1);
+    fs.appendFileSync(link.log, JSON.stringify({ time: Date.now(), event: 'Stop', folder: project }) + '\n');
+    await new Promise((r) => setTimeout(r, 300));
 
     // Away from the computer: nothing. Using VS Code for 2 minutes: 1 XP.
     for (let i = 0; i < 20; i++) arcade.workTick();
-    assert.equal(arcade.snapshot().level.xp, 0);
+    assert.equal(arcade.snapshot().level.xp, 1);
     Object.assign(vscode.window.state, { focused: true, active: true });
     for (let i = 0; i < 5; i++) arcade.workTick();
-    assert.equal(arcade.snapshot().level.xp, 0);
-    arcade.workTick();
     assert.equal(arcade.snapshot().level.xp, 1);
+    arcade.workTick();
+    assert.equal(arcade.snapshot().level.xp, 2);
 
     arcade.actions.giveQuests();
     assert.equal(arcade.snapshot().quests.length, 3);
+
+    // Disconnected in another window: noticed when you come back to this one.
+    link.disconnect();
+    assert.equal(arcade.snapshot().claude.connected, true);
+    for (const f of windowListeners) f({ focused: true, active: true });
+    assert.equal(arcade.snapshot().claude.connected, false);
   } finally {
     Module._load = load;
     delete process.env.CLAUDE_CONFIG_DIR;
@@ -267,6 +334,12 @@ test('Smidge Festival opens safely, once, and remembers your keys', async () => 
     await receive({ type: 'festival-save', data: { settings: 'x'.repeat(30000) } });
     assert.equal(changes, 1);
     assert.deepEqual(game.summary(), { keys: ['A', 'Space', '←', 'L'], best: [{ name: 'Hard', score: 1200 }] });
+    // A second window that knows of no record, or a lower one, can't erase this one.
+    await receive({ type: 'festival-save', data: { settings: { keys: ['KeyA', 'Space', 'ArrowLeft', 'KeyL'] }, bests: {} } });
+    await receive({ type: 'festival-save', data: { settings: { keys: ['KeyA', 'Space', 'ArrowLeft', 'KeyL'], note: '</script><b>' }, bests: { hard: { score: 900 }, easy: { score: 50 }, hacked: 1 } } });
+    assert.deepEqual(kept.festival.bests, { easy: { score: 50 }, hard: { score: 1200 } });
+    await receive({ type: 'festival-save', data: { settings: kept.festival.settings, bests: { hard: { score: 1300 } } } });
+    assert.deepEqual(kept.festival.bests, { easy: { score: 50 }, hard: { score: 1300 } });
     game.open('settings');
     assert.equal(panels, 1);
     assert.deepEqual(posted, [{ type: 'festival-open', screen: 'settings' }]);

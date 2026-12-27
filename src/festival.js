@@ -4,9 +4,25 @@ const vscode = require('vscode');
 const crypto = require('crypto');
 
 const PLACE = 'festival';
-const NAMES = { Space: 'Space', ArrowLeft: '←', ArrowRight: '→', ArrowUp: '↑', ArrowDown: '↓', Semicolon: ';', Comma: ',', Period: '.', Slash: '/', Quote: "'" };
-const keyName = (code) => NAMES[code] || String(code).replace(/^Key|^Digit/, '').slice(0, 12);
+const NAMES = {
+  Space: 'Space', ArrowLeft: '←', ArrowRight: '→', ArrowUp: '↑', ArrowDown: '↓', Semicolon: ';', Comma: ',', Period: '.', Slash: '/', Quote: "'",
+  Backslash: '\\', BracketLeft: '[', BracketRight: ']', Minus: '-', Equal: '=', Backquote: '`', ShiftLeft: 'L Shift', ShiftRight: 'R Shift'
+};
+const keyName = (code) => NAMES[code] || String(code).replace(/^Key|^Digit/, '').replace(/^Numpad/, 'Num ').slice(0, 12);
 const isObject = (x) => typeof x === 'object' && x !== null && !Array.isArray(x);
+const LEVELS = ['easy', 'normal', 'hard', 'expert'];
+
+// Two VS Code windows can each have the game open. Keep the higher score from both,
+// so one window can't erase a record set in the other.
+function mergeBests(old, fresh) {
+  const score = (bests, level) => (isObject(bests?.[level]) && Number.isFinite(bests[level].score) ? bests[level].score : -1);
+  const out = {};
+  for (const level of LEVELS) {
+    const winner = score(fresh, level) >= score(old, level) ? fresh : old;
+    if (score(winner, level) >= 0) out[level] = winner[level];
+  }
+  return out;
+}
 
 class Festival {
   constructor(context, onChange) {
@@ -19,7 +35,7 @@ class Festival {
   summary() {
     const data = this.context.globalState.get(PLACE) || {};
     const keys = Array.isArray(data.settings?.keys) && data.settings.keys.length === 4 ? data.settings.keys : ['KeyD', 'KeyF', 'KeyJ', 'KeyK'];
-    const best = ['easy', 'normal', 'hard', 'expert'].flatMap((name) => {
+    const best = LEVELS.flatMap((name) => {
       const score = data.bests?.[name]?.score;
       return Number.isFinite(score) && score > 0 ? [{ name: name[0].toUpperCase() + name.slice(1), score }] : [];
     });
@@ -43,7 +59,9 @@ class Festival {
     panel.onDidChangeViewState(() => panel.webview.postMessage({ type: 'festival-visible', visible: panel.visible }));
     panel.webview.onDidReceiveMessage(async (msg) => {
       if (msg?.type !== 'festival-save' || !isObject(msg.data) || JSON.stringify(msg.data).length > 20000) return;
-      await this.context.globalState.update(PLACE, { settings: msg.data.settings, bests: msg.data.bests });
+      await this.context.globalState.update(PLACE, {
+        settings: msg.data.settings, bests: mergeBests(this.context.globalState.get(PLACE)?.bests, msg.data.bests)
+      });
       this.onChange();
     });
     panel.webview.html = this.html(panel.webview, screen);

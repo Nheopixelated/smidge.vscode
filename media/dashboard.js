@@ -35,7 +35,8 @@
     for (const child of children.flat(Infinity)) if (child || child === 0) node.append(child);
     return node;
   }
-  const button = (label, name, value, kind, extra) => el('button', { class: kind, onclick: () => act(name, value), ...extra }, label);
+  // data-act names the button, so the keyboard stays on it when the page is redrawn
+  const button = (label, name, value, kind, extra) => el('button', { class: kind, 'data-act': `${name} ${JSON.stringify(value) || ''}`, onclick: () => act(name, value), ...extra }, label);
   const p = (text, cls) => el('p', { class: cls }, text);
   const row = (...items) => el('div', { class: 'row' }, items);
   const card = (title, options, ...children) => el('section', { class: `card ${options || ''}` }, title && el('h2', null, title), children);
@@ -351,7 +352,7 @@
 
     // Remember where the typing cursor and scroll position were.
     const active = document.activeElement;
-    const focus = active && active.id ? { id: active.id, start: active.selectionStart, end: active.selectionEnd } : null;
+    const focus = active && (active.id || active.dataset.act) ? { id: active.id, act: active.dataset.act, start: active.selectionStart, end: active.selectionEnd } : null;
     const scroll = window.scrollY;
 
     const arcade = state.mode === 'arcade';
@@ -387,7 +388,7 @@
     app.replaceChildren(...parts);
 
     window.scrollTo(0, scroll);
-    const target = focus && document.getElementById(focus.id);
+    const target = focus && (focus.id ? document.getElementById(focus.id) : [...app.querySelectorAll('[data-act]')].find((n) => n.dataset.act === focus.act));
     if (target) {
       target.focus({ preventScroll: true });
       if (target.type === 'text') target.setSelectionRange(focus.start, focus.end);

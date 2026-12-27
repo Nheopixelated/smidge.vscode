@@ -4,10 +4,10 @@ const vscode = require('vscode');
 const path = require('path');
 const crypto = require('crypto');
 const { pickQuests } = require('./ideas');
-const { EARN_EVERY, SaveFile, levelFor, ACHIEVEMENTS, QUEST_SIZES, BOSS_XP, BOSS_HEARTS } = require('./save');
+const { samePath, EARN_EVERY, SaveFile, levelFor, ACHIEVEMENTS, QUEST_SIZES, BOSS_XP, BOSS_HEARTS } = require('./save');
 const { explain, plainText } = require('./explain');
 const { detectProject } = require('./project');
-const { ClaudeLink, describe } = require('./claude');
+const { ClaudeLink, describe, isInside } = require('./claude');
 const { Usage } = require('./usage');
 const { Festival } = require('./festival');
 const setup = require('./setup');
@@ -34,6 +34,7 @@ function activate(context) {
   // ---------- Things we have noticed (kept only while VS Code is open) ----------
   let files = { ready: false, count: 0, limited: false, recent: [] };
   const deleted = new Map();
+  const touched = new Map(); // files that changed while VS Code was open
   let commandError = null;
   let previewUrl = null;
   let playTerminal = null;
@@ -47,6 +48,8 @@ function activate(context) {
 
   // ---------- Panels ----------
   const views = new Map(); // 'mascot' | 'dashboard' | 'lobby' -> webview
+  const seen = new Map(); // the same names -> a question: can you see this panel right now?
+  const canSee = (...places) => places.some((place) => views.has(place) && seen.get(place)?.());
   let lobbyPanel = null;
 
   function html(webview, place) {
@@ -70,7 +73,9 @@ ${scripts}
 </html>`;
   }
 
-  function host(webview, place, onGone) {
+  function host(panel, place) {
+    const { webview } = panel;
+    seen.set(place, () => panel.visible);
     webview.options = { enableScripts: true, localResourceRoots: [vscode.Uri.joinPath(context.extensionUri, 'media')] };
     webview.onDidReceiveMessage(async (msg) => {
       if (msg?.type === 'ready') {
@@ -87,7 +92,7 @@ ${scripts}
         vscode.window.showErrorMessage(`The Arcade hit a snag: ${err.message}`);
       }
     }, null, disposables);
-    onGone(() => { if (views.get(place) === webview) views.delete(place); });
+    panel.onDidDispose(() => { if (views.get(place) === webview) views.delete(place); }, null, disposables);
     webview.html = html(webview, place);
   }
 
@@ -103,7 +108,7 @@ ${scripts}
     const roots = folders();
     const list = [];
     for (const [uri, items] of vscode.languages.getDiagnostics()) {
-      if (uri.scheme !== 'file' || !roots.some((r) => uri.fsPath.startsWith(r))) continue;
+      if (uri.scheme !== 'file' || !roots.some((r) => isInside(uri.fsPath, r))) continue;
       for (const d of items) {
         if (d.severity !== vscode.DiagnosticSeverity.Error) continue;
         list.push({ uri, range: d.range, file: vscode.workspace.asRelativePath(uri, false), line: d.range.start.line + 1, message: d.message });
@@ -126,7 +131,7 @@ ${scripts}
     const here = projectKey();
     const project = here ? detectProject(here) : null;
     const found = problems();
-    const quests = game.quests.filter((q) => q.project === here);
+    const quests = game.quests.filter((q) => samePath(q.project, here));
     const link = claudeNow();
     const state = {
       mode: settings().get('mode'),
@@ -147,10 +152,10 @@ ${scripts}
       level: { ...levelFor(game.xp), xp: game.xp },
       quests,
       questSizes: QUEST_SIZES,
-      bosses: game.bosses.filter((b) => b.project === here),
+      bosses: game.bosses.filter((b) => samePath(b.project, here)),
       bossRules: { xp: BOSS_XP, hearts: BOSS_HEARTS },
       achievements: ACHIEVEMENTS.map((a) => ({ name: a.name, how: a.how, when: game.achievements[a.id] || 0 })),
-      projects: game.projects.map((p) => ({ ...p, current: p.path === here }))
+      projects: game.projects.map((p) => ({ ...p, current: samePath(p.path, here) }))
     };
     state.next = suggest(state);
     return state;
@@ -322,7 +327,7 @@ ${scripts}
         vscode.window.showInformationMessage('The mascot is resting. Switch to Arcade Mode to see it.');
         return;
       }
-      if (!views.has('mascot') && !views.has('lobby')) {
+      if (!canSee('mascot', 'lobby')) {
         await run('cursedArcade.mascot.focus');
         await new Promise((done) => setTimeout(done, 600)); // give the panel a moment to appear
       }
@@ -485,7 +490,10 @@ ${scripts}
       return;
     }
     const uris = await vscode.workspace.findFiles('**/*', SKIP_GLOB, FILE_LIMIT);
-    const stats = await Promise.all(uris.map(async (uri) => {
+    // In a big project the search stops early, so add the files we saw changing.
+    const all = new Map(uris.map((uri) => [uri.fsPath, uri]));
+    for (const [name, uri] of touched) if (!all.has(name)) all.set(name, uri);
+    const stats = await Promise.all([...all.values()].map(async (uri) => {
       try {
         const s = await vscode.workspace.fs.stat(uri);
         return { name: vscode.workspace.asRelativePath(uri, false), path: uri.fsPath, time: s.mtime, kind: s.mtime - s.ctime < 2000 ? 'new' : 'edited' };
@@ -506,11 +514,19 @@ ${scripts}
   };
   const skipped = (uri) => uri.fsPath.split(/[\\/]/).some((part) => SKIP.includes(part));
   const watcher = vscode.workspace.createFileSystemWatcher('**/*');
-  watcher.onDidCreate((u) => { if (!skipped(u)) scanSoon(); }, null, disposables);
-  watcher.onDidChange((u) => { if (!skipped(u)) scanSoon(); }, null, disposables);
+  const noticeFile = (u) => {
+    if (skipped(u)) return;
+    touched.delete(u.fsPath); // put it back at the end, as the newest
+    touched.set(u.fsPath, u);
+    if (touched.size > 50) touched.delete(touched.keys().next().value);
+    scanSoon();
+  };
+  watcher.onDidCreate(noticeFile, null, disposables);
+  watcher.onDidChange(noticeFile, null, disposables);
   watcher.onDidDelete((u) => {
     if (skipped(u)) return;
     const name = vscode.workspace.asRelativePath(u, false);
+    touched.delete(u.fsPath);
     deleted.set(name, { name, path: u.fsPath, time: Date.now(), kind: 'deleted' });
     scanSoon();
   }, null, disposables);
@@ -550,8 +566,7 @@ ${scripts}
     if (earned?.levelUp) setTimeout(() => play(earned), 2800); // let the hammer finish first
   }
   const bonkTimer = setInterval(() => {
-    const visible = views.has('mascot') || views.has('lobby');
-    if (!visible || settings().get('mode') !== 'arcade' || !settings().get('animations')) return;
+    if (!canSee('mascot', 'lobby') || settings().get('mode') !== 'arcade' || !settings().get('animations')) return;
     if (claudeBusy() && Date.now() - lastBonk >= BONK_EVERY) bonk();
   }, 1000);
   disposables.push({ dispose: () => clearInterval(bonkTimer) });
@@ -574,12 +589,18 @@ ${scripts}
     play(save.earn('work'), 'coding', 'Good work! +1 XP');
   }
   const workTimer = setInterval(workTick, TICK);
-  disposables.push(vscode.window.onDidChangeWindowState(noticeUse), { dispose: () => clearInterval(workTimer) });
+  // Coming back to this window: you may have connected or disconnected Claude in another one.
+  const noticeLink = (state) => {
+    if (!state.focused || claude.connected === linked) return;
+    linked = !linked;
+    refresh();
+  };
+  disposables.push(vscode.window.onDidChangeWindowState(noticeUse), vscode.window.onDidChangeWindowState(noticeLink), { dispose: () => clearInterval(workTimer) });
 
   // ---------- Tokens and limits ----------
   let counting = false;
   async function countUsage() {
-    if (counting || !views.size) return; // nobody is looking, so don't work
+    if (counting || !canSee('mascot', 'dashboard', 'lobby')) return; // nobody is looking, so don't work
     counting = true;
     const before = JSON.stringify(usage.summary(folders()));
     try {
@@ -616,12 +637,12 @@ ${scripts}
     lobbyPanel = vscode.window.createWebviewPanel('cursedArcade.lobby', 'Arcade Lobby', vscode.ViewColumn.Active, {});
     lobbyPanel.iconPath = vscode.Uri.joinPath(context.extensionUri, 'media', 'arcade.svg');
     lobbyPanel.onDidDispose(() => { lobbyPanel = null; }, null, disposables);
-    host(lobbyPanel.webview, 'lobby', (gone) => lobbyPanel.onDidDispose(gone, null, disposables));
+    host(lobbyPanel, 'lobby');
   }
 
   for (const place of ['mascot', 'dashboard']) {
     disposables.push(vscode.window.registerWebviewViewProvider(`cursedArcade.${place}`, {
-      resolveWebviewView: (view) => host(view.webview, place, (gone) => view.onDidDispose(gone, null, disposables))
+      resolveWebviewView: (view) => host(view, place)
     }));
   }
 

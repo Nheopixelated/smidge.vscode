@@ -159,7 +159,7 @@ body[data-place="lobby"] .card { break-inside: avoid; margin-bottom: 14px; }
 form { display: grid; gap: 8px; }
 .hearts { display: flex; gap: 4px; }
 .hearts canvas { width: 21px; height: 18px; }
-.trophies { display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); }
+.trophies { display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(min(210px, 100%), 1fr)); }
 .trophy { display: flex; gap: 10px; align-items: center; padding: 8px 10px; border-radius: 8px; background: var(--bg); }
 .trophy canvas { width: 24px; height: 24px; flex: none; }
 .trophy.locked canvas { opacity: 0.35; }

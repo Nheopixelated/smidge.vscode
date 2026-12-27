@@ -57,12 +57,52 @@ function blank() {
     achievements: {},
     quests: [],
     bosses: [],
-    projects: []
+    projects: [],
+    given: []
   };
 }
 
 const clean = (text, max = 140) => String(text || '').replace(/\s+/g, ' ').trim().slice(0, max);
 const newId = () => crypto.randomBytes(6).toString('hex');
+// Windows treats C:\Game and c:\game as the same folder, so we do too.
+const samePath = (a, b) => (process.platform === 'win32' ? String(a).toLowerCase() === String(b).toLowerCase() : a === b);
+
+// One broken entry must not stop the whole dashboard, so entries are checked one by one.
+const isObject = (x) => typeof x === 'object' && x !== null && !Array.isArray(x);
+const number = (x, fallback = 0) => (Number.isFinite(x) ? Math.max(0, x) : fallback);
+const numbers = (x) => Object.fromEntries(Object.entries(isObject(x) ? x : {}).map(([k, v]) => [k, number(v)]));
+const list = (x, check) => (Array.isArray(x) ? x.filter(isObject).filter(check) : []);
+const isText = (...values) => values.every((v) => typeof v === 'string');
+
+function tidy(data) {
+  const base = blank();
+  return {
+    ...base,
+    ...data,
+    xp: number(data.xp),
+    stats: { ...base.stats, ...numbers(data.stats) },
+    achievements: numbers(data.achievements),
+    earned: numbers(data.earned),
+    quests: list(data.quests, (q) => isText(q.id, q.project, q.title))
+      .map((q) => ({ ...q, size: Object.hasOwn(QUEST_SIZES, q.size) ? q.size : 'small', done: number(q.done) })),
+    bosses: list(data.bosses, (b) => isText(b.id, b.project, b.name, b.bug))
+      .map((b) => ({ ...b, hearts: Math.min(BOSS_HEARTS, Math.max(1, Math.round(number(b.hearts, BOSS_HEARTS)))) })),
+    projects: list(data.projects, (p) => isText(p.path, p.name)),
+    given: list(data.given, (g) => isText(g.project, g.title))
+  };
+}
+
+// A virus scanner can hold a file for a moment, so try a few times before giving up.
+function replaceFile(from, to) {
+  for (let tries = 0; ; tries++) {
+    try {
+      return fs.renameSync(from, to);
+    } catch (err) {
+      if (tries >= 5 || !['EPERM', 'EACCES', 'EBUSY'].includes(err.code)) throw err;
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 20);
+    }
+  }
+}
 
 class SaveFile {
   constructor(dir) {
@@ -78,26 +118,15 @@ class SaveFile {
       if (err.code === 'ENOENT') return blank();
       throw err;
     }
+    let data = null;
     try {
-      const data = JSON.parse(text);
-      const base = blank();
-      const list = (x) => (Array.isArray(x) ? x : []);
-      return {
-        ...base,
-        ...data,
-        xp: Number.isFinite(data.xp) ? Math.max(0, data.xp) : 0,
-        stats: { ...base.stats, ...data.stats },
-        achievements: { ...data.achievements },
-        earned: { ...data.earned },
-        quests: list(data.quests),
-        bosses: list(data.bosses),
-        projects: list(data.projects)
-      };
-    } catch {
-      // Damaged save: keep a copy instead of throwing progress away.
-      fs.copyFileSync(this.file, `${this.file}.damaged-${Date.now()}`);
-      return blank();
-    }
+      data = JSON.parse(text);
+    } catch { /* handled just below */ }
+    if (isObject(data)) return tidy(data);
+    // Damaged save: move it aside instead of throwing progress away. It is moved, not
+    // copied, so the next look doesn't find it again and make another copy.
+    replaceFile(this.file, `${this.file}.damaged-${Date.now()}`);
+    return blank();
   }
 
   // Runs one change and reports what it unlocked.
@@ -115,7 +144,7 @@ class SaveFile {
     }
     const temp = `${this.file}.${process.pid}.tmp`;
     fs.writeFileSync(temp, JSON.stringify(state, null, 2));
-    fs.renameSync(temp, this.file);
+    replaceFile(temp, this.file);
     const level = levelFor(state.xp).level;
     return { state, result, unlocked, levelUp: level > before ? level : 0 };
   }
@@ -141,13 +170,13 @@ class SaveFile {
     return this.change((s) => {
       for (const q of list) s.quests.push({ id: newId(), project, title: clean(q.title), size: q.size, done: 0 });
       // Remembered so removed quests don't come back.
-      s.given = [...(Array.isArray(s.given) ? s.given : []), ...list.map((q) => ({ project, title: q.title }))].slice(-500);
+      s.given = [...s.given, ...list.map((q) => ({ project, title: q.title }))].slice(-500);
     });
   }
 
   usedTitles(project) {
     const s = this.read();
-    return [...s.quests, ...(Array.isArray(s.given) ? s.given : [])].filter((q) => q.project === project).map((q) => q.title);
+    return [...s.quests, ...s.given].filter((q) => samePath(q.project, project)).map((q) => q.title);
   }
 
   addQuest(project, title, size) {
@@ -219,9 +248,8 @@ class SaveFile {
   }
 
   rememberProject(folder, name) {
-    const same = (a, b) => (process.platform === 'win32' ? a.toLowerCase() === b.toLowerCase() : a === b);
     return this.change((s) => {
-      s.projects = s.projects.filter((p) => !same(p.path, folder));
+      s.projects = s.projects.filter((p) => !samePath(p.path, folder));
       s.projects.unshift({ path: folder, name: clean(name, 60), seen: Date.now() });
       s.projects = s.projects.slice(0, 30);
     });
@@ -233,4 +261,4 @@ class SaveFile {
   }
 }
 
-module.exports = { EARN_EVERY, SaveFile, levelFor, ACHIEVEMENTS, QUEST_SIZES, BOSS_XP, BOSS_HEARTS };
+module.exports = { samePath, EARN_EVERY, SaveFile, levelFor, ACHIEVEMENTS, QUEST_SIZES, BOSS_XP, BOSS_HEARTS };

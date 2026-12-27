@@ -35,8 +35,10 @@ export class Stage {
   private to = new THREE.Vector3(...SHOTS.play.to);
   private fov = SHOTS.play.fov;
   private shake = 0;
-  private ratio = 1; // picture sharpness; drops by itself if the computer struggles
+  private soften = 1; // picture sharpness; drops by itself if the computer struggles
   private slow = 0;
+  private smooth = 0;
+  private patience = 10; // smooth seconds in the menu before trying a sharper picture again
   private jumped = false;
 
   constructor(readonly canvas: HTMLCanvasElement) {
@@ -67,8 +69,14 @@ export class Stage {
     this.sparks.amount = { low: 0.35, medium: 0.75, high: 1 }[s.effects];
     this.bloom.strength = s.effects === 'high' ? 0.42 : 0.28;
     if (!sharper) return; // rebuilding the picture is slow, so only do it when needed
-    this.ratio = Math.min(window.devicePixelRatio || 1, { low: 1, medium: 1.25, high: 1.75 }[s.effects]);
+    this.soften = 1;
+    this.patience = 10;
     this.resize();
+  }
+
+  // Read fresh each time, because it changes when the window moves to another screen
+  private get ratio() {
+    return Math.min(window.devicePixelRatio || 1, { low: 1, medium: 1.25, high: 1.75 }[this.settings.effects]) * this.soften;
   }
 
   private resize() {
@@ -114,7 +122,7 @@ export class Stage {
     this.sparks.update(v.dt, (this.canvas.height / 2) / Math.tan((this.camera.fov * Math.PI) / 360));
     if (v.effects === 'low') this.renderer.render(this.scene, this.camera);
     else this.composer.render(v.dt);
-    this.watchSpeed(v.dt);
+    this.watchSpeed(v.dt, v.menu);
   }
 
   private moveCamera(v: View) {
@@ -139,12 +147,21 @@ export class Stage {
   }
 
   // If pictures keep arriving late for two seconds, draw a slightly softer picture instead.
-  private watchSpeed(dt: number) {
+  // Once the menu has run smoothly for a while, sharpen it again. Never during a song,
+  // and with a longer wait each time, so it can't flip back and forth.
+  private watchSpeed(dt: number, menu: boolean) {
     if (dt > 0.2) return;
-    this.slow = dt > 1 / 45 ? this.slow + dt : Math.max(0, this.slow - dt * 2);
+    const late = dt > 1 / 45;
+    this.slow = late ? this.slow + dt : Math.max(0, this.slow - dt * 2);
+    this.smooth = menu && this.slow === 0 ? this.smooth + dt : 0;
     if (this.slow > 2 && this.ratio > 0.7) {
-      this.ratio *= 0.8;
+      this.soften *= 0.8;
       this.slow = 0;
+      this.resize();
+    } else if (this.soften < 1 && this.smooth > this.patience) {
+      this.soften = Math.min(1, this.soften / 0.8);
+      this.smooth = 0;
+      this.patience *= 2;
       this.resize();
     }
   }
