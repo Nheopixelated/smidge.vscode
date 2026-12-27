@@ -20,6 +20,7 @@ export class Conductor {
   private last = -Infinity;
   private frozen: number | null = null;
   private current = 0; // section being heard now
+  private turn = 0; // counts start, pause and resume, so an old request can't undo a newer one
 
   constructor() {
     this.ctx = new AudioContext({ latencyHint: 'interactive' });
@@ -35,28 +36,29 @@ export class Conductor {
     this.nextSection = this.nextEvent = this.current = 0;
     this.origin = this.ctx.currentTime + leadIn;
     this.last = -Infinity;
+    this.samples = [];
     this.frozen = null;
     this.running = true;
-    this.song.section(0);
-  }
-
-  stop() {
-    if (!this.running) return;
-    this.running = false;
-    this.band.newSong();
+    this.turn++;
+    void this.ctx.resume();
   }
 
   // Freezing the audio clock freezes everything that reads it.
-  async pause() {
+  pause() {
+    this.turn++;
     if (this.frozen === null) this.frozen = this.songTime();
-    await this.ctx.suspend();
+    void this.ctx.suspend();
   }
 
-  async resume() {
+  // Answers false when something newer happened while the sound was waking up
+  async resume(): Promise<boolean> {
+    const mine = ++this.turn;
     await this.ctx.resume();
+    if (mine !== this.turn) return false;
     this.samples = [];
     this.last = this.frozen ?? -Infinity;
     this.frozen = null;
+    return true;
   }
 
   get paused() { return this.frozen !== null; }
@@ -68,12 +70,12 @@ export class Conductor {
   }
 
   // The audio clock moves in small jumps. Comparing it with the computer's smooth clock and
-  // keeping the furthest-ahead reading from the last two seconds irons the jumps out.
+  // keeping the furthest-ahead reading from the last moments irons the jumps out.
   private offset(): number {
     const now = performance.now() / 1000;
     if (this.ctx.state === 'running') {
       this.samples.push([now, this.ctx.currentTime - now]);
-      while (this.samples.length > 1 && this.samples[0][0] < now - 2) this.samples.shift();
+      while (this.samples.length > 1 && this.samples[0][0] < now - 0.6) this.samples.shift();
     }
     let best = -Infinity;
     for (const s of this.samples) if (s[1] > best) best = s[1];
@@ -83,7 +85,9 @@ export class Conductor {
   // What you are hearing right now, in seconds since the music began
   songTime(): number {
     if (this.frozen !== null) return this.frozen;
-    const t = performance.now() / 1000 + this.offset() - this.origin - this.latency;
+    const smooth = performance.now() / 1000 + this.offset();
+    // If the sound stalls (computer waking up, headphones plugged in), the notes wait for it.
+    const t = Math.min(smooth, this.ctx.currentTime + 0.1) - this.origin - this.latency;
     this.last = Math.max(this.last, t); // time never runs backwards
     return this.last;
   }

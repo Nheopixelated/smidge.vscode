@@ -57,6 +57,7 @@ export class Highway {
   private links = this.many(new THREE.BoxGeometry(1, 0.05, 0.08), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.55 }));
   private pads: { group: THREE.Group; ring: THREE.MeshBasicMaterial; fill: THREE.MeshBasicMaterial; label: THREE.MeshBasicMaterial; heat: number }[] = [];
   private colors: THREE.Color[] = [];
+  private labels: string[] = [];
   private grey = new THREE.Color('#3a3450');
   private spot = new THREE.Object3D();
   private paint = new THREE.Color();
@@ -119,6 +120,8 @@ export class Highway {
     this.pads.forEach((pad, i) => {
       pad.ring.color.copy(this.colors[i]);
       pad.fill.color.copy(this.colors[i]);
+      if (this.labels[i] === s.keys[i]) return;
+      this.labels[i] = s.keys[i];
       pad.label.map?.dispose();
       pad.label.map = keyTexture(keyName(s.keys[i]));
       pad.label.needsUpdate = true;

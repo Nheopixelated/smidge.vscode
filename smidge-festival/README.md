@@ -15,6 +15,8 @@ Press **D F J K** when the notes reach the pads. You can change all four keys in
 2. Open `src/smidge/config.ts` and write the file's name where it says `MY_SMIDGE`.
 3. Make a new version (see below).
 
+Your own Smidge shows up in VS Code and with `start.cmd`. *Open in browser* may still show the block Smidge, because browsers block some files opened straight from a folder.
+
 If a model has animations with "run" and "sing" or "dance" in their names, the game plays them.
 
 ## Where things are

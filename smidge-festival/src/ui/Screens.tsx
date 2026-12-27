@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { DIFFICULTIES, RULES } from '../game/difficulty';
 import type { Game } from '../game/Game';
 import { useStore } from '../game/store';
-import { bindKey, DEFAULTS, HIGHWAY_PRESETS, keyName, NOTE_PRESETS, type Effects, type SmidgeMode } from '../settings';
+import { bindKey, canBind, DEFAULTS, HIGHWAY_PRESETS, keyName, NOTE_PRESETS, type Effects, type SmidgeMode } from '../settings';
 import { percent } from './Hud';
 import { PixelText } from './PixelText';
 
@@ -24,7 +24,7 @@ const Logo = () => <h1 className="logo"><PixelText text="Smidge" className="logo
 export const Title = ({ game }: P) => {
   useEffect(() => {
     const go = (e: Event) => {
-      if (e instanceof KeyboardEvent && (e.ctrlKey || e.metaKey || e.altKey || e.key === 'Tab')) return;
+      if (e instanceof KeyboardEvent && (e.ctrlKey || e.metaKey || e.altKey || e.key === 'Tab' || /^F\d/.test(e.key))) return;
       e.preventDefault();
       game.go('main');
     };
@@ -54,7 +54,7 @@ export const Play = ({ game }: P) => {
       <Head title="Play" />
       <nav className="items">
         {DIFFICULTIES.map((d, i) => (
-          <Item key={d} game={game} first={i === 0} label={RULES[d].name} note={RULES[d].blurb} color={RULES[d].color} onClick={() => void game.play(d)}>
+          <Item key={d} game={game} first={i === 0} label={RULES[d].name} note={RULES[d].blurb} color={RULES[d].color} onClick={() => game.play(d)}>
             <span className="best">{bests[d] ? `Best ${bests[d].score.toLocaleString('en-US')} · ${percent(bests[d].accuracy)}` : 'Not played yet'}</span>
           </Item>
         ))}
@@ -73,9 +73,9 @@ export const Paused = ({ game }: P) => (
     <Head title="Paused" />
     <nav className="items">
       <Item game={game} first label="Resume" onClick={() => game.resume()} />
-      <Item game={game} label="Restart" onClick={() => void game.restart()} />
+      <Item game={game} label="Restart" onClick={() => game.restart()} />
       <Item game={game} label="Settings" onClick={() => game.go('settings', 'paused')} />
-      <Item game={game} label="Main menu" onClick={() => void game.finish()} />
+      <Item game={game} label="Main menu" onClick={() => game.finish()} />
     </nav>
   </div>
 );
@@ -103,7 +103,7 @@ export const ResultsScreen = ({ game }: P) => {
           <button className="small-button" onClick={() => { game.change({ offset: wanted }); setFixed(true); }}>Fix my timing</button></p>
       ))}
       <nav className="items">
-        <Item game={game} first label="Play again" onClick={() => void game.play(r.difficulty)} />
+        <Item game={game} first label="Play again" onClick={() => game.play(r.difficulty)} />
         <Item game={game} label="Main menu" onClick={() => game.go('main')} />
       </nav>
     </div>
@@ -152,12 +152,18 @@ const MODES: [SmidgeMode, string][] = [['runner', 'Runner'], ['singer', 'Singer'
 function KeyRow({ game }: P) {
   const { settings } = useStore(game.ui);
   const [waiting, setWaiting] = useState<number | null>(null);
+  const [refused, setRefused] = useState(false);
   useEffect(() => {
+    setRefused(false);
     if (waiting === null) return;
     const take = (e: KeyboardEvent) => {
       e.preventDefault();
       e.stopImmediatePropagation();
-      if (e.code !== 'Escape' && e.code) { game.change({ keys: bindKey(game.settings.keys, waiting, e.code) }); game.click(); }
+      if (e.repeat) return;
+      if (e.code === 'Escape') return setWaiting(null);
+      if (!canBind(e.code)) return setRefused(true);
+      game.change({ keys: bindKey(game.settings.keys, waiting, e.code) });
+      game.click();
       setWaiting(null);
     };
     const cancel = () => setWaiting(null);
@@ -166,7 +172,7 @@ function KeyRow({ game }: P) {
     return () => { window.removeEventListener('keydown', take, true); window.removeEventListener('blur', cancel); };
   }, [waiting, game]);
   return (
-    <Row label="Your keys" hint={waiting === null ? 'Click a key, then press the new one' : 'Press the new key, or Esc to cancel'}>
+    <Row label="Your keys" hint={waiting === null ? 'Click a key, then press the new one' : refused ? "That key can't be used. Try a letter, number, arrow or Space" : 'Press the new key, or Esc to cancel'}>
       <div className="keys-row">{settings.keys.map((k, i) => (
         <button key={i} data-first={i === 0 || undefined} className={`lane-key ${waiting === i ? 'waiting' : ''}`} style={{ ['--tint' as string]: settings.noteColors[i] }}
           aria-label={`Lane ${i + 1}: ${keyName(k)}. Change key`} onClick={() => setWaiting(waiting === i ? null : i)}>{waiting === i ? '?' : keyName(k)}</button>

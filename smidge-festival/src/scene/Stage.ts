@@ -59,11 +59,14 @@ export class Stage {
   }
 
   apply(s: Settings) {
+    const first = !this.settings;
+    const sharper = first || this.settings.effects !== s.effects;
     this.settings = s;
     this.highway.apply(s);
     this.backdrop.apply(s.noteColors, s.lines);
     this.sparks.amount = { low: 0.35, medium: 0.75, high: 1 }[s.effects];
     this.bloom.strength = s.effects === 'high' ? 0.42 : 0.28;
+    if (!sharper) return; // rebuilding the picture is slow, so only do it when needed
     this.ratio = Math.min(window.devicePixelRatio || 1, { low: 1, medium: 1.25, high: 1.75 }[s.effects]);
     this.resize();
   }

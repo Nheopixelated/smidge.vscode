@@ -66,10 +66,14 @@ const number = (x: unknown, min: number, max: number, fallback: number) =>
 const color = (x: unknown, fallback: string) => (typeof x === 'string' && /^#[0-9a-f]{6}$/i.test(x) ? x : fallback);
 const oneOf = <T extends string>(x: unknown, options: readonly T[], fallback: T) => (options.includes(x as T) ? (x as T) : fallback);
 
+// Esc pauses. Ctrl, Alt, Windows and F keys do things in the browser and VS Code (Ctrl+W closes the tab).
+export const canBind = (code: unknown): code is string =>
+  typeof code === 'string' && code !== '' && !/^(Escape|Control|Alt|Meta|OS|ContextMenu|F\d|Browser|Audio|Media|Launch|Unidentified)/.test(code);
+
 export function cleanSettings(raw: unknown): Settings {
   const r = isObject(raw) ? raw : {};
   const keys = Array.isArray(r.keys) ? r.keys : [];
-  const goodKeys = keys.length === 4 && new Set(keys).size === 4 && keys.every((k) => typeof k === 'string' && k && k !== 'Escape');
+  const goodKeys = keys.length === 4 && new Set(keys).size === 4 && keys.every(canBind);
   const colors = Array.isArray(r.noteColors) ? r.noteColors : [];
   return {
     keys: goodKeys ? (keys as string[]) : [...DEFAULTS.keys],
@@ -123,7 +127,7 @@ export function bindKey(keys: string[], lane: number, code: string): string[] {
 const NAMES: Record<string, string> = {
   Space: 'SPACE', ArrowLeft: '←', ArrowRight: '→', ArrowUp: '↑', ArrowDown: '↓', Semicolon: ';', Quote: "'", Comma: ',', Period: '.',
   Slash: '/', Backslash: '\\', BracketLeft: '[', BracketRight: ']', Minus: '-', Equal: '=', Backquote: '`', Enter: 'ENTER', Tab: 'TAB',
-  ShiftLeft: 'L SHIFT', ShiftRight: 'R SHIFT', ControlLeft: 'L CTRL', ControlRight: 'R CTRL', AltLeft: 'L ALT', AltRight: 'R ALT',
+  ShiftLeft: 'L SHIFT', ShiftRight: 'R SHIFT',
   CapsLock: 'CAPS', Backspace: 'BKSP'
 };
 export const keyName = (code: string) => NAMES[code] ?? code.replace(/^Key|^Digit/, '').replace(/^Numpad/, 'NUM ').toUpperCase();

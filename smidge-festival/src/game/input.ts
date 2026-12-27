@@ -11,7 +11,7 @@ export class Input {
   ) {
     window.addEventListener('keydown', (e) => {
       const lane = this.keys().indexOf(e.code);
-      if (lane < 0 || !this.active() || (e.ctrlKey && !e.code.startsWith('Control')) || e.metaKey) return;
+      if (lane < 0 || !this.active() || e.ctrlKey || e.metaKey) return;
       e.preventDefault(); // so Space or arrows don't scroll or press buttons
       if (e.repeat || this.down[lane]) return;
       this.down[lane] = true;

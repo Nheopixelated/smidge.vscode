@@ -35,6 +35,8 @@ export class Game {
   private charted = 0;
   private seed = 0;
   private difficulty: Difficulty = 'normal';
+  private visible = true; // false while the tab is hidden
+  private bestBefore = 0; // best score when this run began
   private live = false; // true in a real run, false in the menu's self-playing show
   private input: Input;
   private lastFrame = performance.now();
@@ -47,7 +49,6 @@ export class Game {
   private countTimer = 0;
   private leads: { index: number; list: SongEvent[] } = { index: -1, list: [] };
   private lookBack = 1;
-  private hits = 0;
 
   constructor(canvas: HTMLCanvasElement) {
     const { settings, bests } = load();
@@ -58,6 +59,10 @@ export class Game {
     this.input = new Input(() => this.settings.keys, (lane, at) => this.press(lane, at), (lane, at) => this.release(lane, at),
       () => ['playing', 'countdown'].includes(this.screen));
 
+    // Holding Enter or Space must press a button once, not race through the menus
+    window.addEventListener('keydown', (e) => {
+      if (e.repeat && ['Enter', 'NumpadEnter', 'Space'].includes(e.code) && this.screen !== 'playing') { e.preventDefault(); e.stopImmediatePropagation(); }
+    }, true);
     window.focus(); // so your first key press reaches the game, also inside VS Code
     const wake = () => this.wake();
     window.addEventListener('pointerdown', wake, true);
@@ -65,7 +70,8 @@ export class Game {
     const away = () => { this.input.letGo(); if (this.screen === 'playing' || this.screen === 'countdown') this.pause(); };
     window.addEventListener('blur', away);
     const seen = (visible: boolean) => {
-      if (!visible) { away(); if (!this.live) void this.conductor?.pause(); }
+      this.visible = visible;
+      if (!visible) { away(); if (!this.live) this.conductor?.pause(); }
       else if (!this.live && this.conductor?.paused) void this.conductor.resume();
     };
     document.addEventListener('visibilitychange', () => seen(!document.hidden));
@@ -99,6 +105,7 @@ export class Game {
   private show() {
     this.live = false;
     this.begin('normal', Math.floor(Math.random() * 1e9), 0.6);
+    if (!this.visible) this.conductor!.pause();
   }
 
   private begin(difficulty: Difficulty, seed: number, leadIn: number) {
@@ -110,27 +117,28 @@ export class Game {
     this.songShown = -1;
     this.missAt = this.cheerAt = -99;
     this.leads.index = -1;
-    this.hits = 0;
     this.input.letGo();
     this.conductor!.start(seed, leadIn);
     this.mixVolumes();
     this.updateHud({ judgment: null, timing: '', difficulty, banner: '' });
   }
 
-  async play(difficulty: Difficulty, seed = Math.floor(Math.random() * 1e9)) {
+  play(difficulty: Difficulty, seed = Math.floor(Math.random() * 1e9)) {
     this.wake();
     clearTimeout(this.countTimer);
+    this.keepBest();
     this.live = true;
     this.ui.set({ screen: 'playing', results: null });
-    if (this.conductor!.paused) await this.conductor!.resume();
+    this.bestBefore = this.ui.get().bests[difficulty]?.score ?? 0;
     this.begin(difficulty, seed, LEAD_IN);
   }
-  restart() { return this.play(this.difficulty, this.seed); } // same song again
+  restart() { this.play(this.difficulty, this.seed); } // same song again
 
   pause() {
     clearTimeout(this.countTimer);
+    this.keepBest();
     this.input.letGo();
-    void this.conductor!.pause();
+    this.conductor!.pause();
     this.go('paused');
   }
 
@@ -145,27 +153,36 @@ export class Game {
     tick(3);
   }
   private async unfreeze() {
-    await this.conductor!.resume();
-    if (this.screen !== 'countdown') { void this.conductor!.pause(); return; }
+    if (!(await this.conductor!.resume())) return; // paused again in the meantime
     this.go('playing');
     // Long notes keep going only if you are holding the key again
     for (let lane = 0; lane < 4; lane++) if (!this.input.down[lane]) this.judge.release(lane, this.now());
   }
 
-  // Leaving a run: show how it went, unless nothing was played
-  async finish() {
+  // Saves a new best score. Runs on every pause and restart too, so a good run is never lost.
+  private keepBest() {
     const j = this.judge;
     const { bests } = this.ui.get();
+    if (!this.live || !j.judged || j.score <= (bests[this.difficulty]?.score ?? 0)) return;
+    const next = { ...bests, [this.difficulty]: { score: Math.round(j.score), accuracy: j.accuracy, combo: j.bestCombo } };
+    this.ui.set({ bests: next });
+    save(this.settings, next);
+  }
+
+  // Leaving a run: show how it went, unless nothing was played
+  finish() {
+    if (!this.live) return;
+    const j = this.judge;
     const difficulty = this.difficulty;
+    this.keepBest();
+    this.live = false;
+    const score = Math.round(j.score);
     if (j.judged > 0) {
-      const old = bests[difficulty];
-      const newBest = j.score > (old?.score ?? 0);
-      const result: Best = { score: Math.round(j.score), accuracy: j.accuracy, combo: j.bestCombo };
-      const next = newBest ? { ...bests, [difficulty]: result } : bests;
-      this.ui.set({ screen: 'results', bests: next, results: { ...result, difficulty, counts: { ...j.counts }, offset: Math.round(j.averageOffset * 1000), newBest } });
-      save(this.settings, next);
-    } else this.go('main');
-    if (this.conductor!.paused) await this.conductor!.resume();
+      this.ui.set({ screen: 'results', back: 'main', results: {
+        score, accuracy: j.accuracy, combo: j.bestCombo, difficulty, counts: { ...j.counts },
+        offset: Math.round(j.averageOffset * 1000), newBest: score > this.bestBefore
+      } });
+    } else this.go('main', 'main');
     this.show();
   }
 
@@ -201,7 +218,6 @@ export class Game {
     const t = performance.now() / 1000;
     if (e.type === 'hit') {
       this.stage.hit(e.note.lane, e.judgment);
-      this.hits++;
       const { combo } = this.judge;
       if (MILESTONE(combo)) {
         this.cheerAt = t;

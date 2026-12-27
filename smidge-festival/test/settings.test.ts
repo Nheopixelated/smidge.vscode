@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { bindKey, cleanBests, cleanSettings, DEFAULTS, keyName } from '../src/settings';
+import { bindKey, canBind, cleanBests, cleanSettings, DEFAULTS, keyName } from '../src/settings';
 
 test('missing or broken saves fall back to the defaults', () => {
   for (const bad of [undefined, null, 5, 'x', [], {}, { keys: 3, noteColors: 'red', music: 'loud' }]) expect(cleanSettings(bad)).toEqual(DEFAULTS);
@@ -15,6 +15,8 @@ test('one bad value does not lose the good ones', () => {
 test('two lanes can never share a key, and Escape is not allowed', () => {
   expect(cleanSettings({ keys: ['KeyA', 'KeyA', 'KeyJ', 'KeyK'] }).keys).toEqual(DEFAULTS.keys);
   expect(cleanSettings({ keys: ['Escape', 'KeyA', 'KeyJ', 'KeyK'] }).keys).toEqual(DEFAULTS.keys);
+  expect(['ControlLeft', 'AltRight', 'MetaLeft', 'F5', 'Escape', '', undefined].some(canBind)).toBe(false);
+  expect(['KeyF', 'Digit1', 'Space', 'ArrowLeft', 'ShiftLeft', 'Enter', 'Numpad4', 'Semicolon'].every(canBind)).toBe(true);
   expect(bindKey(DEFAULTS.keys, 0, 'KeyK')).toEqual(['KeyK', 'KeyF', 'KeyJ', 'KeyD']);
   expect(bindKey(DEFAULTS.keys, 3, 'Space')).toEqual(['KeyD', 'KeyF', 'KeyJ', 'Space']);
   expect(bindKey(DEFAULTS.keys, 1, 'KeyF')).toEqual(DEFAULTS.keys);
