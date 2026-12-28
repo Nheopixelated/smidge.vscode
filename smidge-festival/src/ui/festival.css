@@ -67,6 +67,12 @@ input:focus-visible, button:focus-visible { outline: 2px solid var(--cream); out
 .tab[aria-pressed='true'] { background: var(--high); color: var(--cream); }
 .tabs p { margin-left: auto; font-size: var(--small); color: var(--muted); }
 
+/* ---------- Intro, and who made it ---------- */
+.intro { position: absolute; inset: 0; overflow: hidden; } .intro canvas { display: block; image-rendering: pixelated; }
+.made-by { position: absolute; z-index: 2; right: 16px; bottom: 10px; pointer-events: none; } .made-by svg { display: block; }
+.with-songs { right: 14px; bottom: 0; }
+@media (max-width: 860px) { .with-shop { display: none; } } @media (max-width: 699px) { .made-by:not(.with-title, .with-main) { display: none; } } /* the menu fills these windows */
+
 /* ---------- Title, main menu, play, pause ---------- */
 .logo { display: grid; gap: 10px; justify-items: start; font-size: 60px; }
 .logo-a { color: var(--gold); } .logo-b { color: var(--pink); }

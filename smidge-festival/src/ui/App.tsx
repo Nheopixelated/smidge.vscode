@@ -2,6 +2,8 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Game, Screen } from '../game/Game';
 import { useStore } from '../game/store';
 import { HudView } from './Hud';
+import { Intro } from './Intro';
+import { MadeBy } from './MadeBy';
 import { PixelText } from './PixelText';
 import { Credits, Customize, Help, Main, ModeScreen, Paused, Play, ResultsScreen, SettingsScreen, Title } from './Screens';
 import { ShopScreen } from './Shop';
@@ -13,10 +15,11 @@ const depth = (screen: Screen) => DEPTH[screen] ?? 2;
 const wayTo = (from: Screen, to: Screen) => (to === 'paused' && from !== 'settings' ? 'drop' : to === 'results' ? 'end' : from === 'paused' || depth(to) >= depth(from) ? 'deeper' : 'back');
 
 export function App({ game }: { game: Game }) {
-  const { screen, count } = useStore(game.ui);
+  const { intro, screen, count } = useStore(game.ui);
   const [trail, setTrail] = useState({ screen, way: 'still' });
   if (trail.screen !== screen) setTrail({ screen, way: wayTo(trail.screen, screen) });
   const inRun = screen === 'playing' || screen === 'paused' || screen === 'countdown';
+  if (intro) return <Intro game={game} />;
   return (
     <>
       {inRun && <HudView game={game} />}
@@ -26,6 +29,7 @@ export function App({ game }: { game: Game }) {
         title: <Title game={game} />, main: <Main game={game} />, mode: <ModeScreen game={game} />, songs: <SongsScreen game={game} />, shop: <ShopScreen game={game} />, play: <Play game={game} />, customize: <Customize game={game} />,
         settings: <SettingsScreen game={game} />, help: <Help game={game} />, credits: <Credits game={game} />, paused: <Paused game={game} />, results: <ResultsScreen game={game} />
       }[screen]}</Menu></div>}
+      {!inRun && <MadeBy on={screen} />}
       <EscapeKey game={game} />
     </>
   );
