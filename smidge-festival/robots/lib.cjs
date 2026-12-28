@@ -7,7 +7,7 @@ const SONGS = [...fs.readFileSync(path.join(__dirname, '../src/music/songs.ts'),
 // FAMOUS: old tunes and recordings
 const famous = path.join(__dirname, '../src/music/famous.ts'); if (fs.existsSync(famous)) for (const m of fs.readFileSync(famous, 'utf8').matchAll(/\{ id: '([^']+)',[^\n]*?kind: '([^']+)'[^\n]*?bpm: (\d+), seed: (\d+)/g)) SONGS.push({ id: m[1], kind: m[2], bpm: +m[3], seed: +m[4] });
 // only songs this build has (the source may be newer than the build)
-if (GAME.startsWith('file:')) { const js = fs.readFileSync(new URL('festival.js', GAME.split('?')[0]), 'utf8'); for (let i = SONGS.length; i--;) if (!js.includes(SONGS[i].id)) SONGS.splice(i, 1); }
+if (GAME.startsWith('file:')) { const page = new URL(GAME.split('?')[0]), beside = new URL('festival.js', page), js = fs.readFileSync(fs.existsSync(beside) ? beside : page, 'utf8'); // the file for friends has everything in one for (let i = SONGS.length; i--;) if (!js.includes(SONGS[i].id)) SONGS.splice(i, 1); }
 let bugs = 0;
 const check = (name, ok, more = '') => { if (!ok) bugs++; log(ok ? 'ok  ' : 'BUG ', name, more); return ok; };
 const INSTALL = `(()=>{ if(window.T)return; const f=festival; const T=window.T={fin:[],jid:0,rec:[],seed:()=>f.last?f.last[1]:f.seed};
