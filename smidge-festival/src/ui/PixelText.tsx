@@ -35,3 +35,12 @@ export const PixelText = memo(function PixelText({ text, className = '' }: { tex
     </svg>
   );
 });
+
+// A long title in as few lines as fit, about equally long. most: letters in one line
+export function rowsOf(text: string, most: number) {
+  const fill = (width: number) => { const rows: string[] = []; for (const word of text.split(' ')) { const last = rows.at(-1); if (last !== undefined && last.length + 1 + word.length <= width) rows[rows.length - 1] = `${last} ${word}`; else rows.push(word); } return rows; };
+  const best = fill(most); let width = Math.ceil(text.length / best.length);
+  while (width < most && fill(width).length > best.length) width++;
+  return fill(width);
+}
+export const Lines = ({ text, most }: { text: string; most: number }) => <span className="lines">{rowsOf(text, most).map((row, i) => <PixelText key={i} text={row} />)}</span>;

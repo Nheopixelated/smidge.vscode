@@ -16,7 +16,7 @@ import { coverColor, drawCover } from './covers';
 import { percent } from './Hud';
 import { drawMedal, MEDAL } from './medal';
 import { Picture } from './Picture';
-import { PixelText } from './PixelText';
+import { Lines, PixelText } from './PixelText';
 import { drawScene, SCENES } from './scenes';
 
 type P = { game: Game };
@@ -181,7 +181,7 @@ export const ResultsScreen = ({ game }: P) => {
         {r.song && <Picture id={r.song.id} draw={drawCover} className="cover" />}
         <div className="played">
           <Head title={!r.finished ? 'Not finished' : r.song ? 'Song complete!' : 'Nice run!'} />
-          {r.song && <PixelText text={r.song.title} />}
+          {r.song && <Lines text={r.song.title} most={18} />}
           <p>{r.song ? <>{r.song.artist ?? STYLES[r.song.style].name} · {r.song.bpm} BPM · Level {levelOf(r.song.id, r.difficulty)}{r.lanes === 5 && ' · 5 lanes'}</> : <>Endless · {r.songs} {r.songs === 1 ? 'song' : 'songs'} cleared</>}</p>
         </div>
         {graded && <div className={`medal medal-${r.grade}`}><span className="unseen">Grade {r.grade}</span><Picture id={r.grade} draw={drawMedal} w={MEDAL.w} h={MEDAL.h} className="ribbon" /></div>}

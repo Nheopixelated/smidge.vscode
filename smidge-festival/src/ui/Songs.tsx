@@ -15,7 +15,7 @@ import type { SongBest } from '../settings';
 import { calm } from './count';
 import { coverColor, drawCover, drawDisc } from './covers';
 import { Picture } from './Picture';
-import { PixelText } from './PixelText';
+import { Lines, PixelText } from './PixelText';
 import { Back, Head } from './Screens';
 import './songs.css';
 
@@ -189,14 +189,6 @@ function bend(box: HTMLElement) {
     const far = Math.min(1, Math.abs(places[i] - middle) / half), x = `${Math.round(far * far * 21) * 4}px`;
     if (c.style.marginLeft !== x) c.style.marginLeft = x;
   });
-}
-
-// A long title goes on two or three lines that are about equally long
-function Lines({ text, most }: { text: string; most: number }) {
-  const words = text.split(' '), size = Math.max(Math.ceil(text.length / Math.ceil(text.length / most)), ...words.map((w) => w.length));
-  const rows: string[] = [];
-  for (const word of words) { const last = rows.at(-1); if (last !== undefined && last.length + 1 + word.length <= Math.min(most, size + 3)) rows[rows.length - 1] = `${last} ${word}`; else rows.push(word); }
-  return <span className="lines">{rows.map((row) => <PixelText key={row} text={row} />)}</span>;
 }
 
 // Who made it. A recording also needs its license here, in its short form (Credits has the full one)

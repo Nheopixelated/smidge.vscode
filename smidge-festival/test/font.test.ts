@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { buildFont, glyphs } from '../src/ui/font';
 import { SONGS } from '../src/music/songs';
+import { rowsOf } from '../src/ui/PixelText';
 
 const known = new Set(glyphs().map((g) => String.fromCodePoint(g.code)));
 
@@ -32,4 +33,9 @@ describe('our own font', () => {
       expect(tags).toEqual([...tags].sort()); expect(tags).toContain('glyf');
     }
   });
+});
+
+it('titles use as few lines as fit, and never lose a word', () => {
+  expect(rowsOf('Monkeys Spinning Monkeys', 19)).toEqual(['Monkeys Spinning', 'Monkeys']);
+  for (const { title } of SONGS) { const rows = rowsOf(title, 18); expect(rows.join(' ')).toBe(title); expect(rows.length).toBeLessThanOrEqual(3); for (const r of rows) expect(r.length).toBeLessThanOrEqual(18); }
 });
