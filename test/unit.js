@@ -357,17 +357,19 @@ async function withFestival(run) {
   let receive;
   const count = { panels: 0, changes: 0 };
   const store = { slow: false, broken: false }; // how the memory behaves
+  const files = { pick: undefined }; // pick: the file you choose in the window that asks for one
   const panel = {
     iconPath: null, visible: true, reveal() {}, onDidDispose() {}, onDidChangeViewState() {},
     webview: { cspSource: 'https://safe.example', asWebviewUri: (u) => u, postMessage: (m) => posted.push(m), onDidReceiveMessage: (f) => { receive = f; }, html: '' }
   };
-  const vscode = { ViewColumn: { Active: 1 }, Uri: { joinPath: (...parts) => parts.join('/') }, window: { createWebviewPanel: () => { count.panels++; return panel; } } };
+  const vscode = { ViewColumn: { Active: 1 }, Uri: { joinPath: (...parts) => parts.join('/'), file: (p) => p }, window: { createWebviewPanel: () => { count.panels++; return panel; }, showSaveDialog: async () => files.pick, showOpenDialog: async () => files.pick && [files.pick] },
+    workspace: { fs: { stat: async (p) => ({ size: files[p].length }), readFile: async (p) => Buffer.from(files[p]), writeFile: async (p, x) => { files[p] = x.toString(); } } } };
   Module._load = (name, ...rest) => (name === 'vscode' ? vscode : load(name, ...rest));
   delete require.cache[require.resolve('../src/festival')];
   try {
     const { Festival } = require('../src/festival');
     const newGame = () => new Festival({ extensionUri: 'ext', globalState: { get: (k) => kept[k], update: async (k, v) => { if (store.broken) throw new Error('disk full'); if (store.slow) await new Promise((f) => setTimeout(f, 5)); kept[k] = JSON.parse(JSON.stringify(v)); } } }, () => count.changes++);
-    await run({ newGame, panel, posted, kept, count, store, receive: (m) => receive(m), save: (data) => receive({ type: 'festival-save', data }) });
+    await run({ newGame, panel, posted, kept, count, store, files, receive: (m) => receive(m), save: (data) => receive({ type: 'festival-save', data }) });
   } finally {
     Module._load = load;
     delete require.cache[require.resolve('../src/festival')];
@@ -546,6 +548,39 @@ test('the shop sells only what is there today, once, for the real price, and say
     assert.equal(posted.at(-1).saved, false);
     assert.equal((await send({ coins: 5000, buy: { id: third, day } })).refused, null);
   } finally { Date.now = realNow; }
+}));
+
+test('the save file takes everything to another computer, and nothing gets lost', () => withFestival(async ({ newGame, posted, kept, store, files, receive, save }) => {
+  newGame().open();
+  const ask = async (what) => { posted.length = 0; await receive({ type: 'festival-file', do: what }); assert.equal(posted.length, 1); return posted[0]; };
+  const result = (score) => ({ hard: { score, accuracy: 0.9, combo: 10, full: false } });
+  assert.deepEqual(await ask('save'), { type: 'festival-file', result: 'cancelled' });
+  await save({ settings: { noteSpeed: 8 }, bests: { easy: { score: 70 } }, songBests: { tune: result(500) }, gain: { coins: 900 } });
+  kept.festival.purse.bought = { crown: 400 };
+  files.pick = 'old.json';
+  store.slow = true;
+  const busy = save({ settings: { noteSpeed: 9 }, bests: {}, songBests: {}, gain: { coins: 50 } });
+  assert.equal((await ask('save')).result, 'saved');
+  await busy;
+  store.slow = false;
+  const file = JSON.parse(files['old.json']);
+  assert.equal(file.smidgeFestival, 1);
+  assert.equal(file.purse.earned, 950, 'a save that was still on its way is in the file');
+  // The new computer already has a little of its own
+  kept.festival = { settings: { noteSpeed: 2 }, bests: { easy: { score: 99 } }, songBests: { tune: result(400), other: result(1) }, purse: { earned: 30, bought: { scarf: 20 }, daily: { day: '', streak: 0, best: 3 } } };
+  const answer = await ask('load');
+  assert.equal(answer.result, 'loaded');
+  assert.deepEqual(answer.data, { settings: { noteSpeed: 9 }, bests: { easy: { score: 99 } }, songBests: { tune: result(500), other: result(1) }, purse: { earned: 950, bought: { scarf: 20, crown: 400 }, daily: { day: '', streak: 0, best: 3 } } });
+  assert.deepEqual(kept.festival, answer.data);
+  await ask('load');
+  assert.deepEqual(kept.festival, answer.data, 'loading it twice changes nothing');
+  for (const bad of ['hello', '{}', '[]', 'null', 'x'.repeat(900000)]) { files['old.json'] = bad; assert.equal((await ask('load')).result, 'wrong'); }
+  files['old.json'] = JSON.stringify(file);
+  store.broken = true;
+  assert.equal((await ask('load')).result, 'failed');
+  files.pick = 'missing.json';
+  assert.equal((await ask('load')).result, 'failed');
+  assert.deepEqual(kept.festival, answer.data);
 }));
 
 test('a full list of song results fits in one save', () => withFestival(async ({ newGame, kept, save }) => {

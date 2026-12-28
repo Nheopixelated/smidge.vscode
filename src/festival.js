@@ -2,6 +2,8 @@
 // packed in media/festival (its source code lives in the smidge-festival folder).
 const vscode = require('vscode');
 const crypto = require('crypto');
+const os = require('os');
+const path = require('path');
 const shop = require('./shop');
 
 const PLACE = 'festival';
@@ -101,6 +103,25 @@ function addToPurse(stored, gain, now = Date.now()) {
   if (gain?.buy && !refused) purse.bought[gain.buy.id] = shop.PRICES[gain.buy.id];
   return { purse, refused };
 }
+// A save file from another computer: the best of both, so loading it twice changes nothing and nothing gets lost.
+function mergePurses(own, other) {
+  const [a, b] = [own, other].map((x) => addToPurse(x).purse), last = (d) => dayNumber(d.day) || 0;
+  const later = last(b.daily) - last(a.daily) || b.daily.streak - a.daily.streak;
+  return {
+    earned: Math.max(a.earned, b.earned), bought: { ...a.bought, ...b.bought, ...a.bought },
+    daily: { ...(later > 0 ? b.daily : a.daily), best: Math.max(a.daily.best, b.daily.best) }
+  };
+}
+// The same file as in smidge-festival/src/game/backup.ts. null when it is some other file
+const MAX_FILE = 200000;
+const FILE_TYPE = { 'Smidge Festival save': ['json'] };
+function readSave(text) {
+  if (text.length > MAX_FILE) return null;
+  try {
+    const x = JSON.parse(text.replace(/^\uFEFF/, ''));
+    return isObject(x) && typeof x.smidgeFestival === 'number' ? x : null;
+  } catch { return null; }
+}
 // Something that was not sold must not stay on Smidge
 function takeOff(settings, id) {
   if (!isObject(settings?.outfit)) return settings;
@@ -158,6 +179,11 @@ class Festival {
     // Stops the music when you switch to another tab
     panel.onDidChangeViewState(() => panel.webview.postMessage({ type: 'festival-visible', visible: panel.visible }));
     panel.webview.onDidReceiveMessage((msg) => {
+      if (msg?.type === 'festival-file') {
+        return (msg.do === 'save' ? this.saveFile() : this.loadFile())
+          .catch((error) => { console.error('Smidge Festival: the save file', error); return { result: 'failed' }; })
+          .then((answer) => { if (this.panel === panel) panel.webview.postMessage({ type: 'festival-file', ...answer }); });
+      }
       if (msg?.type !== 'festival-save') return;
       return inTurn(async () => {
         const answer = await this.save(msg.data);
@@ -187,6 +213,36 @@ class Festival {
     const now = addToPurse(stored()?.purse).purse;
     const saved = JSON.stringify(now) === JSON.stringify(purse);
     return { purse: now, saved, refused: refused ?? (data.gain?.buy && !saved ? 'storage' : null) };
+  }
+
+  // Your progress in one file, to take to another computer. You choose the place; nothing is written without asking
+  async saveFile() {
+    const defaultUri = vscode.Uri.file(path.join(os.homedir(), `smidge-festival-save-${dayOf()}.json`));
+    const place = await vscode.window.showSaveDialog({ title: 'Save your Smidge Festival progress', saveLabel: 'Save', defaultUri, filters: FILE_TYPE });
+    if (!place) return { result: 'cancelled' };
+    await queue; // so the newest score is in it too
+    const { settings, bests, songBests, purse } = this.context.globalState.get(PLACE) || {};
+    await vscode.workspace.fs.writeFile(place, Buffer.from(JSON.stringify({ smidgeFestival: 1, settings, bests, songBests, purse: addToPurse(purse).purse }, null, 1)));
+    return { result: 'saved' };
+  }
+  async loadFile() {
+    const [place] = (await vscode.window.showOpenDialog({ title: 'Load your Smidge Festival progress', openLabel: 'Load', canSelectMany: false, filters: FILE_TYPE })) || [];
+    if (!place) return { result: 'cancelled' };
+    if ((await vscode.workspace.fs.stat(place)).size > MAX_FILE * 4) return { result: 'wrong' };
+    const file = readSave(Buffer.from(await vscode.workspace.fs.readFile(place)).toString('utf8'));
+    if (!file) return { result: 'wrong' };
+    let answer = { result: 'failed' };
+    await inTurn(async () => {
+      const kept = this.context.globalState.get(PLACE) || {};
+      const data = {
+        settings: isObject(file.settings) ? file.settings : kept.settings, bests: mergeBests(kept.bests, file.bests),
+        songBests: mergeSongBests(kept.songBests, file.songBests), purse: mergePurses(kept.purse, file.purse)
+      };
+      await this.context.globalState.update(PLACE, data);
+      this.onChange();
+      answer = { result: 'loaded', data };
+    });
+    return answer;
   }
 
   html(webview, screen) {
