@@ -35,6 +35,15 @@ export function App({ game }: { game: Game }) {
   );
 }
 
+// Boxes lie beside and below each other, so there an arrow goes to the nearest one on that side. If there is none, it goes round
+function near(all: HTMLElement[], here: HTMLElement, key: string) {
+  const mid = (x: HTMLElement) => { const r = x.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
+  const [x, y] = mid(here), flat = key === 'ArrowLeft' || key === 'ArrowRight', way = key === 'ArrowRight' || key === 'ArrowDown' ? 1 : -1;
+  const far = (el: HTMLElement) => { const [a, b] = mid(el), on = (flat ? a - x : b - y) * way, off = Math.abs(flat ? b - y : a - x); return on < 8 || (flat && off > 30) ? Infinity : on + off * 0.6; };
+  const there = all.filter((el) => el !== here && far(el) < Infinity).sort((a, b) => far(a) - far(b))[0];
+  return there ?? all[(all.indexOf(here) + way + all.length) % all.length];
+}
+
 // Arrow keys move between buttons, so you never need the mouse.
 function Menu({ game, way, children }: { game: Game; way: string; children: ReactNode }) {
   const box = useRef<HTMLDivElement>(null);
@@ -49,6 +58,7 @@ function Menu({ game, way, children }: { game: Game; way: string; children: Reac
       const by = e.key === 'ArrowDown' || (!slider && e.key === 'ArrowRight') ? 1 : e.key === 'ArrowUp' || (!slider && e.key === 'ArrowLeft') ? -1 : 0;
       if (!by) return;
       e.preventDefault();
+      if (box.current!.querySelector('[data-grid]')) return near(items(), here, e.key)?.focus(), game.click();
       const all = items();
       if (all.length < 2) return (box.current!.querySelector('.body') ?? box.current!).scrollBy(0, by * 90); // nothing but a Back button here, so scroll instead
       const i = all.indexOf(here);

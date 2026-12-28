@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import { DIFFICULTIES, RULES } from '../game/difficulty';
 import { balance, dailyBonus, dailySong, dayOf, finishDaily, streakNow } from '../game/coins';
 import type { Game, Screen } from '../game/Game';
@@ -11,16 +11,19 @@ import { SONGS } from '../music/songs';
 import { bindControl, canBind, DEFAULTS, FIFTH_PRESETS, HIGHWAY_PRESETS, keyName, laneColors, laneKeys, NOTE_PRESETS, type Effects, type EndlessVibe, type Moves, type PowerGlow, type SmidgeMode } from '../settings';
 import { Coins } from './Coins';
 import { calm, useCount } from './count';
+import { coverColor, drawCover } from './covers';
 import { percent } from './Hud';
+import { Picture } from './Picture';
 import { PixelText } from './PixelText';
+import { drawScene, SCENES } from './scenes';
 
 type P = { game: Game };
 
-// color: a small mark in front of the name, for the difficulties
-function Item({ game, label, note, onClick, first, color, card, children }: P & { label: string; note?: string; onClick: () => void; first?: boolean; color?: string; card?: boolean; children?: ReactNode }) {
+// color: a small mark in front of the name, for the difficulties. box: a box with a picture, large, half or small
+function Item({ game, label, note, onClick, first, color, box, children }: P & { label: string; note?: string; onClick: () => void; first?: boolean; color?: string; box?: 'large' | 'half' | 'small'; children?: ReactNode }) {
   return (
-    <button className={card ? 'item card' : 'item'} data-first={first || undefined}
-      onClick={() => { game.click(); onClick(); }} onMouseEnter={(e) => e.currentTarget.focus({ preventScroll: true })}>
+    <button className={box ? `item box ${box}` : 'item'} data-first={first || undefined}
+      style={color ? { '--own': color } as CSSProperties : undefined} onClick={() => { game.click(); onClick(); }} onMouseEnter={(e) => e.currentTarget.focus({ preventScroll: true })}>
       <span className="item-name">{color && <i className="mark" style={{ background: color }} />}<PixelText text={label} /></span>
       {note && <span className="item-note">{note}</span>}
       {children}
@@ -28,7 +31,10 @@ function Item({ game, label, note, onClick, first, color, card, children }: P & 
   );
 }
 export const Head = ({ title }: { title: string }) => <h1 className="head"><PixelText text={title} /></h1>;
-const Logo = () => <h1 className="logo"><PixelText text="Smidge" className="logo-a" /><PixelText text="Festival" className="logo-b" /></h1>;
+const Logo = () => <h1 className="logo"><i className="lanterns" aria-hidden="true">{Array.from({ length: 9 }, (_, i) => <i key={i} />)}</i><PixelText text="Smidge" className="logo-a" /><PixelText text="Festival" className="logo-b" /></h1>;
+const Scene = ({ id }: { id: string }) => <Picture id={id} draw={drawScene} className="scene" w={SCENES[id][0]} h={SCENES[id][1]} />;
+const Icon = ({ d }: { d: string }) => <svg className="icon" viewBox="0 0 11 11" aria-hidden="true" shapeRendering="crispEdges"><path d={d} fill="currentColor" /></svg>;
+const KNOBS = 'M0 2h11v1h-11zM2 0h3v5h-3zM0 8h11v1h-11zM6 6h3v5h-3z', ASK = 'M2 0h7v1h1v4h-1v1h-2v2h-3v-3h1v-1h2v-2h-3v1h-3v-2h1zM4 9h3v2h-3z', LOVE = 'M1 1h3v1h1v1h1v-1h1v-1h3v1h1v4h-1v1h-1v1h-1v1h-1v1h-1v1h-1v-1h-1v-1h-1v-1h-1v-1h-1v-1h-1v-4h1z';
 
 export const Title = ({ game }: P) => {
   useEffect(() => {
@@ -47,22 +53,19 @@ export const Title = ({ game }: P) => {
 export const Main = ({ game }: P) => (
   <div className="sheet front">
     <Logo />
-    <nav className="items">
-      <Item game={game} first label="Play" onClick={() => game.go('mode')} />
-      <Item game={game} label="Shop" onClick={() => game.go('shop')}><Coins n={balance(useStore(game.ui).purse)} /></Item>
-      <Item game={game} label="Customize" onClick={() => game.go('customize')} />
-      <Item game={game} label="Settings" onClick={() => game.go('settings', 'main')} />
-      <Item game={game} label="How to play" onClick={() => game.go('help')} />
-      <Item game={game} label="Credits" onClick={() => game.go('credits')} />
+    <nav className="boxes" data-grid>
+      <Item game={game} box="large" first label="Play" note={`${SONGS.length} songs, or one that never ends`} onClick={() => game.go('mode')}><Scene id="play" /></Item>
+      <Item game={game} box="half" label="Shop" onClick={() => game.go('shop')}><Scene id="shop" /><Coins n={balance(useStore(game.ui).purse)} /></Item>
+      <Item game={game} box="half" label="Customize" onClick={() => game.go('customize')}><Scene id="customize" /></Item>
+      <Item game={game} box="small" label="Settings" onClick={() => game.go('settings', 'main')}><Icon d={KNOBS} /></Item>
+      <Item game={game} box="small" label="How to play" onClick={() => game.go('help')}><Icon d={ASK} /></Item>
+      <Item game={game} box="small" label="Credits" onClick={() => game.go('credits')}><Icon d={LOVE} /></Item>
     </nav>
   </div>
 );
 
-// Small pixel pictures: a list with one song marked, and a loop that never ends
-const LIST = 'M0 0h2v2h-2zM3 0h9v2h-9zM0 8h2v2h-2zM3 8h9v2h-9z', MARKED = 'M0 4h2v2h-2zM3 4h9v2h-9z';
-const LOOP = 'M2 2h3v2h-3zM0 4h2v3h-2zM2 7h3v2h-3zM5 4h1v1h-1zM5 6h1v1h-1zM6 5h1v1h-1zM7 4h1v1h-1zM7 6h1v1h-1zM8 2h3v2h-3zM11 4h2v3h-2zM8 7h3v2h-3z';
-
-const SUN = 'M5 0h2v2h-2zM5 9h2v2h-2zM0 5h2v1h-2zM10 5h2v1h-2zM1 1h2v1h-2zM9 1h2v1h-2zM1 9h2v1h-2zM9 9h2v1h-2zM4 3h4v1h1v3h-1v1h-4v-1h-1v-3h1z';
+// Three covers for the box of Song Select: the song you had last, and others from all over the list
+const fan = (last: string) => [...new Set([last, ...[12, 3, 19].map((i) => SONGS[i % SONGS.length].id)])].slice(0, 3);
 
 // The song of the day. Opens the song list with it marked, so you can choose a difficulty
 function DailyCard({ game }: P) {
@@ -71,8 +74,8 @@ function DailyCard({ game }: P) {
   const done = daily.day === day;
   const days = `${streak} day${streak === 1 ? '' : 's'}`;
   return (
-    <Item game={game} card label="Daily song" note={done ? `Done for today! Your streak is ${days}. A new song comes tomorrow` : `Today: ${song.title}`} onClick={() => { game.change({ lastSong: song.id }); game.go('songs'); }}>
-      <svg className="card-art" viewBox="0 0 12 11" aria-hidden="true" shapeRendering="crispEdges"><path d={SUN} fill="currentColor" /></svg>
+    <Item game={game} box="large" label="Daily song" note={done ? `Done for today! Your streak is ${days}. A new song comes tomorrow` : `Today: ${song.title}`} onClick={() => { game.change({ lastSong: song.id }); game.go('songs'); }}>
+      <span className="scene daily-scene" style={{ '--song': coverColor(song.id) } as CSSProperties}><Picture id={song.id} draw={drawCover} className="cover" /></span>
       {!done && <span className="card-more"><Coins plus n={dailyBonus(finishDaily(daily, day).streak)} /> bonus{streak > 0 && <b> · Streak: {days}</b>}</span>}
     </Item>
   );
@@ -81,12 +84,11 @@ function DailyCard({ game }: P) {
 export const ModeScreen = ({ game }: P) => (
   <div className="sheet front">
     <Head title="Play" />
-    <nav className="items cards">
-      <Item game={game} card first label="Song Select" note="Pick a song and play it to the end" onClick={() => game.go('songs')}>
-        <svg className="card-art" viewBox="0 0 13 10" aria-hidden="true" shapeRendering="crispEdges"><path d={LIST} fill="currentColor" opacity="0.45" /><path d={MARKED} fill="currentColor" /></svg></Item>
+    <nav className="boxes" data-grid>
+      <Item game={game} box="large" first label="Song Select" note="Pick a song and play it to the end" onClick={() => game.go('songs')}>
+        <span className="scene fan">{fan(useStore(game.ui).settings.lastSong || SONGS[0].id).map((id) => <Picture key={id} id={id} draw={drawCover} className="cover" />)}</span></Item>
       <DailyCard game={game} />
-      <Item game={game} card label="Endless" note="Songs that never stop" onClick={() => game.go('play')}>
-        <svg className="card-art" viewBox="0 0 13 11" aria-hidden="true" shapeRendering="crispEdges"><path d={LOOP} fill="currentColor" /></svg></Item>
+      <Item game={game} box="large" label="Endless" note="Songs that never stop" onClick={() => game.go('play')}><Scene id="endless" /></Item>
     </nav>
     <Back game={game} />
   </div>
@@ -159,13 +161,14 @@ export const ResultsScreen = ({ game }: P) => {
   const paid = r.pay && r.pay.total > 0 ? r.pay : null;
   return (
     <div className={`sheet results ${r.song ? 'one-song' : ''} ${all ? '' : 'reveal'}`}>
-      <header>
+      <header style={r.song ? { '--song': coverColor(r.song.id) } as CSSProperties : undefined}>
+        {r.song && <Picture id={r.song.id} draw={drawCover} className="cover" />}
         <Head title={!r.finished ? 'Not finished' : r.song ? 'Song complete!' : 'Nice run!'} />
         {r.song && <div className="played"><PixelText text={r.song.title} /><p>{r.song.artist ?? STYLES[r.song.style].name} · {r.song.bpm} BPM · Level {levelOf(r.song.id, r.difficulty)}{r.lanes === 5 && ' · 5 lanes'}</p></div>}
+        {r.song && r.finished && <span className={`grade grade-${r.grade}`}><span className="unseen">Grade</span><PixelText text={r.grade} /></span>}
       </header>
       <div className="body">
         <div className="final">
-          {r.song && r.finished && <span className={`grade grade-${r.grade}`}><PixelText text={r.grade} /></span>}
           <div className="final-score">
             <span className="unseen">Score {r.score.toLocaleString('en-US')}</span>
             <span className="final-number" aria-hidden="true"><PixelText text={score.toLocaleString('en-US')} /></span>
@@ -185,12 +188,12 @@ export const ResultsScreen = ({ game }: P) => {
         <div className="breakdown">
           <dl className="facts">
             <div className="j-perfect"><dt>Perfect</dt><dd>{r.counts.perfect}</dd></div>
-            <div><dt>Accuracy</dt><dd>{percent(r.accuracy)}</dd></div>
             <div className="j-great"><dt>Great</dt><dd>{r.counts.great}</dd></div>
-            <div><dt>Best combo</dt><dd>{r.combo}</dd></div>
             <div className="j-good"><dt>Good</dt><dd>{r.counts.good}</dd></div>
-            {r.song ? r.strays > 0 && <div><dt>Extra presses</dt><dd>{r.strays}</dd></div> : <div><dt>Songs cleared</dt><dd>{r.songs}</dd></div>}
             <div className="j-miss"><dt>Miss</dt><dd>{r.counts.miss}</dd></div>
+            <div><dt>Accuracy</dt><dd>{percent(r.accuracy)}</dd></div>
+            <div><dt>Best combo</dt><dd>{r.combo}</dd></div>
+            {r.song ? r.strays > 0 && <div><dt>Extra presses</dt><dd>{r.strays}</dd></div> : <div><dt>Songs cleared</dt><dd>{r.songs}</dd></div>}
             {!r.song && r.topBpm > 0 && <div><dt>Top speed</dt><dd>{r.topBpm} BPM</dd></div>}
             {!r.song && r.strays > 0 && <div><dt>Extra presses</dt><dd>{r.strays}</dd></div>}
             {r.boosts > 0 && <div className="j-power"><dt>Smidge Power</dt><dd>+{r.boostPoints.toLocaleString('en-US')} points, used {r.boosts === 1 ? 'once' : `${r.boosts} times`}</dd></div>}
