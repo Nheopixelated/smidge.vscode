@@ -123,7 +123,7 @@ export class Conductor {
     for (;;) {
       const section = this.song.section(this.nextSection);
       if (section.start > until) break; // without this, the empty parts after a song would go on forever
-      if (this.nextEvent === 0 && section.start <= until) this.band.setTempo(section.step, Math.max(now, this.origin + section.start));
+      if (this.nextEvent === 0 && section.start <= until) this.band.setTempo(section.step, Math.max(now, this.origin + section.start), section.style);
       while (this.nextEvent < section.events.length && section.events[this.nextEvent].time <= until) {
         const e = section.events[this.nextEvent++];
         const at = this.origin + e.time;
