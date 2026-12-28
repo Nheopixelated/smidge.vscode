@@ -45,6 +45,7 @@ export class Air {
         float blink = uKind < 0.5 ? 0.35 + 0.65 * smoothstep(0.2, 0.8, sin(t * (0.5 + seed.w * 0.5) + seed.y * 50.0) * 0.5 + 0.5) : 1.0;
         vColor = vec4(mix(uOne, uTwo, step(0.6, seed.w)), road * blink * (uKind > 0.5 && uKind < 1.5 ? 0.34 : 0.8) * (0.55 + 0.45 * uWake) * smoothstep(0.0, 1.0, p.y) * smoothstep(13.0, 11.0, p.y));
         vec4 seen = viewMatrix * vec4(p, 1.0);
+        vColor.a *= smoothstep(2.0, 5.0, -seen.z); // right in front of the camera a drop would be a big grey box
         seen.xy += position.xy * uSize * (0.7 + seed.w * 0.7) * vec2(1.0, uKind > 0.5 && uKind < 1.5 ? 11.0 : 1.0);
         gl_Position = projectionMatrix * seen;
       }`, plain, { transparent: true, depthWrite: false });
