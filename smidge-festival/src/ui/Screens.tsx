@@ -56,7 +56,7 @@ export const Main = ({ game }: P) => (
   <div className="sheet front">
     <Logo />
     <nav className="boxes" data-grid>
-      <Item game={game} box="large" first label="Play" note={`${SONGS.length} songs, or one that never ends`} onClick={() => game.go('mode')}><Scene id="play" /></Item>
+      <Item game={game} box="large" first label="Play" note={`${SONGS.length} songs and Endless`} onClick={() => game.go('mode')}><Scene id="play" /></Item>
       <Item game={game} box="half" label="Shop" onClick={() => game.go('shop')}><Scene id="shop" /><Coins n={balance(useStore(game.ui).purse)} /></Item>
       <Item game={game} box="half" label="Customize" onClick={() => game.go('customize')}><Scene id="customize" /></Item>
       <Item game={game} box="small" label="Settings" onClick={() => game.go('settings', 'main')}><Icon d={KNOBS} /></Item>
@@ -78,7 +78,7 @@ function DailyCard({ game }: P) {
   return (
     <Item game={game} box="large" label="Daily song" note={done ? `Done for today! Your streak is ${days}. A new song comes tomorrow` : `Today: ${song.title}`} onClick={() => { game.change({ lastSong: song.id }); game.go('songs'); }}>
       <span className="scene daily-scene" style={{ '--song': coverColor(song.id) } as CSSProperties}><Picture id={song.id} draw={drawCover} className="cover" /></span>
-      {!done && <span className="card-more"><Coins plus n={dailyBonus(finishDaily(daily, day).streak)} /> bonus{streak > 0 && <b> · Streak: {days}</b>}</span>}
+      {!done && <span className="card-more"><Coins plus n={dailyBonus(finishDaily(daily, day).streak)} />{streak > 0 && <b> · Streak: {days}</b>}</span>}
     </Item>
   );
 }
@@ -87,7 +87,7 @@ export const ModeScreen = ({ game }: P) => (
   <div className="sheet front">
     <Head title="Play" />
     <nav className="boxes" data-grid>
-      <Item game={game} box="large" first label="Song Select" note="Pick a song and play it to the end" onClick={() => game.go('songs')}>
+      <Item game={game} box="large" first label="Song Select" note="Play one to the end" onClick={() => game.go('songs')}>
         <span className="scene fan">{fan(useStore(game.ui).settings.lastSong || SONGS[0].id).map((id) => <Picture key={id} id={id} draw={drawCover} className="cover" />)}</span></Item>
       <DailyCard game={game} />
       <Item game={game} box="large" label="Endless" note="Songs that never stop" onClick={() => game.go('play')}><Scene id="endless" /></Item>
@@ -267,17 +267,17 @@ export const Help = ({ game }: P) => {
         ['tap', 'Tap', 'Press a key when its note reaches the pad.'], ['hold', 'Hold', 'Long tail? Keep the key down until it ends.'], ['double', 'Double', 'Joined by a white line: press both together.'],
         ['combo', 'Combo', '10 hits in a row raise your points, up to ×4. A miss sets it back.'], ['power', 'Power', <>Bar half full? Press <kbd>{keyName(settings.boostKey)}</kbd> for double points.</>], ['calm', 'No spamming', 'A press without a note breaks your combo.']
       ] as [string, string, ReactNode][]).map(([id, name, what]) => <section key={id} className="lesson"><Picture id={id} draw={drawScene} w={56} h={30} className="scene" /><h2><PixelText text={name} /></h2><p>{what}</p></section>)}</div>
-      <h2 className="more">Good to know</h2>
-      <dl className="rules">
-        <div><dt>No game over</dt><dd>You can't fail. Miss as many notes as you like.</dd></div>
-        <div><dt>Grades</dt><dd>S from 95% accuracy, A from 90%, B from 80%, C from 70%, and D below that. Full combo means your combo never broke.</dd></div>
-        <div><dt>Levels</dt><dd>From 1 to 10, and up to 12 on Expert. The higher, the busier the notes.</dd></div>
-        <div><dt>Smidgets</dt><dd>Finish a song to earn them. Harder songs, good grades and full combos pay more. Stopping early pays nothing.</dd></div>
-        <div><dt>Shop</dt><dd>New things for Smidge every day. What you missed comes back within a week. A few special things can only be earned.</dd></div>
-        <div><dt>Daily song</dt><dd>The same for everybody. Finish it with at least 40% accuracy for bonus Smidgets. Come back every day and the bonus grows.</dd></div>
-        <div><dt>Endless</dt><dd>Songs flow into each other until you stop. Press Esc, then Main menu, to see your results.</dd></div>
-        <div><dt>Fifth lane</dt><dd>{settings.fifthLane ? <>It is on. Press <kbd>{keyName(settings.fifthKey)}</kbd> for the lane on the far right.</> : 'Want more? Turn it on in the settings.'} Best scores with five lanes are kept apart.</dd></div>
-      </dl></div>
+      <h2 className="more"><PixelText text="Good to know" /></h2>
+      <div className="tips">{([
+        ['heart', 'No game over', "You can't fail. Miss as many notes as you like."],
+        ['grades', 'Grades', <>Accuracy decides: <b>S</b> 95%, <b>A</b> 90%, <b>B</b> 80%, <b>C</b> 70%.</>],
+        ['levels', 'Levels', 'From 1 to 10, on Expert up to 12. Higher is busier.'],
+        ['smidget', 'Smidgets', 'Finish songs to earn them. Hard songs and good grades pay more.'],
+        ['hat', 'Shop', 'New things every day. What you missed comes back within a week.'],
+        ['daily', 'Daily song', 'Finish it with 40% or more for a bonus that grows every day.'],
+        ['forever', 'Endless', 'Songs never stop. Press Esc, then Main menu, for your results.'],
+        ['fifth', 'Fifth lane', settings.fifthLane ? <>It is on. Its key is <kbd>{keyName(settings.fifthKey)}</kbd>, on the far right.</> : 'Want more? Turn it on in the settings.']
+      ] as [string, string, ReactNode][]).map(([id, name, what]) => <section key={id} className="tip-card"><Picture id={id} draw={drawScene} w={16} h={16} className="tip-icon" /><div><h3>{name}</h3><p>{what}</p></div></section>)}</div></div>
       <div className="foot"><Back game={game} first /></div>
     </div>
   );
@@ -333,7 +333,7 @@ const MovesRow = ({ game }: P) => (
   <Choice<Moves> label="Smidge moves" hint="How big the dancing is" value={useStore(game.ui).settings.moves} options={[['gentle', 'Gentle'], ['normal', 'Normal'], ['big', 'Big']]} onChange={(moves) => game.change({ moves })} />
 );
 const GlowRow = ({ game }: P) => (
-  <Choice<PowerGlow> label="Smidge Power glow" hint="Only the light. The meter always shows" value={useStore(game.ui).settings.powerGlow} options={[['off', 'Off'], ['soft', 'Soft'], ['full', 'Full']]} onChange={(powerGlow) => game.change({ powerGlow })} />
+  <Choice<PowerGlow> label="Smidge Power glow" hint="How bright the light is" value={useStore(game.ui).settings.powerGlow} options={[['off', 'Off'], ['soft', 'Soft'], ['full', 'Full']]} onChange={(powerGlow) => game.change({ powerGlow })} />
 );
 
 // Off is the normal game. In a paused song the lanes can't change any more
@@ -427,14 +427,14 @@ const ModePick = ({ game }: P) => {
   const { settings: s } = useStore(game.ui);
   return <div className="modes" role="group" aria-label="Where Smidge performs">{MODES.map(([id, name], i) => (
     <button key={id} data-first={i === 0 || undefined} className="mode" aria-pressed={s.smidge === id} onClick={() => { game.click(); game.change({ smidge: id }); }}>
-      <Picture id={id} draw={drawScene} w={64} h={30} className="scene" /><strong><PixelText text={name} /></strong><span>{id === 'runner' ? 'Runs beside the notes and jumps on combos' : 'Sings on a stage with lights and a crowd'}</span></button>
+      <Picture id={id} draw={drawScene} w={64} h={30} className="scene" /><strong><PixelText text={name} /></strong><span>{id === 'runner' ? 'Runs beside the notes' : 'Sings on a stage'}</span></button>
   ))}</div>;
 };
 
 // Everything about looks. Customize is this, and so is a page of the settings
 const Looks = ({ game }: P) => <><ModePick game={game} /><div className="two"><MovesRow game={game} /><GlowRow game={game} /></div><HighwayColors game={game} /><NoteColors game={game} /></>;
 
-const PAGES = [['play', 'Playing'], ['sound', 'Sound and picture'], ['looks', 'Smidge and colors']] as const;
+const PAGES = [['play', 'Playing'], ['sound', 'Sound'], ['looks', 'Looks']] as const;
 export const SettingsScreen = ({ game }: P) => {
   const { settings: s } = useStore(game.ui);
   const [page, setPage] = useState<(typeof PAGES)[number][0]>('play');
@@ -451,8 +451,8 @@ export const SettingsScreen = ({ game }: P) => {
         {page === 'sound' && <>
           <Slider label="Music" hint="How loud the songs are" min={0} max={1} step={0.05} value={s.music} show={`${Math.round(s.music * 100)}%`} onChange={(music) => game.change({ music })} />
           <Slider label="Sound effects" hint="Hits, menus and Smidge" min={0} max={1} step={0.05} value={s.sfx} show={`${Math.round(s.sfx * 100)}%`} onChange={(sfx) => { game.change({ sfx }); game.click(); }} />
-          <Choice<Effects> label="Visual effects" hint="Choose Low if the game stutters" value={s.effects} options={[['low', 'Low'], ['medium', 'Medium'], ['high', 'High']]} onChange={(effects) => game.change({ effects })} /></>}
-        {page === 'looks' && <Looks game={game} />}
+        </>}
+        {page === 'looks' && <><Choice<Effects> label="Visual effects" hint="Choose Low if the game stutters" value={s.effects} options={[['low', 'Low'], ['medium', 'Medium'], ['high', 'High']]} onChange={(effects) => game.change({ effects })} /><Looks game={game} /></>}
       </div>
       <div className="foot"><Back game={game} to="back" /><button className="small-button" onClick={() => game.change({ ...DEFAULTS, keys: [...DEFAULTS.keys], noteColors: [...DEFAULTS.noteColors], outfit: s.outfit })}>Reset everything</button></div>
     </div>

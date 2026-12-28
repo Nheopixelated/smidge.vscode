@@ -20,7 +20,7 @@
 .sleeve .disc { position: absolute; left: calc(var(--cover) * 0.4); top: calc(var(--cover) * 0.04); width: calc(var(--cover) * 0.92); height: calc(var(--cover) * 0.92); animation: out 0.2s 0.1s steps(4) backwards; }
 .disc.turning { animation: turn 1.8s steps(12) infinite; }
 @keyframes out { from { transform: translateX(-60px); } } @keyframes turn { to { transform: rotate(1turn); } }
-.daily { flex: none; padding: 0 7px; background: var(--stamp); color: var(--cream); font-size: 13px; line-height: 20px; }
+.daily { flex: none; padding: 0 7px; background: var(--stamp); color: var(--cream); font-size: 16px; line-height: 20px; }
 .sleeve .daily { position: absolute; left: -5px; top: 12px; padding: 2px 10px; }
 .best-song { align-self: end; justify-self: end; display: grid; justify-items: end; text-align: right; line-height: 1.3; font-variant-numeric: tabular-nums; }
 .best-song small { color: var(--muted); font-size: var(--small); } .best-song b { font-size: var(--lead); } .best-song em { font-style: normal; font-weight: 700; font-size: var(--small); color: var(--gold); }
@@ -47,7 +47,7 @@
 .song-face { height: 100%; display: flex; align-items: center; gap: 14px; padding-right: 16px; background: var(--plum); box-shadow: -6px 0 var(--song), 0 4px var(--drop), -6px 4px var(--drop); transition: transform 0.1s steps(3); }
 .song .cover { flex: none; width: 64px; height: 64px; margin-left: 2px; }
 .song-title { flex: 1; min-width: 0; display: grid; gap: 6px; font-size: var(--px-label); } .song-title small { display: flex; align-items: center; gap: 7px; font-size: var(--small); line-height: 1.25; color: var(--muted); white-space: nowrap; }
-.song-level { flex: none; width: 52px; align-self: stretch; margin: 4px -12px 4px 0; display: grid; align-content: center; justify-items: center; gap: 6px; background: var(--night); color: var(--level); font-size: 20px; } .song-level small { font-size: 13px; line-height: 1; color: var(--muted); }
+.song-level { flex: none; width: 58px; align-self: stretch; margin: 4px -12px 4px 0; display: grid; align-content: center; justify-items: center; gap: 6px; background: var(--night); color: var(--level); font-size: 20px; } .song-level small { font-size: 16px; line-height: 1; color: var(--muted); }
 .song .grade { flex: none; display: grid; font-size: 20px; } .song .grade-S { color: var(--gold); }
 .song:hover .song-face { background: var(--raised); transform: translateX(-10px); }
 .song.on { z-index: 1; } .song.on .song-face { margin-block: -5px; height: 78px; background: var(--cream); color: var(--ink); transform: translateX(-28px); margin-right: -28px; padding-right: 44px; box-shadow: -8px 0 var(--song), 0 6px var(--drop), -8px 6px var(--drop); }
@@ -61,18 +61,18 @@
 /* ---------- Sizes ---------- */
 @media (min-width: 1700px) and (min-height: 900px) {
   .songs { --cover: 320px; } .songs-bar { min-height: 86px; } .songs-bar .head { font-size: 35px; } .songs-foot { min-height: 78px; } .pick { padding-block: 28px; gap: 18px; } .marked { gap: 30px 0; }
-  .song-list { grid-auto-rows: 100px; gap: 12px; padding-block: calc(50cqh - 50px); padding-left: 56px; } .song { height: 100px; } .song .cover { width: 96px; height: 96px; } .song-face { gap: 20px; } .song.on .song-face { height: 112px; margin-block: -6px; } .song-level { width: 70px; font-size: 30px; } .song-level small { font-size: 15px; } .song .grade { font-size: 30px; }
+  .song-list { grid-auto-rows: 100px; gap: 12px; padding-block: calc(50cqh - 50px); padding-left: 56px; } .song { height: 100px; } .song .cover { width: 96px; height: 96px; } .song-face { gap: 20px; } .song.on .song-face { height: 112px; margin-block: -6px; } .song-level { width: 70px; font-size: 30px; } .song-level small { font-size: 16px; } .song .grade { font-size: 30px; }
   .best-song .grade { font-size: 55px; padding: 13px; } .level { font-size: 15px; padding-block: 14px 12px; gap: 12px; } .level-number { font-size: 35px; } .play-song { min-height: 72px; font-size: 35px; } .play-song svg:first-child { height: 35px; } .pips i { height: 14px; }
 }
 @media (max-height: 740px) { .songs { --cover: 128px; } .pick { gap: 9px; } .marked { gap: 13px 0; } .best-song .grade { font-size: 25px; } }
 @media (max-width: 960px) {
-  .songs-foot .hints { display: none; } .songs-bar { flex-wrap: wrap; } .songs-bar .head { font-size: 20px; } .tab { padding-inline: 7px; } .songs-bar .small-button { padding-inline: 8px; white-space: nowrap; }
+  .songs-foot .hints { display: none; } .songs-bar { flex-wrap: wrap; } .songs-bar .head { font-size: 20px; } .tab { padding-inline: 7px; } .songs-bar { column-gap: 12px; padding-inline: 14px; } .songs-tools { gap: 9px; } .songs-bar .small-button { padding-inline: 6px; white-space: nowrap; }
   .levels { gap: 10px; } .song-title { font-size: 10px; } .song-list { padding-left: 32px; } .wheel { width: 100%; }
 }
 /* A tall, narrow window: the marked song above the wheel */
 @media (max-width: 699px) {
   .at-songs { --board: 100vw; } .songs { --cover: 96px; grid-template: auto auto minmax(0, 1fr) auto / minmax(0, 1fr); } .pick { padding-block: 12px 14px; background: var(--plum); z-index: 1; } .at-songs .board { visibility: hidden; }
   .songs-bar { min-height: 0; padding-block: 8px; } .songs-tools { gap: 10px; }
-  .marked { grid-template-columns: auto minmax(0, 1fr) auto; gap: 9px 14px; } .about-song { grid-area: 1 / 2; align-self: end; } .about-song .lines { font-size: 15px; } .about-song p:not(.facts-song) { display: none; } .best-song { grid-area: 1 / 3; } .best-song small, .best-song em { display: none; } .sleeve { width: calc(var(--cover) + 18px); } .sleeve .disc { left: 24px; }
+  .marked { grid-template-columns: auto minmax(0, 1fr) auto; gap: 9px 14px; } .about-song { grid-area: 1 / 2; align-self: end; } .about-song .lines { font-size: 16px; } .about-song p:not(.facts-song) { display: none; } .best-song { grid-area: 1 / 3; } .best-song small, .best-song em { display: none; } .sleeve { width: calc(var(--cover) + 18px); } .sleeve .disc { left: 24px; }
   .level-about { display: none; } .level { padding-block: 6px; gap: 6px; } .level-number { font-size: 20px; } .play-song { min-height: 38px; font-size: 20px; } .play-song svg:first-child { height: 20px; }
 }
