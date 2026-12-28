@@ -12,7 +12,7 @@ fs.writeFileSync(path.join(proj, 'broken.json'), '{ "a": 1,, }\n');
 fs.mkdirSync(path.join(proj, 'pictures')); fs.writeFileSync(path.join(proj, 'pictures', 'hero.png'), '');
 const udd = path.join(sandbox, 'data'), ext = path.join(sandbox, 'ext'), cfg = path.join(sandbox, 'claude');
 fs.mkdirSync(path.join(udd, 'User'), { recursive: true }); fs.mkdirSync(ext); fs.mkdirSync(cfg);
-fs.writeFileSync(path.join(udd, 'User', 'settings.json'), '{\n  // my own note\n  "editor.fontSize": 13,\n  "security.workspace.trust.enabled": false,\n  "window.dialogStyle": "custom",\n  "telemetry.telemetryLevel": "off", "update.mode": "none"\n}\n');
+fs.writeFileSync(path.join(udd, 'User', 'settings.json'), '{\n  // my own note\n  "editor.fontSize": 13,\n  "security.workspace.trust.enabled": false,\n  "window.dialogStyle": "custom",\n  "files.simpleDialog.enable": true,\n  "telemetry.telemetryLevel": "off", "update.mode": "none"\n}\n');
 const env = { ...process.env, CLAUDE_CONFIG_DIR: cfg }; delete env.ELECTRON_RUN_AS_NODE;
 for (const k of Object.keys(env)) if (/^VSCODE_|^ELECTRON_|^CLAUDE_CODE|^CLAUDECODE|^PSExecutionPolicy|^PSModulePath/i.test(k)) delete env[k];
 const common = [`--user-data-dir=${udd}`, `--extensions-dir=${ext}`];

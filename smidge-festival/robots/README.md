@@ -16,6 +16,7 @@ npm run robots -- saves     only one
 | `random` | Random keys, clicks and interruptions, and whether the game ever gets into an impossible state |
 | `five` | The fifth lane, and that its records stay apart |
 | `saves` | Old, broken and new saves, and two tabs |
+| `savefile` | Saving your game to a file and loading it on an empty computer |
 | `endless` | The note after each song, and Speed climb |
 | `preview` | Previews in the song list |
 | `end` | Awkward moments in the last seconds of a song |
