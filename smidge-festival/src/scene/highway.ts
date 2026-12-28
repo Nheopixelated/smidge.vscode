@@ -2,7 +2,8 @@
 import * as THREE from 'three';
 import type { Judgment } from '../game/judge';
 import { keyName, laneColors, laneKeys, type Settings } from '../settings';
-import { blockGeometry } from './blocks';
+import { FONT } from '../ui/PixelText';
+import { blockGeometry, type Block } from './blocks';
 import { extraSide, LANE, laneX, REACH, ROAD, type View } from './view';
 import { pace } from '../smidge/motion';
 
@@ -47,7 +48,7 @@ const roadFragment = `
     float laneLine = 1.0 - smoothstep(0.012, 0.012 + fwidth(across) * 1.3, edge);
     vec3 tint = uLane[lane];
     float middle = 1.0 - abs(fract(across) - 0.5) * 2.0;
-    vec3 color = uBase * (0.6 + 0.08 * uPulse) * (1.0 + made(vec2(vPlace.x, ahead + uGone)) * (1.0 - smoothstep(14.0, 34.0, ahead)) * 0.62) + tint * 0.035 * middle;
+    vec3 color = uBase * (0.6 + 0.08 * uPulse) * (1.0 + made(vec2(vPlace.x, ahead + uGone)) * (1.0 - smoothstep(16.0, 40.0, ahead)) * 0.95) + tint * 0.035 * middle;
     color += uLine * (beatLine * (1.0 - uQuiet) * (0.7 + 0.15 * uPulse) + laneLine * 0.28) * (1.0 + uPower * 0.35);
     float press = uPress[lane] * step(-0.2, ahead) * exp(-max(ahead, 0.0) * 0.16);
     color += tint * press * (0.16 + 0.34 * middle);
@@ -60,6 +61,24 @@ const roadFragment = `
 const noteShape = () => blockGeometry([
   [0, 0, 0, 1, 0.1, 0.5, '#4a4a4a'], [0, 0.1, 0, 0.94, 0.1, 0.44, '#c8c8c8'], [0, 0.2, 0, 0.84, 0.04, 0.34, '#ffffff']
 ]);
+
+// The border of the road. Its color is the player's own, so every place only changes the shape. It repeats every 4,
+// starts exactly at the edge and only grows outwards. x is the distance from the road; the grey is how bright that part is
+const LAP = 4, FULL = '#ffffff', DIM = '#8c8c8c', DARK = '#4a4a4a';
+const each = (n: number, draw: (z: number, i: number) => Block[]): Block[] => Array.from({ length: n }, (_, i) => draw(((i + 0.5) * LAP) / n, i)).flat();
+const BORDERS: Block[][] = [
+  [[0.06, 0, 2, 0.12, 0.16, 4, FULL], ...each(4, (z) => [[0.1, 0, z, 0.2, 0.25, 0.24, DIM], [0.1, 0.25, z, 0.14, 0.05, 0.16, FULL]])], // market: a kerb with round stones
+  [[0.05, 0, 2, 0.1, 0.1, 4, FULL], ...each(8, (z, i): Block[] => [[0.1 + (i % 2) * 0.05, 0.06, z, 0.14, 0.13 + (i % 3) * 0.04, 0.54, i % 2 ? DIM : FULL]])], // forest: a grown root
+  [[0.05, 0, 2, 0.1, 0.12, 4, FULL], ...each(8, (z, i): Block[] => [[0.12, 0, z, 0.22, 0.24, 0.24, i % 2 ? DIM : FULL]])], // toys: beads on a string
+  [[0.04, 0, 2, 0.08, 0.08, 4, FULL], [0.12, 0.2, 2, 0.07, 0.07, 4, FULL], ...each(2, (z) => [[0.12, 0, z, 0.1, 0.34, 0.12, DARK]])], // neon: two tubes of light in holders
+  [[0.06, 0, 2, 0.12, 0.14, 4, FULL], ...each(4, (z) => [[0.1, 0.1, z, 0.2, 0.2, 0.5, DIM], [0.1, 0.3, z, 0.2, 0.03, 0.5, FULL]])], // castle: battlements
+  [[0.04, 0, 2, 0.08, 0.08, 4, FULL], ...each(2, (z) => [[0.13, 0, z, 0.14, 0.34, 0.14, DIM], [0.13, 0.34, z, 0.2, 0.05, 0.2, FULL]]), ...each(8, (z, i): Block[] => [[0.13, [0.24, 0.17, 0.17, 0.24][i % 4], z, 0.06, 0.06, 0.52, FULL]])], // islands: a rope that hangs between posts
+  [[0.05, 0, 2, 0.1, 0.1, 4, FULL], ...each(4, (z, i): Block[] => [[0.1, 0, z, 0.18, 0.2, 0.86, i % 2 ? DIM : FULL]])] // street: painted kerb
+];
+export const borders = BORDERS.map((parts) => {
+  const all: Block[] = []; for (let k = 0; k < 15; k++) for (const [x, y, z, ...rest] of parts) all.push([ROAD / 2 + x, y - 0.08, 4 - k * LAP - z, ...rest]);
+  return blockGeometry(all);
+});
 
 export class Highway {
   readonly object = new THREE.Group();
@@ -97,10 +116,11 @@ export class Highway {
     });
     const length = 54;
     this.floor = new THREE.Mesh(new THREE.PlaneGeometry(ROAD, length).rotateX(-Math.PI / 2).translate(0, 0, 4 - length / 2), this.road);
-    this.rails = new THREE.MeshBasicMaterial();
+    this.rails = new THREE.MeshBasicMaterial({ vertexColors: true });
     this.object.add(this.floor);
     for (const side of [-1, 1]) {
-      const rail = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.2, length).translate(side * (ROAD / 2 + 0.06), 0.02, 4 - length / 2), this.rails);
+      const rail = new THREE.Mesh(borders[0], this.rails); // the left one is turned round, so both begin at the road
+      rail.rotation.y = side < 0 ? Math.PI : 0;
       this.object.add(rail);
       this.sides.push(rail);
     }
@@ -119,7 +139,7 @@ export class Highway {
       }
       group.add(new THREE.Mesh(new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2), fill));
       const sign = new THREE.Mesh(new THREE.PlaneGeometry(1, 0.5).rotateX(-Math.PI / 2 + 0.35), label);
-      sign.position.set(0, 0.1, 0.72);
+      sign.position.set(0, 0.2, 0.9); // high enough to stay above the road when the pad goes down
       group.add(sign);
       this.object.add(group);
       this.pads.push({ group, ring, fill, label, heat: 0, dip: 0, gold: 0, dull: 0 });
@@ -150,7 +170,11 @@ export class Highway {
   }
 
   // gone: how far the road has moved, so its stones come towards you with the notes
-  surface(kind: number, gone: number) { this.road.uniforms.uSurface.value = kind; this.road.uniforms.uGone.value = ((gone % 228) + 228) % 228; }
+  surface(kind: number, gone: number) {
+    this.road.uniforms.uSurface.value = kind; this.road.uniforms.uGone.value = ((gone % 228) + 228) % 228;
+    const step = ((gone % LAP) + LAP) % LAP;
+    this.sides.forEach((rail, i) => { if (rail.geometry !== borders[kind]) rail.geometry = borders[kind]; rail.position.z = i ? step : step - 52; });
+  }
 
   apply(s: Settings) {
     this.colors = laneColors(s, 5).map((c) => new THREE.Color(c)); // the fifth pad is ready but hidden
@@ -267,19 +291,26 @@ export class Highway {
 }
 const WHITE = new THREE.Color('#ffffff');
 
-function keyTexture(text: string) {
-  const canvas = document.createElement('canvas');
-  canvas.width = 256;
-  canvas.height = 128;
-  const c = canvas.getContext('2d')!;
-  c.fillStyle = '#ffffff';
-  c.textAlign = 'center';
-  c.textBaseline = 'middle';
-  let size = 104;
-  do c.font = `800 ${size}px "Segoe UI", system-ui, sans-serif`; while (c.measureText(text).width > 236 && (size -= 6) > 20);
-  c.fillText(text, 128, 66);
+// Letters for the keys, in the same big pixels as the rest of the game. These are the ones the game's alphabet doesn't have
+const MORE: Record<string, string> = {
+  '←': '..#../.##../#####/.##../..#..', '→': '..#../..##./#####/..##./..#..', '↑': '..#../.###./#####/..#../..#..', '↓': '..#../..#../#####/.###./..#..',
+  ';': './#/./#/#', '[': '##/#./#./#./##', ']': '##/.#/.#/.#/##', '\\': '#../#../.#./..#/..#', '=': '.../###/.../###/...', '`': '#./.#/../../..'
+};
+export function keyTexture(text: string) {
+  const canvas = document.createElement('canvas'); canvas.width = 256; canvas.height = 128;
+  const c = canvas.getContext('2d')!; c.fillStyle = '#ffffff';
+  const signs = [...text].map((ch) => FONT[ch] ?? MORE[ch]);
+  if (signs.every(Boolean)) {
+    const rows = signs.map((x) => x.split('/')), wide = rows.reduce((n, r) => n + r[0].length + 1, -1), px = Math.max(4, Math.min(19, Math.floor(248 / wide)));
+    let x = Math.round((256 - wide * px) / 2); const y = Math.round((128 - 5 * px) / 2);
+    for (const r of rows) { r.forEach((row, j) => { for (let i = 0; i < row.length; i++) if (row[i] === '#') c.fillRect(x + i * px, y + j * px, px, px); }); x += (r[0].length + 1) * px; }
+  } else { // a letter from another alphabet, like Ö or Ж: written small with the computer's own font and then blown up, so it has pixels too
+    const small = document.createElement('canvas'); small.width = 64; small.height = 32;
+    const d = small.getContext('2d')!; d.fillStyle = '#ffffff'; d.textAlign = 'center'; d.textBaseline = 'middle';
+    let size = 28; do d.font = `800 ${size}px system-ui, sans-serif`; while (d.measureText(text).width > 60 && --size > 8);
+    d.fillText(text, 32, 17); c.imageSmoothingEnabled = false; c.drawImage(small, 0, 0, 256, 128);
+  }
   const t = new THREE.CanvasTexture(canvas);
-  t.colorSpace = THREE.SRGBColorSpace;
-  t.anisotropy = 4;
+  t.colorSpace = THREE.SRGBColorSpace; t.magFilter = THREE.NearestFilter; t.anisotropy = 4;
   return t;
 }
