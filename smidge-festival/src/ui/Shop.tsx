@@ -86,6 +86,7 @@ export const ShopScreen = ({ game }: { game: Game }) => {
   const [first] = useState(day); // how it was when you came in
   const [seen, setSeen] = useState(soldId); // so the stamp doesn't come down again on another tab
   const box = useRef<HTMLDivElement>(null);
+  const bought = useRef(-Infinity); // when you last bought something
   const coins = balance(purse);
   const shown = useCount(coins, 450);
   const feats = game.feats;
@@ -118,11 +119,11 @@ export const ShopScreen = ({ game }: { game: Game }) => {
 
   const press = (item: Item) => {
     look(item);
-    if (game.owns(item)) { game.click(outfit[item.slot] !== item.id); game.wear(item); return; }
+    if (game.owns(item)) { if (sold === item.id && performance.now() - bought.current < 700) return; /* one click too many while buying: keep it on */ game.click(outfit[item.slot] !== item.id); game.wear(item); return; }
     if (back[item.id] !== 0 || coins < item.price || buying) return game.click(false);
     if (sure !== item.id) { game.click(); return setAsked({ id: item.id, day }); }
     setAsked({ id: '', day });
-    game.buy(item);
+    if (game.buy(item)) bought.current = performance.now();
   };
 
   // Arrow keys go to the nearest button in that direction. Runs before the arrow keys of the other menus (see App.tsx)
