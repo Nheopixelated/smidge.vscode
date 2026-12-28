@@ -1,13 +1,14 @@
 // Customize: the dressing room. Everything you own, to mix and match, and paint in any color you like.
-// The last tab is the road he runs beside.
+// Below it hangs what you don't own yet: he tries it on while you rest on it. The last tab is the road he runs beside.
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Game } from '../game/Game';
-import { rarityOf } from '../game/shop';
+import { daysUntil, rarityOf } from '../game/shop';
 import { useStore } from '../game/store';
 import { findItem, ITEMS, LOOKS, sameOutfit, type Item, type Outfit, type Slot } from '../smidge/outfits';
+import { Coins, smidgets } from './Coins';
 import { PixelText } from './PixelText';
 import { Back, Head, Looks } from './Screens';
-import { Check, Gem, Wall, Wearing } from './Shop';
+import { Check, Gem, wait, Wall, Wearing } from './Shop';
 import './dress.css';
 
 type Tab = Slot | 'looks' | 'road';
@@ -23,14 +24,18 @@ export function DressScreen({ game }: { game: Game }) {
   const { settings: { outfit, looks } } = useStore(game.ui);
   const [tab, setTab] = useState<Tab>(game.closet);
   const [at, setAt] = useState<Item | null>(null); // the item the note is about
+  const { day } = useStore(game.shop);
   const [said, setSaid] = useState('');
-  const open = (next: Tab) => { if (next === 'road') return game.go('customize'); game.closet = next; setTab(next); setAt(null); setSaid(''); };
-  const mine = ITEMS.filter((i) => i.slot === tab && game.owns(i)), all = ITEMS.filter((i) => i.slot === tab);
+  const [tried, setTried] = useState<Item | null>(null); // not yours: only to see how it looks
+  const open = (next: Tab) => { if (next === 'road') return game.go('customize'); game.closet = next; setTab(next); about(); };
+  const all = ITEMS.filter((i) => i.slot === tab), mine = all.filter((i) => game.owns(i)), others = all.filter((i) => !game.owns(i));
   const paint = outfit.paint ?? '';
 
   // Drag Smidge to turn him around. A cape shows him from behind first
-  const back = tab === 'body' && Boolean(findItem(outfit.body)?.extra?.behind);
-  useEffect(() => { game.stage.turnAround = back; return () => { game.stage.turnAround = false; }; }, [game, back]);
+  const back = tab === 'body' && Boolean((tried ?? findItem(outfit.body))?.extra?.behind);
+  useEffect(() => { game.tryOn(tried); }, [game, tried]);
+  useEffect(() => () => game.tryOn(null), [game]);
+  useEffect(() => { game.stage.turnAround = back; return () => { game.stage.turnAround = false; }; }, [game, back, tried]);
   const drag = useRef<number | null>(null);
   useEffect(() => {
     const down = (e: PointerEvent) => { if (!(e.target as HTMLElement).closest('.menu')) drag.current = e.clientX; };
@@ -40,8 +45,9 @@ export function DressScreen({ game }: { game: Game }) {
     return () => { window.removeEventListener('pointerdown', down); window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); };
   }, [game]);
 
-  const about = (item?: Item) => { setAt(item ?? null); setSaid(''); };
-  const put = (change: Partial<Outfit>, say = '') => { game.click(); setSaid(say); game.dressUp(change); };
+  const about = (item?: Item) => { setAt(item ?? null); setSaid(''); setTried(null); };
+  const attempt = (item: Item) => { setAt(item); setSaid(''); setTried(item); };
+  const put = (change: Partial<Outfit>, say = '') => { game.click(); setTried(null); setSaid(say); game.dressUp(change); };
   const surprise = () => {
     const from = (slot: Slot) => { const own = ITEMS.filter((i) => i.slot === slot && game.owns(i)).map((i) => i.id); if (slot !== 'color') own.push(''); return own[Math.floor(Math.random() * own.length)]; };
     let next = outfit;
@@ -60,8 +66,21 @@ export function DressScreen({ game }: { game: Game }) {
       </button>
     );
   };
-  const more = all.length - mine.length;
-  const shop = more > 0 && <button className="dress-more" onClick={() => { game.click(); game.go('shop'); }}><b>{more} more</b><span>in the shop</span></button>;
+  // Something you don't own: how to get it, in short on the tile and in a sentence in the note
+  const feats = game.feats, away = (item: Item) => daysUntil(item.id, day);
+  const got = (item: Item) => Math.min(item.goal!.need, item.goal!.have(feats));
+  const how = (item: Item) => item.goal ? `${item.goal.text} to get it (${got(item)} of ${item.goal.need}).` : away(item) === 0 ? `In the shop today for ${smidgets(item.price)}. Press to go there.` : `${smidgets(item.price)}. ${wait(away(item)!)}.`;
+  const tile = (item: Item, slot: Slot) => {
+    const now = !item.goal && away(item) === 0;
+    return (
+      <button key={item.id} className={`dress-tile ${tried === item ? 'is-tried' : ''}`} data-other={item.id} aria-label={`${item.name}, not yours yet. ${how(item)}`}
+        onFocus={() => attempt(item)} onMouseEnter={() => attempt(item)} onClick={() => { game.click(now); if (now) game.go('shop'); else attempt(item); }}>
+        <Wearing outfit={{ color: slot === 'color' ? item.id : outfit.color, hat: '', face: '', body: '', ...(slot === 'color' ? {} : { paint, [slot]: item.id }) }} close={slot} />
+        <b>{item.name}</b>
+        {item.goal ? <small>{got(item)} of {item.goal.need}</small> : now ? <small className="now"><Coins n={item.price} /></small> : <small>{away(item) === 1 ? 'Tomorrow' : `In ${away(item)} days`}</small>}
+      </button>
+    );
+  };
 
   const page = () => {
     if (tab === 'looks') return (
@@ -85,8 +104,9 @@ export function DressScreen({ game }: { game: Game }) {
         <div className="shop-list">
           {slot !== 'color' && card('nothing', NOTHING[slot], !outfit[slot], bare, () => put({ [slot]: '' }), { first: !outfit[slot], close: slot })}
           {mine.map((item) => card(item.id, item.name, outfit[slot] === item.id, { ...bare, [slot]: item.id }, () => put({ [slot]: item.id }), { item, first: outfit[slot] === item.id, close: slot }))}
-          {shop}
         </div></section>
+      {others.length > 0 && <section><div className="shop-kind"><h2>Not yours yet</h2><small>Rest on one to try it on</small></div>
+        <div className="dress-tiles" role="group" aria-label="Not yours yet">{others.map((item) => tile(item, slot))}</div></section>}
     </>;
   };
   return (
@@ -96,7 +116,7 @@ export function DressScreen({ game }: { game: Game }) {
       <div className="shop-items" key={tab}>{page()}</div>
       <div className="shop-foot"><Back game={game} />
         <div className={`shop-note ${at || said ? 'at' : ''}`} role="status">{at && <PixelText text={at.name} />}
-          <p>{!game.stage.canDress ? "Your own Smidge can't wear these. They only fit the block Smidge." : said || at?.about || 'Drag Smidge to turn him around.'}</p></div></div>
+          <p>{!game.stage.canDress ? "Your own Smidge can't wear these. They only fit the block Smidge." : said || (tried ? `Only trying it on. ${how(tried)}` : at?.about) || 'Drag Smidge to turn him around.'}</p></div></div>
     </div>
   );
 }

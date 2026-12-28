@@ -74,6 +74,8 @@ export function Wearing({ outfit, close }: { outfit: Outfit; close?: Slot }) {
   );
 }
 
+export const wait = (n: number) => (n === 1 ? 'Back tomorrow' : `Back in ${n} days`);
+
 // Only this part is drawn again each second. Always worked out from the clock, so sleep can't make it wrong
 function Sign({ game }: { game: Game }) {
   const [left, setLeft] = useState(() => countdown(game.shopResets - Date.now()));
@@ -168,7 +170,6 @@ export const ShopScreen = ({ game }: { game: Game }) => {
   }, [game]);
 
   const worn = (item: Item) => outfit[item.slot] === item.id && game.owns(item);
-  const wait = (n: number) => (n === 1 ? 'Back tomorrow' : `Back in ${n} days`);
   // What the card says about getting it, and the look that goes with it
   const state = (item: Item): [string, ReactNode] => {
     if (buying === item.id) return ['sure', <span className="shop-sure">Buying...</span>];
