@@ -6,7 +6,7 @@ import { fileName, packSave, readSave, type FileResult } from './game/backup';
 import type { Answer } from './game/till';
 import { ENDLESS_5, songOf } from './game/lanes';
 import { findSong, RETIRED } from './music/songs';
-import { cleanOutfit, DEFAULT_OUTFIT, type Outfit } from './smidge/outfits';
+import { cleanLooks, cleanOutfit, DEFAULT_OUTFIT, type Kept, type Outfit } from './smidge/outfits';
 
 export type SmidgeMode = 'runner' | 'singer';
 export type Effects = 'low' | 'medium' | 'high';
@@ -36,6 +36,7 @@ export interface Settings {
   songLevel: Difficulty; // last choices in Song Select
   lastSong: string;
   outfit: Outfit; // what Smidge wears
+  looks: Kept; // outfits you kept for later
 }
 export type EndlessVibe = 'groovy' | 'mixed' | 'wild';
 export interface Best { score: number; accuracy: number; combo: number }
@@ -65,7 +66,8 @@ export const DEFAULTS: Settings = {
   climb: false,
   songLevel: 'easy', // for your first look at the song list
   lastSong: '',
-  outfit: DEFAULT_OUTFIT
+  outfit: DEFAULT_OUTFIT,
+  looks: []
 };
 
 export const NOTE_PRESETS: Record<string, string[]> = {
@@ -148,7 +150,8 @@ export function cleanSettings(raw: unknown): Settings {
     climb: r.climb === true,
     songLevel: oneOf(r.songLevel, DIFFICULTIES, DEFAULTS.songLevel),
     lastSong: typeof r.lastSong === 'string' && findSong(r.lastSong) ? r.lastSong : '',
-    outfit: cleanOutfit(r.outfit)
+    outfit: cleanOutfit(r.outfit),
+    looks: cleanLooks(r.looks)
   };
 }
 

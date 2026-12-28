@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { expect, test } from 'vitest';
 import { BlockSmidge } from '../src/smidge/BlockSmidge';
-import { cleanOutfit, DEFAULT_OUTFIT, findItem, ITEMS, owns, reached, type Feats } from '../src/smidge/outfits';
+import { cleanLooks, cleanOutfit, DEFAULT_OUTFIT, findItem, ITEMS, LOOKS, owns, reached, sameOutfit, skinOf, type Feats } from '../src/smidge/outfits';
 import { SONGS } from '../src/music/songs';
 
 const songs = (n: number, accuracy: number, full = false, level = 'easy') => Object.fromEntries(SONGS.slice(0, n).map((s) => [s.id, { [level]: { accuracy, full } }]));
@@ -54,4 +54,25 @@ test('Smidge can wear everything, changes completely, and leaves nothing behind'
   smidge.wear(DEFAULT_OUTFIT);
   expect(look()).toEqual(plain);
   smidge.dispose();
+});
+
+test('paint changes the clay and what is made of it, but never the pattern', () => {
+  const cow = findItem('cow')!.skin!, red = skinOf({ ...DEFAULT_OUTFIT, color: 'cow', paint: '#e8505b' });
+  expect(skinOf({ ...DEFAULT_OUTFIT, color: 'cow' })).toBe(cow);
+  expect(red.body).toBe('#e8505b');
+  expect(red.marks!.length).toBe(cow.marks!.length);
+  expect(red.marks!.map((m) => m[6])).toEqual(cow.marks!.map((m) => (m[6] === cow.body ? '#e8505b' : m[6])));
+  // Whatever you pick, his dark eyes stay visible and he never glares
+  const bright = (c: string) => [0.3, 0.59, 0.11].reduce((a, k, i) => a + (k * parseInt(c.slice(1 + i * 2, 3 + i * 2), 16)) / 255, 0);
+  for (const paint of ['#000000', '#0000ff', '#1a1026', '#ffffff', '#ffff00', '#00ff00']) { const b = bright(skinOf({ ...DEFAULT_OUTFIT, paint }).body); expect(b, paint).toBeGreaterThan(0.28); expect(b, paint).toBeLessThan(0.93); }
+});
+
+test('paint and kept looks: good ones are saved, broken ones are left out', () => {
+  expect(cleanOutfit({ ...DEFAULT_OUTFIT, paint: '#ABCDEF' })).toEqual({ ...DEFAULT_OUTFIT, paint: '#abcdef' });
+  for (const paint of ['', 'red', '#12345', 5, null, '#1234567']) expect('paint' in cleanOutfit({ ...DEFAULT_OUTFIT, paint })).toBe(false);
+  const cow = { color: 'cow', hat: '', face: 'nose', body: 'cape' };
+  expect(cleanLooks([cow, null, 5, { hat: 'nope' }, null])).toEqual([cow, null, null, DEFAULT_OUTFIT]);
+  for (const bad of [undefined, null, 'x', {}, [null, 3]]) expect(cleanLooks(bad)).toEqual([]);
+  expect(cleanLooks(Array(50).fill(cow))).toHaveLength(LOOKS);
+  expect([sameOutfit(cow, { ...cow, paint: '' }), sameOutfit(cow, { ...cow, paint: '#abcdef' }), sameOutfit(cow, { ...cow, hat: 'cap' })]).toEqual([true, false, false]);
 });
