@@ -1,0 +1,35 @@
+/* The colors, letters and building blocks of the game (smidge-festival/src/ui/festival.css), for every panel in VS Code.
+   Boxes are square with a hard shadow, one pixel is 3px. Nothing glows, nothing is round. */
+:root {
+  --night: #120b1b; --plum: #1d1330; --raised: #2d2145; --high: #403060; --drop: #0a0611;
+  --cream: #fff0d2; --muted: #baaace; --ink: #1d1230;
+  --gold: #ffc95c; --pink: #ff6ec7; --teal: #5cc8b8; --bad: #ffa097; --stamp: #a92f33;
+  --wood: #7b4a38; --wood-dark: #4d2c29; --paper: #fff0d2; --paper-soft: #6b4f43;
+  --px: 3px;
+  --s1: 4px; --s2: 8px; --s3: 14px; --s4: 22px; --s5: 34px;
+  /* "Smidge" is our own lettering (font.js). It is only sharp at 16, 24 and 32 pixels */
+  --letters: Smidge, var(--vscode-font-family, "Segoe UI"), sans-serif;
+  --reading: var(--vscode-font-family, "Segoe UI", sans-serif); /* for long explanations, paths and messages */
+  --code: var(--vscode-editor-font-family, Consolas, monospace);
+}
+* { box-sizing: border-box; }
+body { margin: 0; padding: 0; background: var(--plum); color: var(--cream); font: 16px/1.35 var(--letters); -webkit-font-smoothing: none; }
+h1, h2, h3, p, ul, ol, dl, dd { margin: 0; }
+button, input, select { font: inherit; color: inherit; }
+.pixels { image-rendering: pixelated; display: block; }
+
+/* A button is a block you press down */
+button { min-height: 32px; padding: 3px 12px 5px; border: 0; border-radius: 0; background: var(--raised); box-shadow: 0 var(--px) var(--drop); color: var(--cream); cursor: pointer; }
+button:hover { background: var(--high); }
+button:active { transform: translateY(var(--px)); box-shadow: none; }
+button.main { background: var(--gold); color: var(--ink); font-weight: 700; }
+button.main:hover { background: #ffdb8f; }
+button.quiet { background: none; box-shadow: none; color: var(--muted); }
+button.quiet:hover { background: var(--raised); color: var(--cream); }
+button.link { min-height: 0; padding: 0; background: none; box-shadow: none; color: var(--gold); text-align: left; overflow-wrap: anywhere; }
+button.link:hover { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
+:focus-visible { outline: var(--px) solid var(--cream); outline-offset: 2px; }
+
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+body.still * { transition: none !important; animation: none !important; }
+body.vscode-high-contrast { --plum: #000; --night: #000; --raised: #1d1330; --muted: #fff0d2; }
