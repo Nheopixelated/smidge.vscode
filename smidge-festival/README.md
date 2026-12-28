@@ -37,6 +37,10 @@ Finish songs to earn **Smidgets**. Harder songs pay more, and good grades and fu
 
 Spend them in the **Shop** on hats, colors and accessories. Eight things are for sale each day, and a countdown shows when the shop changes. *Everything* tells you when something comes back. What you buy is yours forever. Rest on something to see it on Smidge first. Six special things can't be bought, only earned: the shop shows how. Smidgets are only for fun and never cost real money.
 
+### Dress up Smidge
+
+*Customize* in the main menu is his dressing room. Everything you own hangs there, sorted into color, hat, face and body, and you can mix all of it. **Paint is free, in any color you like**, and patterns such as cow spots stay on top. Drag Smidge to turn him around, press *Surprise me* for a random outfit, and keep up to six favorites under *My looks*. The *Road* tab changes the colors of the road and the notes, and whether Smidge runs or sings.
+
 ### Smidge Power
 
 Good hits fill the **Smidge Power** bar. At 50% or more, press **Space** for double points until the bar runs out. A full bar lasts 15 seconds. If you already use Space for a lane, the key is **B** instead.
