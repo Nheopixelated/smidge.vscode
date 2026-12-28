@@ -487,6 +487,12 @@ export class Game {
     this.ui.set({ fileNews: FILE_NEWS[result] ?? '' });
   }
 
+  // The music behind the menu rests during the tap test
+  hush(quiet: boolean) {
+    if (this.live || !this.conductor) return;
+    if (quiet) this.conductor.pause(); else if (this.visible) void this.conductor.resume();
+  }
+
   private mixVolumes() {
     const c = this.conductor;
     if (!c) return;

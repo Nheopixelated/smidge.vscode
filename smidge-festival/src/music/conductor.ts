@@ -9,6 +9,9 @@ const WRITE_AHEAD = 14; // seconds of song written in advance
 
 export interface Beat { beat: number; phase: number; section: Section }
 
+// How long sound takes to leave the speakers, in seconds
+export const latencyOf = ({ outputLatency: out, baseLatency }: AudioContext) => Math.min(0.3, (Number.isFinite(out) && out > 0 ? out : 0) || baseLatency || 0);
+
 export class Conductor {
   readonly ctx: AudioContext;
   readonly band: Band;
@@ -68,11 +71,7 @@ export class Conductor {
 
   get paused() { return this.frozen !== null; }
 
-  // How long sound takes to leave the speakers
-  get latency() {
-    const out = this.ctx.outputLatency;
-    return Math.min(0.3, (Number.isFinite(out) && out > 0 ? out : 0) || this.ctx.baseLatency || 0);
-  }
+  get latency() { return latencyOf(this.ctx); }
 
   // The audio clock moves in small jumps. Comparing it with the computer's smooth clock and
   // keeping the furthest-ahead reading from the last moments irons the jumps out.

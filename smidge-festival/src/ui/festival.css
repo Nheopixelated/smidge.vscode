@@ -136,6 +136,9 @@ input:focus-visible, button:focus-visible { outline: 2px solid var(--cream); out
 .row-label span { display: block; font-weight: 600; line-height: 1.35; }
 .row-label small { display: block; color: var(--muted); font-size: var(--small); line-height: 1.35; }
 .holds { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 0; } .holds div { display: flex; flex-direction: column-reverse; justify-content: flex-end; gap: var(--s1); padding: 12px 14px; background: var(--night); } .holds dt { font-size: var(--small); color: var(--muted); } .holds dd { margin: 0; color: var(--gold); }
+.tap-test { display: grid; align-content: start; gap: var(--s4); } .tap-test > p { font-size: var(--read); } .tap-count { display: flex; align-items: center; gap: 12px; } .tap-count i { width: 24px; height: 24px; background: var(--night); } .tap-count i.lit { background: var(--gold); } .tap-count b { font-size: var(--read); }
+.tap-road { position: relative; height: 96px; background: linear-gradient(90deg, #0000 calc(50% - 2px), var(--cream) 0 calc(50% + 2px), #0000 0) var(--night); } .tap-road i { position: absolute; top: 14px; width: 6px; height: 42px; margin-left: -3px; background: #55efff99; } .tap-road b { position: absolute; top: 6px; width: 6px; height: 58px; margin-left: -3px; background: var(--gold); } .tap-road span { position: absolute; bottom: 3px; left: 10px; font-size: var(--small); color: var(--muted); } .tap-road span + span { left: auto; right: 10px; }
+.tap-answer { min-height: 48px; } .small-button.go { --face: var(--gold); color: var(--ink); }
 .file-news { min-height: 24px; margin: 0; color: var(--gold); }
 .row-control { display: flex; align-items: center; gap: var(--s3); min-width: 0; }
 output { min-width: 62px; text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }

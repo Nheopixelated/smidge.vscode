@@ -1,4 +1,4 @@
-import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { DIFFICULTIES, RULES, type Difficulty } from '../game/difficulty';
 import { balance, dailyBonus, dailySong, dayOf, finishDaily, streakNow } from '../game/coins';
 import type { Game, Screen } from '../game/Game';
@@ -7,6 +7,7 @@ import { bestId, songOf } from '../game/lanes';
 import { levelOf } from '../game/levels';
 import { allPerfect, hardest, partName, type Part, type Timing } from '../game/review';
 import { useStore } from '../game/store';
+import { COUNT_IN, GAP, measure, TapTest, TICKS } from '../game/taptest';
 import { STYLES } from '../music/song';
 import { SONGS } from '../music/songs';
 import { bindControl, canBind, DEFAULTS, FIFTH_PRESETS, HIGHWAY_PRESETS, keyName, laneColors, laneKeys, NOTE_PRESETS, type Effects, type EndlessVibe, type Moves, type PowerGlow, type SmidgeMode } from '../settings';
@@ -444,6 +445,48 @@ const ModePick = ({ game }: P) => {
 // Everything about looks. Customize is this, and so is a page of the settings
 const Looks = ({ game }: P) => <><ModePick game={game} /><div className="two"><MovesRow game={game} /><GlowRow game={game} /></div><HighwayColors game={game} /><NoteColors game={game} /></>;
 
+// Press along with a steady tick. Every press leaves a mark, and the middle one is your timing
+function TapPage({ game, close }: P & { close: () => void }) {
+  const { settings: s } = useStore(game.ui);
+  const [run, setRun] = useState(0), [presses, setPresses] = useState<number[]>([]), [beat, setBeat] = useState(-1), [over, setOver] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const test = new TapTest(game.settings.music);
+    let frame = 0, ended = 0;
+    game.hush(true); setPresses([]); setBeat(-1); setOver(false);
+    const press = (at: number) => { if (ended) return; test.press(at); setPresses([...test.presses]); };
+    const key = (e: KeyboardEvent) => {
+      if (e.code === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); return close(); }
+      if (e.ctrlKey || e.metaKey || e.altKey || (ended && performance.now() - ended > 900)) return;
+      e.preventDefault(); e.stopImmediatePropagation(); // also just after the end, so a last press can't push a button
+      if (!e.repeat) press(e.timeStamp);
+    };
+    const point = (e: PointerEvent) => { if (!(e.target as HTMLElement).closest('button')) press(e.timeStamp); };
+    const look = () => {
+      frame = requestAnimationFrame(look);
+      setBeat(Math.floor(test.time() / GAP));
+      if (!test.over || ended) return;
+      ended = performance.now(); setOver(true);
+      setTimeout(() => box.current?.querySelector<HTMLElement>('button')?.focus(), 900);
+    };
+    look();
+    window.addEventListener('keydown', key, true); window.addEventListener('pointerdown', point); window.addEventListener('blur', close);
+    return () => { cancelAnimationFrame(frame); test.stop(); game.hush(false); window.removeEventListener('keydown', key, true); window.removeEventListener('pointerdown', point); window.removeEventListener('blur', close); };
+  }, [run, game]);
+  const answer = over ? measure(presses) : null, off = answer ? answer.ms - s.offset : 0, say = (ms: number) => `${ms > 0 ? '+' : ''}${ms} ms`;
+  const again = <button className="small-button" onClick={() => setRun(run + 1)}>Try again</button>;
+  return (
+    <div className="tap-test" ref={box}>
+      <p>{over ? 'Done!' : beat < 0 ? 'Get ready...' : beat < COUNT_IN ? 'Listen to the tick' : 'Press any key on every tick. Listen, don\'t look'}</p>
+      <div className="tap-count" aria-hidden="true">{Array.from({ length: COUNT_IN }, (_, i) => <i key={i} className={!over && (beat < COUNT_IN ? beat >= i : true) ? 'lit' : ''} />)}<b>{over || beat >= COUNT_IN ? `${presses.length} of ${TICKS}` : ''}</b></div>
+      <div className="tap-road" aria-hidden="true">{presses.map((x, i) => <i key={i} style={{ left: `${50 + Math.max(-0.2, Math.min(0.2, x)) * 240}%` }} />)}{answer && <b style={{ left: `${50 + Math.max(-200, Math.min(200, answer.ms)) * 0.24}%` }} />}<span>Early</span><span>Late</span></div>
+      <p role="status" className="tap-answer">{!over ? '' : !answer ? 'Those were too few presses to tell. Try it again?' : !answer.steady ? 'Your presses were too far apart to be sure. Try it again?'
+        : Math.abs(off) < 10 ? `Your timing is right: ${say(s.offset)}.` : `You press about ${Math.abs(answer.ms)} ms ${answer.ms > 0 ? 'late' : 'early'}. The game can move the notes for that.`}</p>
+      <div className="foot">{answer?.steady && Math.abs(off) >= 10 && <button className="small-button go" onClick={() => { game.change({ offset: answer.ms }); close(); }}>Use {say(answer.ms)}</button>}{over && again}<button className="small-button" onClick={close}>{over ? 'Leave it' : 'Stop'}</button></div>
+    </div>
+  );
+}
+
 // Your progress in one file. Not in a paused song, because the song is not in your scores yet
 const SaveFile = ({ game }: P) => {
   const { fileNews, songBests, purse } = useStore(game.ui);
@@ -460,6 +503,8 @@ const PAGES = [['play', 'Playing'], ['sound', 'Sound'], ['looks', 'Looks'], ['fi
 export const SettingsScreen = ({ game }: P) => {
   const { settings: s, back } = useStore(game.ui);
   const [page, setPage] = useState<(typeof PAGES)[number][0]>('play');
+  const [tapping, setTapping] = useState(false);
+  if (tapping) return <div className="sheet settings"><Head title="Tap test" /><TapPage game={game} close={() => { setTapping(false); game.click(false); }} /></div>;
   return (
     <div className="sheet settings">
       <div className="settings-top"><Head title="Settings" />
@@ -469,7 +514,8 @@ export const SettingsScreen = ({ game }: P) => {
           <KeyRow game={game} />
           <FifthRow game={game} />
           <Slider label="Note speed" hint="Faster notes are more spread out" min={1} max={10} step={0.5} value={s.noteSpeed} show={String(s.noteSpeed)} onChange={(noteSpeed) => game.change({ noteSpeed })} />
-          <Slider label="Hit timing offset" hint="Raise it if you keep getting LATE" min={-250} max={250} step={1} value={s.offset} show={`${s.offset > 0 ? '+' : ''}${s.offset} ms`} onChange={(offset) => game.change({ offset })} /></>}
+          <Slider label="Hit timing offset" hint="Raise it if you keep getting LATE" min={-250} max={250} step={1} value={s.offset} show={`${s.offset > 0 ? '+' : ''}${s.offset} ms`} onChange={(offset) => game.change({ offset })} />
+          <Row label="Tap test" hint="Finds the right offset for you in 13 seconds"><button className="small-button" onClick={() => setTapping(true)}>Start the test</button></Row></>}
         {page === 'sound' && <>
           <Slider label="Music" hint="How loud the songs are" min={0} max={1} step={0.05} value={s.music} show={`${Math.round(s.music * 100)}%`} onChange={(music) => game.change({ music })} />
           <Slider label="Sound effects" hint="Hits, menus and Smidge" min={0} max={1} step={0.05} value={s.sfx} show={`${Math.round(s.sfx * 100)}%`} onChange={(sfx) => { game.change({ sfx }); game.click(); }} />
