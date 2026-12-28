@@ -8,6 +8,7 @@ import { FOG, HUD } from './paint';
 
 export const RUN = 96; // along the runner's road
 export const SEATS = 132; // in front of the stage
+const RING = [[4.05, 0.7, 0.5, 0.64], [6.05, -1.5, 0.6, 0.8], [4.75, -3, 0.15, 0.9]]; // the dancers at the front: across, along, turned to you, size
 
 type Part = 0 | 1 | 2 | 3 | 4; // body, left arm, right arm, the light in the right hand, the ! over the head
 type Bit = [part: Part, x: number, y: number, z: number, w: number, h: number, d: number, color: string];
@@ -128,8 +129,8 @@ export class Folk {
           who.set([own, 0.06 + noise(group + 60) * 0.62 + (i % 3) * 0.04, noise(id + 33) > 0.66 ? 1 : 0, 0.7], i * 4);
         } else {
           const j = id - run * 3, s = j % 2 ? 1 : -1, row = (j >> 1) % 6, seat = Math.floor((j >> 1) / 6);
-          if (j < 6) { // a few stand right at the front corners, and turn round to wave at you
-            const n = j >> 1; spot.set([s * (3.95 + n * 0.55), 0.75 - n * (s > 0 ? 0.75 : 0.42), s > 0 ? -0.5 - n * 0.25 : 0.5 + n * 0.25, (s > 0 ? 0.72 : 0.6) + own * 0.08], i * 4); who.set([0.5 + own * 0.5, 0.05 + n * 0.12, n === 1 ? 1 : 0, 0.7], i * 4);
+          if (j < 6) { // three on each side dance in a circle around the picture in the paving, and turn round to wave at you
+            const n = j >> 1, [x, z, turn, big] = RING[n]; spot.set([s * x, z, -s * turn, big + own * 0.08], i * 4); who.set([0.5 + own * 0.5, 0.05 + n * 0.12, n === 1 ? 1 : 0, 0.7], i * 4);
             cloth.set([(c >> 16) * shade, ((c >> 8) & 255) * shade, (c & 255) * shade, 255].map((x) => Math.min(255, x)), i * 4); continue;
           }
           spot.set([s * (4.3 + row * 1.22 + noise(j + 7) * 0.4), -4.6 + (row > 2 ? 2.4 : 0) - seat * 2.5 - noise(j + 3) * 0.9, Math.PI + s * (0.2 + noise(j + 8) * 0.35), 0.95 + noise(j + 12) * 0.4], i * 4);
