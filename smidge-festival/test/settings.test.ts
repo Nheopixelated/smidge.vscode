@@ -1,8 +1,10 @@
 import { afterEach, expect, test, vi } from 'vitest';
 import { balance, EMPTY } from '../src/game/coins';
-import { SONGS } from '../src/music/songs';
-import { DEFAULT_OUTFIT, ITEMS } from '../src/smidge/outfits';
-import { bindControl, bindKey, canBind, cleanBests, cleanSettings, cleanSongBests, DEFAULTS, keyName, load, mergeBests, mergeSongBests, save } from '../src/settings';
+import { bestId, lanesFor, songOf } from '../src/game/lanes';
+import { SONGS, type SongInfo } from '../src/music/songs';
+import { PRICES, shopDay, shopOn } from '../src/game/shop';
+import { DEFAULT_OUTFIT } from '../src/smidge/outfits';
+import { bindControl, bindKey, canBind, cleanBests, cleanSettings, cleanSongBests, DEFAULTS, keyName, laneColors, laneKeys, load, mergeBests, mergeSongBests, NOTE_PRESETS, FIFTH_PRESETS, save } from '../src/settings';
 
 test('missing or broken saves fall back to the defaults', () => {
   for (const bad of [undefined, null, 5, 'x', [], {}, { keys: 3, noteColors: 'red', music: 'loud' }]) expect(cleanSettings(bad)).toEqual(DEFAULTS);
@@ -45,13 +47,55 @@ test('the Smidge Power key is never a lane key or a reserved key', () => {
   expect(cleanSettings({ keys: ['KeyA'], boostKey: 'KeyF' })).toMatchObject({ keys: DEFAULTS.keys, boostKey: 'Space' });
 });
 
-test('changing any of the five keys swaps instead of sharing', () => {
-  expect(bindControl(DEFAULTS, 'boost', 'KeyG')).toEqual({ keys: DEFAULTS.keys, boostKey: 'KeyG' });
-  expect(bindControl(DEFAULTS, 'boost', 'KeyJ')).toEqual({ keys: ['KeyD', 'KeyF', 'Space', 'KeyK'], boostKey: 'KeyJ' });
-  expect(bindControl(DEFAULTS, 0, 'Space')).toEqual({ keys: ['Space', 'KeyF', 'KeyJ', 'KeyK'], boostKey: 'KeyD' });
-  expect(bindControl(DEFAULTS, 0, 'KeyK')).toEqual({ keys: ['KeyK', 'KeyF', 'KeyJ', 'KeyD'], boostKey: 'Space' });
-  expect(bindControl(DEFAULTS, 'boost', 'Space')).toEqual({ keys: DEFAULTS.keys, boostKey: 'Space' });
+test('changing any of the six keys swaps instead of sharing', () => {
+  expect(bindControl(DEFAULTS, 'boost', 'KeyG')).toEqual({ keys: DEFAULTS.keys, boostKey: 'KeyG', fifthKey: 'KeyL' });
+  expect(bindControl(DEFAULTS, 4, 'KeyO')).toEqual({ keys: DEFAULTS.keys, boostKey: 'Space', fifthKey: 'KeyO' });
+  expect(bindControl(DEFAULTS, 4, 'KeyK')).toEqual({ keys: ['KeyD', 'KeyF', 'KeyJ', 'KeyL'], boostKey: 'Space', fifthKey: 'KeyK' });
+  expect(bindControl(DEFAULTS, 4, 'Space')).toEqual({ keys: DEFAULTS.keys, boostKey: 'KeyL', fifthKey: 'Space' });
+  expect(bindControl(DEFAULTS, 1, 'KeyL')).toEqual({ keys: ['KeyD', 'KeyL', 'KeyJ', 'KeyK'], boostKey: 'Space', fifthKey: 'KeyF' });
+  expect(bindControl(DEFAULTS, 'boost', 'KeyL')).toEqual({ keys: DEFAULTS.keys, boostKey: 'KeyL', fifthKey: 'Space' });
+  expect(bindControl(DEFAULTS, 'boost', 'KeyJ')).toEqual({ keys: ['KeyD', 'KeyF', 'Space', 'KeyK'], boostKey: 'KeyJ', fifthKey: 'KeyL' });
+  expect(bindControl(DEFAULTS, 0, 'Space')).toEqual({ keys: ['Space', 'KeyF', 'KeyJ', 'KeyK'], boostKey: 'KeyD', fifthKey: 'KeyL' });
+  expect(bindControl(DEFAULTS, 0, 'KeyK')).toEqual({ keys: ['KeyK', 'KeyF', 'KeyJ', 'KeyD'], boostKey: 'Space', fifthKey: 'KeyL' });
+  expect(bindControl(DEFAULTS, 'boost', 'Space')).toEqual({ keys: DEFAULTS.keys, boostKey: 'Space', fifthKey: 'KeyL' });
   expect(DEFAULTS.keys).toEqual(['KeyD', 'KeyF', 'KeyJ', 'KeyK']); // the original is never changed
+});
+
+test('the fifth lane: off for old saves, whose keys all stay, and its key is always a free one', () => {
+  const { fifthLane: _, fifthKey: __, fifthColor: ___, ...old } = { ...DEFAULTS, keys: ['KeyS', 'KeyD', 'KeyK', 'KeyL'], noteSpeed: 7 };
+  expect(cleanSettings(old)).toEqual({ ...old, fifthLane: false, fifthKey: 'Semicolon', fifthColor: DEFAULTS.fifthColor });
+  expect(cleanSettings({ boostKey: 'KeyL' })).toMatchObject({ boostKey: 'KeyL', fifthKey: 'Semicolon' });
+  // Even when somebody uses most of the list
+  const busy = cleanSettings({ keys: ['KeyL', 'Semicolon', 'KeyP', 'KeyO'], boostKey: 'KeyM' });
+  expect(busy).toMatchObject({ keys: ['KeyL', 'Semicolon', 'KeyP', 'KeyO'], boostKey: 'KeyM', fifthKey: 'KeyI' });
+  for (const bad of ['KeyD', 'Space', 'Escape', 'F5', '', 7, null]) expect(cleanSettings({ fifthKey: bad }).fifthKey).toBe('KeyL');
+  for (const bad of ['yes', 1, null]) expect(cleanSettings({ fifthLane: bad }).fifthLane).toBe(false);
+  const mine = { ...DEFAULTS, fifthLane: true, fifthKey: 'KeyO', fifthColor: '#123456' };
+  expect(cleanSettings(JSON.parse(JSON.stringify(mine)))).toEqual(mine);
+  expect(cleanSettings({ ...mine, fifthColor: 'green' }).fifthColor).toBe(DEFAULTS.fifthColor);
+  expect([mine.keys.length, mine.noteColors.length]).toEqual([4, 4]); // older versions need exactly four
+  expect([laneKeys(mine, 4), laneKeys(mine, 5), laneColors(mine, 5).at(-1)]).toEqual([mine.keys, [...mine.keys, 'KeyO'], '#123456']);
+  const rgb = (c: string) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16));
+  const apart = (a: string, b: string) => Math.hypot(...rgb(a).map((x, i) => x - rgb(b)[i]));
+  for (const [name, colors] of Object.entries(NOTE_PRESETS)) for (const c of colors) expect(apart(c, FIFTH_PRESETS[name]), `${name} ${c}`).toBeGreaterThan(75);
+});
+
+test('results with five lanes have their own place and survive a save', () => {
+  expect([bestId(one, 4), bestId(one, 5), bestId(null, 5)]).toEqual([one, `${one}-5`, 'endless-5']);
+  const bests = { [one]: { easy: best(5) }, [`${one}-5`]: { easy: best(9) }, 'endless-5': { hard: best(70) } };
+  expect(cleanSongBests({ ...bests, 'no-such-song-5': { easy: best(1) } })).toEqual(bests);
+  expect(mergeSongBests(bests, { [`${one}-5`]: { easy: best(12) } })).toEqual({ ...bests, [`${one}-5`]: { easy: best(12) } });
+  // No song may have a name that looks like the five-lane results of another one
+  for (const s of SONGS) expect(songOf(s.id)).toBe(s.id);
+  const all = Object.fromEntries(SONGS.flatMap((s) => [4, 5].map((lanes) => [bestId(s.id, lanes), { easy: best(1) }])));
+  expect(Object.keys(mergeSongBests(all, { 'endless-5': { easy: best(2) } }))).toHaveLength(SONGS.length * 2 + 1); // there is room for all
+});
+
+test('a song without notes for the fifth lane is played with four', () => {
+  expect([lanesFor(false, SONGS[0]), lanesFor(true, SONGS[0]), lanesFor(true), lanesFor(true, null)]).toEqual([4, 5, 5, 5]);
+  const madeUp: SongInfo = { ...SONGS[0], id: 'made-up', fourLanes: true };
+  expect([lanesFor(true, madeUp), lanesFor(false, madeUp)]).toEqual([4, 4]);
+  expect(bestId(madeUp.id, lanesFor(true, madeUp))).toBe('made-up');
 });
 
 test('Smidge Power glow and Smidge moves: old saves get defaults, bad values too, good ones stay', () => {
@@ -115,8 +159,8 @@ test('a broken storage is replaced by a good save', () => {
 test('all songs on all difficulties still fit in one VS Code save', () => {
   const level = best(12345678, 0.9876543209876543, 1234, true);
   const songBests = Object.fromEntries(SONGS.map((s) => [s.id, { easy: level, normal: level, hard: level, expert: level }]));
-  const bought = Object.fromEntries(ITEMS.map((i) => [i.id, i.price]));
-  expect(JSON.stringify({ settings: DEFAULTS, bests: {}, songBests, bought, gain: { coins: 500, day: '2026-12-28' } }).length).toBeLessThan(40000); // MAX_SAVE in src/festival.js
+  for (const s of SONGS) songBests[`${s.id}-5`] = songBests[s.id]; // with five lanes
+  expect(JSON.stringify({ settings: DEFAULTS, bests: {}, songBests, gain: { coins: 500, day: '2026-12-28', buy: { id: 'bubblegum', day: 20815 } } }).length).toBeLessThan(60000); // MAX_SAVE in src/festival.js is 120000
 });
 
 test('two tabs: coins from both count, an item is paid once, and a plain save adds nothing', () => {
@@ -125,12 +169,31 @@ test('two tabs: coins from both count, an item is paid once, and a plain save ad
   const purse = { ...EMPTY, earned: 100 };
   save({ ...base, purse }, { coins: 100 });
   save({ ...base, purse: { ...EMPTY, earned: 70 } }, { coins: 70 }); // a tab that never heard of the first 100
-  save({ ...base, purse });
-  save({ ...base, purse: { ...purse, bought: { mint: 60 } } });
-  save({ ...base, purse: { ...purse, bought: { mint: 60, party: 80 } } });
-  expect(saved('smidge-festival-coins')).toEqual({ earned: 170, bought: { mint: 60, party: 80 }, daily: EMPTY.daily });
-  expect(balance(load().purse)).toBe(30);
+  save({ ...base, purse: { ...purse, bought: { sky: 1, wings: 0 } } }); // a list of bought things is not believed any more
+  expect(saved('smidge-festival-coins')).toEqual({ earned: 170, bought: {}, daily: EMPTY.daily });
+  const day = shopDay(Date.now()), [cheap] = shopOn(day).regular.filter((id) => PRICES[id] <= 170), [dear] = shopOn(day).featured;
+  const buy = (id: string) => save({ ...base, purse }, { buy: { id, day } });
+  expect(buy(cheap)).toMatchObject({ saved: true, refused: null, purse: { bought: { [cheap]: PRICES[cheap] } } });
+  expect(buy(cheap)).toMatchObject({ saved: true, refused: 'owned' });
+  expect(buy(dear)).toMatchObject({ saved: true, refused: 'coins', purse: { earned: 170 } });
+  expect(saved('smidge-festival-coins').bought).toEqual({ [cheap]: PRICES[cheap] });
+  expect(balance(load().purse)).toBe(170 - PRICES[cheap]);
   expect(saved()).toEqual({ settings: DEFAULTS, bests: {}, songBests: {} }); // an older copy of the game may rewrite this part
+});
+
+test('a purse of version 1.7.1 stays as it is, and a full storage sells nothing', () => {
+  const old = { earned: 5000, bought: { mint: 60, wings: 700, 'item-of-the-future': 90 }, daily: { day: '2026-12-27', streak: 3, best: 8 } };
+  const outfit = { color: 'mint', hat: '', face: '', body: 'wings' };
+  const saved = storage({ settings: { ...DEFAULTS, outfit } });
+  localStorage.setItem('smidge-festival-coins', JSON.stringify(old));
+  const start = load();
+  expect([start.purse, start.settings.outfit]).toEqual([old, outfit]);
+  save(start);
+  expect(saved('smidge-festival-coins')).toEqual(old);
+  expect(saved().settings.outfit).toEqual(outfit);
+  const day = shopDay(Date.now()), id = shopOn(day).regular.find((x) => x !== 'mint')!;
+  vi.stubGlobal('localStorage', { getItem: () => JSON.stringify(old), setItem: () => { throw new Error('full'); } });
+  expect(save(start, { coins: 5, buy: { id, day } })).toMatchObject({ saved: false, refused: 'storage', purse: old });
 });
 
 test('the outfit is saved, and unknown clothes fall back', () => {

@@ -2,6 +2,8 @@
 // game runs inside VS Code. Broken or missing data always falls back to safe defaults.
 import { DIFFICULTIES, type Difficulty } from './game/difficulty';
 import { addToPurse, cleanPurse, type Gain, type Purse } from './game/coins';
+import type { Answer } from './game/till';
+import { ENDLESS_5, songOf } from './game/lanes';
 import { findSong } from './music/songs';
 import { cleanOutfit, DEFAULT_OUTFIT, type Outfit } from './smidge/outfits';
 
@@ -13,6 +15,10 @@ export type Moves = 'gentle' | 'normal' | 'big'; // how much Smidge moves
 export interface Settings {
   keys: string[]; // four keyboard codes, left to right
   boostKey: string; // starts Smidge Power. Never the same as a lane key
+  // The optional fifth lane, on the far right. It has its own key and color, because keys and noteColors are always four long
+  fifthLane: boolean;
+  fifthKey: string; // never the same as another key, also while the lane is off
+  fifthColor: string;
   noteSpeed: number; // 1 to 10
   music: number; // 0 to 1
   sfx: number; // 0 to 1
@@ -40,6 +46,9 @@ export type Bests = Partial<Record<Difficulty, Best>>;
 export const DEFAULTS: Settings = {
   keys: ['KeyD', 'KeyF', 'KeyJ', 'KeyK'],
   boostKey: 'Space',
+  fifthLane: false,
+  fifthKey: 'KeyL',
+  fifthColor: '#ff7a2f',
   noteSpeed: 5,
   music: 0.8,
   sfx: 0.5,
@@ -65,6 +74,8 @@ export const NOTE_PRESETS: Record<string, string[]> = {
   Ocean: ['#3d7bff', '#35b8ff', '#3df0e0', '#a6ffd9'],
   'High contrast': ['#e69f00', '#56b4e9', '#f0e442', '#ffffff']
 };
+// The fifth lane's color for each of these: never like a color beside it
+export const FIFTH_PRESETS: Record<string, string> = { Arcade: DEFAULTS.fifthColor, Candy: '#8dff9e', Fire: '#4fc3ff', Ocean: '#ff7fd0', 'High contrast': '#cc79a7' };
 export const HIGHWAY_PRESETS: Record<string, [string, string]> = {
   Midnight: [DEFAULTS.highway, DEFAULTS.lines],
   Forest: ['#0d2417', '#6fbf3a'],
@@ -103,15 +114,24 @@ const BOOST_KEYS = [DEFAULTS.boostKey, 'KeyB', 'KeyG', 'KeyN', 'KeyV'];
 const cleanBoostKey = (x: unknown, lanes: string[]) =>
   canBind(x) && !lanes.includes(x) ? x : BOOST_KEYS.find((k) => !lanes.includes(k))!; // five choices, four lanes
 
+// The same goes for the fifth lane's key. It comes last: the keys you already had stay as they are
+const FIFTH_KEYS = [DEFAULTS.fifthKey, 'Semicolon', 'KeyP', 'KeyO', 'KeyM', 'KeyI'];
+const cleanFifthKey = (x: unknown, taken: string[]) =>
+  canBind(x) && !taken.includes(x) ? x : FIFTH_KEYS.find((k) => !taken.includes(k))!; // six choices, five other keys
+
 export function cleanSettings(raw: unknown): Settings {
   const r = isObject(raw) ? raw : {};
   const keys = Array.isArray(r.keys) ? r.keys : [];
   const goodKeys = keys.length === 4 && new Set(keys).size === 4 && keys.every(canBind);
   const lanes = goodKeys ? (keys as string[]) : [...DEFAULTS.keys];
+  const boostKey = cleanBoostKey(r.boostKey, lanes);
   const colors = Array.isArray(r.noteColors) ? r.noteColors : [];
   return {
     keys: lanes,
-    boostKey: cleanBoostKey(r.boostKey, lanes),
+    boostKey,
+    fifthLane: r.fifthLane === true,
+    fifthKey: cleanFifthKey(r.fifthKey, [...lanes, boostKey]),
+    fifthColor: color(r.fifthColor, DEFAULTS.fifthColor),
     noteSpeed: number(r.noteSpeed, 1, 10, DEFAULTS.noteSpeed),
     music: number(r.music, 0, 1, DEFAULTS.music),
     sfx: number(r.sfx, 0, 1, DEFAULTS.sfx),
@@ -142,9 +162,9 @@ export function cleanBests(raw: unknown): Bests {
   return out;
 }
 
-// Only for songs this game has. Broken results are left out.
+// Only for songs this game has, with four or five lanes, and for Endless with five. Broken results are left out.
 export const cleanSongBests = (raw: unknown): SongBests =>
-  Object.fromEntries(Object.entries(mergeSongBests(raw)).filter(([id]) => findSong(id)));
+  Object.fromEntries(Object.entries(mergeSongBests(raw)).filter(([id]) => id === ENDLESS_5 || findSong(songOf(id))));
 
 export interface Saved { settings: Settings; bests: Bests; songBests: SongBests; purse: Purse }
 export function load(): Saved {
@@ -162,7 +182,7 @@ export function mergeBests(stored: unknown, fresh: Bests): Bests {
 }
 // Each number is the best ever, so these are merged number by number. Songs this game doesn't know
 // are kept too: the small file for friends has fewer songs, but can share its storage with the full game.
-const MAX_SONGS = 100;
+const MAX_SONGS = 200;
 const goodNumber = (x: unknown): x is number => typeof x === 'number' && Number.isFinite(x) && x >= 0;
 export function mergeSongBests(...sides: unknown[]): SongBests {
   const out: SongBests = {};
@@ -186,15 +206,20 @@ export function mergeSongBests(...sides: unknown[]): SongBests {
 const readStored = (place: string): Record<string, unknown> => {
   try { const raw: unknown = JSON.parse(localStorage.getItem(place) ?? 'null'); return isObject(raw) ? raw : {}; } catch { return {}; }
 };
-// gain: coins and a daily song earned since the last save. Each gain is sent once, and added to whatever is stored.
-export function save({ settings, bests, songBests, purse }: Saved, gain?: Gain) {
-  if (vscode) return vscode.postMessage({ type: 'festival-save', data: { settings, bests, songBests, bought: purse.bought, gain } });
+// gain: coins, a daily song or a purchase since the last save. Each gain is sent once, and added to whatever is stored.
+// The answer says what is really stored now. VS Code sends the same later, as a 'festival-purse' message with the same n.
+export function save({ settings, bests, songBests }: Saved, gain: Gain = {}, n = 0): Answer | void {
+  if (vscode) return vscode.postMessage({ type: 'festival-save', n, data: { settings, bests, songBests, gain } });
   const stored = readStored(PLACE);
-  const data = { settings, bests: mergeBests(stored.bests, bests), songBests: mergeSongBests(songBests, stored.songBests) };
   try {
-    localStorage.setItem(PURSE, JSON.stringify(addToPurse(readStored(PURSE), purse.bought, gain)));
-    localStorage.setItem(PLACE, JSON.stringify(data));
+    localStorage.setItem(PLACE, JSON.stringify({ settings, bests: mergeBests(stored.bests, bests), songBests: mergeSongBests(songBests, stored.songBests) }));
   } catch { /* private windows may refuse; the game still works */ }
+  const before = readStored(PURSE);
+  const { purse, refused } = addToPurse(before, gain);
+  try {
+    localStorage.setItem(PURSE, JSON.stringify(purse));
+    return { n, purse, saved: true, refused };
+  } catch { return { n, purse: before, saved: false, refused: refused ?? (gain.buy ? 'storage' : null) }; }
 }
 
 // Puts a new key on a lane. If another lane already used it, the two lanes swap.
@@ -206,11 +231,14 @@ export function bindKey(keys: string[], lane: number, code: string): string[] {
   return next;
 }
 
-// The same for all five controls: lanes 0 to 3 and the Smidge Power key. A key already in use swaps places.
-export function bindControl(settings: Settings, slot: number | 'boost', code: string): Pick<Settings, 'keys' | 'boostKey'> {
-  const [boostKey, ...keys] = bindKey([settings.boostKey, ...settings.keys], slot === 'boost' ? 0 : slot + 1, code);
-  return { keys, boostKey };
+// The same for all six controls: lanes 0 to 3, the fifth lane (4) and the Smidge Power key. A key already in use swaps places.
+export function bindControl(settings: Settings, slot: number | 'boost', code: string): Pick<Settings, 'keys' | 'boostKey' | 'fifthKey'> {
+  const all = bindKey([settings.boostKey, ...settings.keys, settings.fifthKey], slot === 'boost' ? 0 : slot + 1, code);
+  return { keys: all.slice(1, 5), boostKey: all[0], fifthKey: all[5] };
 }
+// The keys and colors of the lanes in use, from left to right
+export const laneKeys = (s: Settings, lanes: number) => (lanes === 5 ? [...s.keys, s.fifthKey] : s.keys);
+export const laneColors = (s: Settings, lanes: number) => (lanes === 5 ? [...s.noteColors, s.fifthColor] : s.noteColors);
 
 const NAMES: Record<string, string> = {
   Space: 'SPACE', ArrowLeft: '←', ArrowRight: '→', ArrowUp: '↑', ArrowDown: '↓', Semicolon: ';', Quote: "'", Comma: ',', Period: '.',
