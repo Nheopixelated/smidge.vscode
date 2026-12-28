@@ -7,7 +7,7 @@ import { SONGS, findSong, vibeOf, type SongInfo } from '../src/music/songs';
 
 const OURS = SONGS.filter((s) => !s.kind); // written by the game. Classics and recordings have their own tests
 const MIXED: Plan = {}; // Endless without any choices
-const PLANS: Plan[] = [MIXED, { vibe: 'chill' }, { vibe: 'fast' }, { climb: true }, { climb: true, vibe: 'chill' }, { climb: true, vibe: 'fast' }];
+const PLANS: Plan[] = [MIXED, { vibe: 'groovy' }, { vibe: 'wild' }, { climb: true }, { climb: true, vibe: 'groovy' }, { climb: true, vibe: 'wild' }];
 const tone = (s: Section, pitch: number) => (((pitch - s.harmony[0].key) % 12) + 12) % 12;
 
 // Every section up to the end of a picked song
@@ -28,8 +28,8 @@ const endless = (seed: number, plan: Plan, count: number) => {
   }
 };
 
-test('there are 34 songs of our own, each with its own id and title', () => {
-  expect(OURS.length).toBe(34);
+test('there are 39 songs of our own, each with its own id and title', () => {
+  expect(OURS.length).toBe(39);
   expect(new Set(SONGS.map((s) => s.id)).size).toBe(SONGS.length);
   expect(new Set(SONGS.map((s) => s.title.toLowerCase())).size).toBe(SONGS.length);
   expect(new Set(OURS.map((s) => s.seed)).size).toBe(OURS.length);
@@ -39,8 +39,9 @@ test('there are 34 songs of our own, each with its own id and title', () => {
     expect(findSong(s.id)).toBe(s);
   }
   expect(new Set(OURS.map((s) => s.style)).size).toBe(Object.keys(STYLES).length); // every style has a song
-  expect(OURS.filter((s) => vibeOf(s.bpm) === 'fast').length).toBeGreaterThanOrEqual(10);
-  expect(OURS.filter((s) => vibeOf(s.bpm) === 'chill').length).toBeGreaterThanOrEqual(5);
+  expect(OURS.filter((s) => vibeOf(s.bpm) === 'wild').length).toBeGreaterThanOrEqual(10);
+  expect(OURS.filter((s) => vibeOf(s.bpm) === 'groovy').length).toBeGreaterThanOrEqual(8);
+  expect(Math.min(...SONGS.map((s) => s.bpm))).toBeGreaterThanOrEqual(115); // no lobby music
   expect(OURS.filter((s) => s.style === 'blocks' && s.bpm >= 150).length).toBeGreaterThanOrEqual(2);
   for (const s of OURS.filter((s) => s.style !== 'blocks')) {
     const [low, high] = STYLES[s.style].bpm;
@@ -139,7 +140,7 @@ test('long songs bring something new instead of repeating a section', () => {
 });
 
 test('a vibe only plays styles that fit it, each once before any returns', () => {
-  for (const vibe of ['chill', 'fast'] as const) {
+  for (const vibe of ['groovy', 'wild'] as const) {
     const fits = (Object.keys(STYLES) as (keyof typeof STYLES)[]).filter((id) => vibeOf((STYLES[id].bpm[0] + STYLES[id].bpm[1]) / 2) === vibe).sort();
     expect(fits.length).toBeGreaterThan(3);
     for (let seed = 1; seed <= 20; seed++) {
@@ -150,7 +151,7 @@ test('a vibe only plays styles that fit it, each once before any returns', () =>
 });
 
 test('Speed climb: every song is faster than the last until the top, then stays there', () => {
-  for (const [plan, first, top] of [[PLANS[3], 100, 200], [PLANS[4], 84, 112], [PLANS[5], 150, 200]] as const) {
+  for (const [plan, first, top] of [[PLANS[3], 114, 200], [PLANS[4], 114, 136], [PLANS[5], 158, 200]] as const) {
     const speeds = endless(3, plan, 30).map((list) => list[0].bpm);
     expect(speeds[0]).toBe(first);
     expect(speeds.at(-1)).toBe(top);

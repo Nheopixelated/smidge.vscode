@@ -31,24 +31,31 @@ export const playBars = (bpm: number, seed: number) => {
 const song = (id: string, title: string, style: StyleId, bpm: number, seed: number): SongInfo =>
   ({ id, title, style, bpm, seed, seconds: (playBars(bpm, seed) + ringBars(bpm)) * barTime(bpm) });
 
+// These ids belonged to slow songs that are gone. Never use them again:
+// blanket-fort-radio, teacup-weather, mosslight-village, cloud-laundry, map-of-small-dragons, vending-machine-sunset, duck-pond-parade
 const ORIGINALS: SongInfo[] = [
-  song('blanket-fort-radio', 'Blanket Fort Radio', 'cozy', 86, 101),
-  song('teacup-weather', 'Teacup Weather', 'cozy', 90, 202),
-  song('mosslight-village', 'Mosslight Village', 'fantasy', 96, 303),
-  song('cloud-laundry', 'Cloud Laundry', 'dreampop', 100, 404),
-  song('map-of-small-dragons', 'Map of Small Dragons', 'fantasy', 102, 505),
-  song('vending-machine-sunset', 'Vending Machine Sunset', 'synthwave', 108, 606),
   song('penguin-in-platform-shoes', 'Penguin in Platform Shoes', 'disco', 116, 707),
   song('glitterball-detective', 'Glitterball Detective', 'disco', 119, 808),
   song('elevator-to-saturday', 'Elevator to Saturday', 'dance', 124, 909),
+  song('blanket-fort-rave', 'Blanket Fort Rave', 'piano', 126, 3535),
   song('static-in-my-sneakers', 'Static in My Sneakers', 'electronic', 128, 1010),
+  song('grand-piano-on-wheels', 'Grand Piano on Wheels', 'piano', 129, 4242),
   song('ten-thousand-glowsticks', 'Ten Thousand Glowsticks', 'edm', 130, 1111),
+  song('vending-machine-sunrise', 'Vending Machine Sunrise', 'synthwave', 132, 3636),
   song('louder-than-the-vacuum', 'Louder Than the Vacuum', 'rock', 134, 1212),
+  song('ladder-to-the-moon', 'Ladder to the Moon', 'trance', 137, 3737),
   song('one-more-quarter-please', 'One More Quarter, Please', 'retro', 138, 1313),
+  song('ten-seconds-to-sunrise', 'Ten Seconds to Sunrise', 'trance', 140, 3838),
+  song('mosslight-stampede', 'Mosslight Stampede', 'tavern', 140, 3939),
   song('garage-full-of-amps', 'Garage Full of Amps', 'rock', 141, 1414),
+  song('small-dragons-big-plans', 'Small Dragons, Big Plans', 'tavern', 144, 4040),
+  song('shopping-cart-drift', 'Shopping Cart Drift', 'drift', 144, 4141),
   song('paper-plane-postcards', 'Paper Plane Postcards', 'futurebass', 144, 1515),
+  song('raccoon-getaway-car', 'Raccoon Getaway Car', 'drift', 149, 4343),
   song('eight-bit-breakfast', 'Eight Bit Breakfast', 'chiptune', 152, 1616),
+  song('teacup-hurricane', 'Teacup Hurricane', 'skyline', 155, 4444),
   song('hyperspace-karaoke', 'Hyperspace Karaoke', 'eurodance', 156, 1717),
+  song('laundry-day-in-the-clouds', 'Laundry Day in the Clouds', 'skyline', 159, 4545),
   song('passport-to-neon', 'Passport to Neon', 'eurodance', 160, 1818),
   song('final-form-probably', 'Final Form, Probably', 'boss', 162, 1919),
   song('the-door-has-teeth', 'The Door Has Teeth', 'boss', 166, 2020),
@@ -61,9 +68,9 @@ const ORIGINALS: SongInfo[] = [
   song('error-four-oh-fun', 'Error Four Oh Fun', 'glitch', 196, 2727),
   song('do-not-press-everything', 'Do Not Press Everything', 'glitch', 202, 2828),
   // Block nostalgia works at any speed here. In Endless it keeps to one speed
-  song('duck-pond-parade', 'Duck Pond Parade', 'blocks', 108, 2929),
   song('my-first-tree-fort', 'My First Tree Fort', 'blocks', 122, 3030),
   song('jelly-bean-bakery', 'Jelly Bean Bakery', 'blocks', 134, 3131),
+  song('duck-pond-derby', 'Duck Pond Derby', 'blocks', 141, 4646),
   song('everybody-on-the-tiny-train', 'Everybody on the Tiny Train', 'blocks', 145, 3232),
   song('ninety-nine-trampolines', 'Ninety-Nine Trampolines', 'blocks', 154, 3333),
   song('escape-from-homework-island', 'Escape from Homework Island', 'blocks', 168, 3434)
@@ -74,5 +81,5 @@ export const SONGS: SongInfo[] = [...ORIGINALS, ...FAMOUS.filter((s) => !small |
 export const findSong = (id: string) => SONGS.find((s) => s.id === id);
 
 // Song speeds, used by the filter in Song Select and the Vibe picker in Endless
-export type Vibe = 'chill' | 'groovy' | 'fast';
-export const vibeOf = (bpm: number): Vibe => (bpm < 115 ? 'chill' : bpm < 150 ? 'groovy' : 'fast');
+export type Vibe = 'groovy' | 'fast' | 'wild';
+export const vibeOf = (bpm: number): Vibe => (bpm < 135 ? 'groovy' : bpm < 160 ? 'fast' : 'wild');

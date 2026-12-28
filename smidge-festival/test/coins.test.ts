@@ -36,9 +36,9 @@ test('the daily song: one per date, in every version, all of them before one rep
   // Fixed forever, so two people with different copies of the game agree. Adding songs changes it: that is fine, but then share a new file
   expect(['2026-12-28', '2026-12-29', '2027-01-01'].map((d) => dailySong(d).id)).toMatchInlineSnapshot(`
     [
-      "teacup-weather",
-      "turkish-march",
-      "canon-in-d",
+      "hyperspace-karaoke",
+      "fur-elise",
+      "trampoline-traffic",
     ]
   `);
 });
