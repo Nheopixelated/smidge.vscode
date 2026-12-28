@@ -1,5 +1,5 @@
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
-import { DIFFICULTIES, RULES } from '../game/difficulty';
+import { DIFFICULTIES, RULES, type Difficulty } from '../game/difficulty';
 import { balance, dailyBonus, dailySong, dayOf, finishDaily, streakNow } from '../game/coins';
 import type { Game, Screen } from '../game/Game';
 import { LINES, type Grade } from '../game/grade';
@@ -102,9 +102,10 @@ const VIBES: Record<EndlessVibe, [string, string]> = { groovy: ['Groovy', 'Made 
 export const Play = ({ game }: P) => {
   const { bests: usual, songBests, settings: { vibe, climb, fifthLane } } = useStore(game.ui);
   const bests = fifthLane ? songBests[bestId(null, 5)] ?? {} : usual;
+  const [at, setAt] = useState<Difficulty>('easy'), best = bests[at]; // the box you are at
   return (
     <div className="sheet front endless">
-      <Head title="Endless" />
+      <header><Scene id="endless" /><Head title="Endless" /><p>Songs that never stop</p></header>
       <div className="options">
         <div className="option"><div className="row-label"><span>Vibe</span><small>{VIBES[vibe][1]}</small></div>
           <div className="choice" role="group" aria-label="Vibe">{(Object.keys(VIBES) as EndlessVibe[]).map((id) => (
@@ -112,14 +113,12 @@ export const Play = ({ game }: P) => {
         <div className="option"><div className="row-label"><span id="climb">Speed climb</span><small>Every song is faster than the last, up to 200 BPM</small></div>
           <button className="switch" role="switch" aria-checked={climb} aria-labelledby="climb" onClick={() => { game.click(!climb); game.change({ climb: !climb }); }}><i />{climb ? 'On' : 'Off'}</button></div>
       </div>
-      <nav className="items">
+      <nav className="boxes" data-grid>
         {DIFFICULTIES.map((d, i) => (
-          <Item key={d} game={game} first={i === 0} label={RULES[d].name} note={RULES[d].blurb} color={RULES[d].color} onClick={() => game.play(d)}>
-            <span className="best">{bests[d] ? `Best ${fifthLane ? 'with 5 lanes ' : ''}${bests[d].score.toLocaleString('en-US')} · ${percent(bests[d].accuracy)}` : ''}</span>
-          </Item>
+          <span key={d} onFocus={() => setAt(d)}><Item game={game} box="half" first={i === 0} label={RULES[d].name} color={RULES[d].color} onClick={() => game.play(d)}><Scene id={d} /></Item></span>
         ))}
       </nav>
-      <Back game={game} to="mode" />
+      <div className="foot"><Back game={game} to="mode" /><p className="about">{RULES[at].blurb}<br />{best ? <b>Best {fifthLane ? 'with 5 lanes ' : ''}{best.score.toLocaleString('en-US')} · {percent(best.accuracy)}</b> : 'No score yet'}</p></div>
     </div>
   );
 };

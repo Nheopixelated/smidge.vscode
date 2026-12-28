@@ -8,6 +8,13 @@ function lanes(p: Pencil, lit: number[] = []) {
   p.r('#1d1330', 0, 0, 56, 30); p.r('#0d0818', 9, 0, 38, 30); p.r('#a86aff', 8, 0, 1, 30); p.r('#a86aff', 47, 0, 1, 30); [18, 28, 37].forEach((x) => p.r('#2c1b4c', x, 0, 1, 30));
   LANES.forEach((c, i) => { const x = 10 + i * 9 + (i > 1 ? 1 : 0), on = lit.includes(i); p.r(on ? c : '#403060', x, 23, 8, 4); p.r(on ? '#fff' : '#0d0818', x + 1, 24, 6, 2); if (on) { p.r(c + '55', x, 14, 8, 9); p.r(c + '55', x - 1, 27, 10, 2); } });
 }
+// A small road that runs to the back, with notes on it: which lane, and how far down
+function road(p: Pencil, land: string, edge: string, notes: [number, number][]) {
+  const top = 10, side = (y: number) => 3 + (y - top) * 1.05, x = 25;
+  p.r(land, 0, top, 64, 14); for (let i = 0; i < 16; i++) p.r('#ffffff18', (i * 23) % 64, top + 1 + ((i * 5) % 13), 3, 1);
+  for (let y = top; y < 24; y++) { const h = side(y); p.r('#0d0818', Math.round(x - h), y, Math.round(h * 2), 1); for (let k = 0; k <= 4; k++) p.r(k % 4 ? '#ffffff30' : edge, Math.round(x - h + (k * h) / 2), y, 1); }
+  for (const [lane, y] of notes) { const h = side(y); p.r(LANES[lane], Math.round(x - h + (lane * h) / 2) + 1, y, Math.max(1, Math.round(h / 2) - 1), y > 16 ? 2 : 1); }
+}
 const note = (p: Pencil, lane: number, y: number) => { const x = 10 + lane * 9 + (lane > 1 ? 1 : 0); p.r(LANES[lane], x, y, 8, 3); p.r('#ffffffaa', x + 1, y, 6, 1); };
 function words(p: Pencil, color: string, text: string, x: number, y: number, size: number) { for (const ch of text) { const rows = FONT[ch].split('/'); rows.forEach((row, j) => { for (let i = 0; i < row.length; i++) if (row[i] === '#') p.r(color, x + i * size, y + j * size, size); }); x += (rows[0].length + 1) * size; } }
 
@@ -54,6 +61,12 @@ export const SCENES: Record<string, [w: number, h: number, draw: (p: Pencil) => 
   daily: [16, 16, (p) => { p.r('#2a6aa6', 0, 0, 16); p.r('#0a0611', 2, 4, 12, 11); p.r('#fff0d2', 2, 3, 12, 11); p.r('#e8485c', 2, 3, 12, 3); p.r('#fff0d2', 4, 1, 1, 3); p.r('#fff0d2', 11, 1, 1, 3); p.s('#e8485c', 4, 7, '...#.../.#####./..###../.##.##.'); p.r('#a93a35', 2, 5, 12, 1); }],
   forever: [16, 16, (p) => { p.r('#8a2f6a', 0, 0, 16); p.s('#0a0611', 1, 6, '.###...###./#...#.#...#/#....#....#/#...#.#...#/.###...###.'); const eight = '.####..####./##..####..##/##...##...##/##..####..##/.####..####.'; p.s('#4a1a44', 2, 6, eight); p.s('#ffd98a', 2, 5, eight); }],
   fifth: [16, 16, (p) => { p.r('#0d0818', 0, 0, 16); [...LANES, '#ff9a3c'].forEach((c, i) => { p.r(c + '40', 1 + i * 3, 0, 2, 16); p.r(c, 1 + i * 3, i === 4 ? 6 : 12, 2, i === 4 ? 3 : 2); }); p.r('#ff9a3c', 13, 12, 2, 2); p.r('#fff', 13, 6, 2, 1); }],
+  // The four difficulties of Endless: the same road, busier and wilder every time
+  easy: [64, 24, (p) => { p.sky('#1f5a5c', '#3f9a7c', '#a8dca0'); p.o('#fff6c8', 11, 6, 4); p.r('#ffffff88', 22, 4, 9, 2); p.r('#ffffff88', 24, 3, 5); p.r('#ffffff66', 48, 6, 10, 2); road(p, '#1c4a40', '#7be0a0', [[1, 20], [2, 12]]); smidge(p, 51, 12, '#7a35c0'); }],
+  normal: [64, 24, (p) => { p.sky('#1c2f6a', '#2f62a8', '#6cc0e0'); p.dots('#fff', 10, 7); p.o('#fff0d2', 11, 6, 4); p.o('#1f3a78', 13, 5, 3); road(p, '#16284e', '#4fd8ff', [[0, 21], [2, 17], [1, 13], [3, 12]]); smidge(p, 51, 12, '#7a35c0'); p.r('#ffffff66', 38, 16, 4, 1); }],
+  hard: [64, 24, (p) => { p.sky('#5a1f4a', '#c0504a', '#ffb45c'); p.o('#ffe9a0', 14, 9, 6); [8, 11].forEach((y) => p.r('#e8785a', 7, y, 15, 1)); road(p, '#4a1c30', '#ffc95c', [[0, 21], [3, 21], [1, 18], [2, 15], [0, 14], [3, 12], [1, 11]]); smidge(p, 51, 11, '#7a35c0'); [13, 16, 19].forEach((y, i) => p.r('#fff0d2aa', 37 - i, y, 6, 1)); }],
+  expert: [64, 24, (p) => { p.sky('#1d0a30', '#6a1a5c', '#e0408c'); p.dots('#ff9ad0', 12, 7); p.s('#fff6c8', 6, 0, '...##/..##./.##../.####/...##/..##./.##../.#...'); p.s('#ffc0e0', 56, 0, '##./.##/##./.##/..#'); road(p, '#2a0d30', '#ff6ec7', [[0, 22], [1, 20], [2, 20], [3, 18], [0, 17], [1, 15], [3, 15], [2, 13], [0, 13], [1, 11], [3, 11]]); smidge(p, 51, 10, '#7a35c0');
+    [11, 13, 15, 17, 19].forEach((y, i) => p.r('#ffffffbb', 34 + ((i * 3) % 4), y, 8, 1)); p.r('#ffc95c', 45, 21, 3, 2); p.r('#ff8a4a', 42, 22, 3, 1); }],
   // A road that runs into the sun, for ever
   endless: [128, 32, (p) => {
     p.sky('#241552', '#5a2a86', '#b0468c', '#ff8a6a'); p.dots('#fff', 22, 9, 0, 12); p.o('#ffd98a', 88, 15, 11); [12, 15, 18].forEach((y, i) => p.r('#e8648a', 76, y, 25, 1 + (i > 1 ? 1 : 0))); p.v('#3a1f66', 20, 11, 9, 1.8); p.v('#4a2878', 48, 13, 7, 2.2); p.v('#3a1f66', 120, 12, 8, 1.8);
