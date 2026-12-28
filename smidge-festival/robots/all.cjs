@@ -4,7 +4,7 @@ const ALL = [['speed', '15'], ['taptest'], ['random', String(Date.now() % 1000)]
 const wanted = process.argv.slice(2), list = ALL.filter(([name]) => !wanted.length || wanted.includes(name)); const bad = [];
 const run = ([name, ...args]) => new Promise((next) => {
   let text = ''; const child = spawn(process.execPath, [path.join(__dirname, name + '.cjs'), ...args]); child.stdout.on('data', (d) => (text += d)); child.stderr.on('data', (d) => (text += d));
-  child.on('close', (code) => { const title = [name, ...args].join(' '); console.log(code ? 'BAD ' : 'ok  ', title); if (code) { bad.push(title); console.log(text.split('\n').filter((l) => l && !l.startsWith('ok')).map((l) => '     ' + l.slice(0, 400)).join('\n')); } next(); });
+  child.on('close', (code) => { const title = [name, ...args].join(' '); console.log(code ? 'BAD ' : 'ok  ', title, code && !text.includes('==') ? `(stopped before its end, code ${code})` : ''); if (code) { bad.push(title); console.log(text.split('\n').filter((l) => l && !l.startsWith('ok')).map((l) => '     ' + l.slice(0, 400)).join('\n')); } next(); });
 });
 (async () => {
   if (!list.length) { console.log('No robot with that name. There are: ' + [...new Set(ALL.map(([n]) => n))].join(', ')); process.exit(1); }
