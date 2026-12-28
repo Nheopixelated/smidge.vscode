@@ -1,5 +1,6 @@
 // The road, the notes and the four or five glowing pads you hit them on.
 import * as THREE from 'three';
+import type { Judgment } from '../game/judge';
 import { keyName, laneColors, laneKeys, type Settings } from '../settings';
 import { blockGeometry } from './blocks';
 import { extraSide, LANE, laneX, REACH, ROAD, type View } from './view';
@@ -15,7 +16,7 @@ const roadVertex = `
   }`;
 const roadFragment = `
   uniform vec3 uBase, uLine; uniform vec3 uLane[5]; uniform float uPress[5];
-  uniform float uLanes, uSpeed, uSince, uUntil, uBeat, uNextBeat, uPulse, uPower, uReach;
+  uniform float uLanes, uSpeed, uSince, uUntil, uBeat, uNextBeat, uPulse, uPower, uReach, uQuiet;
   varying vec2 vPlace;
   void main() {
     float across = vPlace.x / ${LANE.toFixed(3)} + uLanes * 0.5;
@@ -34,10 +35,11 @@ const roadFragment = `
     float laneLine = 1.0 - smoothstep(0.012, 0.012 + fwidth(across) * 1.3, edge);
     vec3 tint = uLane[lane];
     float middle = 1.0 - abs(fract(across) - 0.5) * 2.0;
-    vec3 color = uBase * (0.55 + 0.25 * uPulse) + tint * 0.035 * middle;
-    color += uLine * (beatLine * (0.8 + 0.4 * uPulse) + laneLine * 0.4) * (1.0 + uPower * 0.35);
+    vec3 color = uBase * (0.6 + 0.08 * uPulse) + tint * 0.035 * middle;
+    color += uLine * (beatLine * (1.0 - uQuiet) * (0.7 + 0.15 * uPulse) + laneLine * 0.28) * (1.0 + uPower * 0.35);
     float press = uPress[lane] * step(-0.2, ahead) * exp(-max(ahead, 0.0) * 0.16);
     color += tint * press * (0.16 + 0.34 * middle);
+    color *= 1.0 - uQuiet * 0.72; // behind a menu
     float alpha = 0.94 * (1.0 - smoothstep(uReach * 0.72, uReach, ahead));
     gl_FragColor = vec4(color, alpha);
     #include <colorspace_fragment>
@@ -56,7 +58,8 @@ export class Highway {
   private holds = this.many(new THREE.BoxGeometry(1, 0.06, 1).translate(0, 0, -0.5),
     new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.62, depthWrite: false }));
   private links = this.many(new THREE.BoxGeometry(1, 0.05, 0.08), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.55 }));
-  private pads: { group: THREE.Group; ring: THREE.MeshBasicMaterial; fill: THREE.MeshBasicMaterial; label: THREE.MeshBasicMaterial; heat: number }[] = [];
+  private pads: { group: THREE.Group; ring: THREE.MeshBasicMaterial; fill: THREE.MeshBasicMaterial; label: THREE.MeshBasicMaterial; heat: number; dip: number; gold: number; dull: number }[] = [];
+  private quiet = 1; // 1 behind a menu, where nothing on the road may ask for attention
   private lanes = 4;
   private floor: THREE.Mesh;
   private sides: THREE.Mesh[] = [];
@@ -65,9 +68,11 @@ export class Highway {
   private labels: string[] = [];
   private line = new THREE.Color();
   private gold = new THREE.Color('#ffd166');
+  private flash = new THREE.Color('#ffe9b0');
   private grey = new THREE.Color('#3a3450');
   private spot = new THREE.Object3D();
   private paint = new THREE.Color();
+  private shade = new THREE.Color();
 
   constructor() {
     this.road = new THREE.ShaderMaterial({
@@ -75,7 +80,7 @@ export class Highway {
       uniforms: {
         uBase: { value: new THREE.Color() }, uLine: { value: new THREE.Color() }, uLane: { value: [0, 1, 2, 3, 4].map(() => new THREE.Color()) },
         uPress: { value: this.press }, uLanes: { value: 4 }, uSpeed: { value: 10 }, uSince: { value: 0 }, uUntil: { value: 99 }, uBeat: { value: 0.5 },
-        uNextBeat: { value: 0.5 }, uPulse: { value: 0 }, uPower: { value: 0 }, uReach: { value: 46 }
+        uNextBeat: { value: 0.5 }, uPulse: { value: 0 }, uPower: { value: 0 }, uReach: { value: 46 }, uQuiet: { value: 1 }
       }
     });
     const length = 54;
@@ -105,7 +110,7 @@ export class Highway {
       sign.position.set(0, 0.1, 0.72);
       group.add(sign);
       this.object.add(group);
-      this.pads.push({ group, ring, fill, label, heat: 0 });
+      this.pads.push({ group, ring, fill, label, heat: 0, dip: 0, gold: 0, dull: 0 });
     }
     this.object.add(this.holds, this.links, this.bodies, this.shines);
   }
@@ -150,8 +155,15 @@ export class Highway {
     });
   }
 
-  // A good hit makes the pad flare up.
-  heat(lane: number, amount: number) { this.pads[lane].heat = Math.max(this.pads[lane].heat, amount); }
+  // A hit pushes the pad down and lights it: white-gold for a Perfect, its own color for the others
+  hit(lane: number, how: Exclude<Judgment, 'miss'>) {
+    const pad = this.pads[lane];
+    pad.dip = 1; pad.dull = 0;
+    pad.heat = { perfect: 1, great: 0.7, good: 0.3 }[how];
+    pad.gold = how === 'perfect' ? 1 : 0;
+  }
+  holding(lane: number) { this.pads[lane].heat = Math.max(this.pads[lane].heat, 0.45); }
+  miss(lane: number) { const pad = this.pads[lane]; pad.dull = 1; pad.heat = pad.gold = 0; } // for a moment the light is out
 
   update(v: View) {
     const reach = REACH[v.mode];
@@ -169,19 +181,29 @@ export class Highway {
     this.rails.color.copy(this.line).lerp(this.gold, v.boost);
     (u.uLine.value as THREE.Color).copy(this.line).lerp(this.gold, v.boost * 0.65);
     u.uReach.value = reach;
+    this.quiet += ((v.menu ? 1 : 0) - this.quiet) * (v.pose.calm ? 1 : Math.min(1, v.dt * 5));
+    const awake = 1 - this.quiet;
+    u.uQuiet.value = this.quiet;
+    this.rails.color.multiplyScalar(0.8 - this.quiet * 0.6);
     this.pads.forEach((pad, i) => {
       if (i >= this.lanes) return;
       const down = v.down[i];
-      pad.heat = Math.max(0, pad.heat - v.dt * 5);
+      pad.heat = Math.max(0, pad.heat - v.dt * 6);
+      pad.gold = Math.max(0, pad.gold - v.dt * 6);
+      pad.dip = Math.max(0, pad.dip - v.dt / 0.12);
+      pad.dull = Math.max(0, pad.dull - v.dt / 0.28);
       this.press[i] = down ? 1 : Math.max(0, this.press[i] - v.dt * 7);
-      pad.group.position.y = down ? -0.02 : 0.05;
-      pad.fill.opacity = 0.14 + pulse * 0.08 + (down ? 0.4 : 0) + pad.heat * 0.4;
-      pad.ring.color.copy(this.colors[i]).multiplyScalar(0.8 + (down ? 0.5 : 0) + pad.heat * 1.4);
+      pad.group.position.y = 0.05 - Math.max(down ? 0.07 : 0, pad.dip * pad.dip * (3 - 2 * pad.dip) * 0.13);
+      pad.label.opacity = awake;
+      pad.fill.opacity = 0.14 * (0.3 + 0.7 * awake) + (down ? 0.3 : 0) + pad.heat * 0.45;
+      pad.fill.color.copy(this.colors[i]).lerp(this.flash, pad.gold * 0.8);
+      const lit = (0.72 + (down ? 0.3 : 0) + pad.heat * 0.55) * (0.12 + 0.88 * awake);
+      pad.ring.color.copy(this.colors[i]).lerp(this.flash, pad.gold).lerp(this.grey, pad.dull * 0.85).multiplyScalar(lit);
     });
 
     let taps = 0, holds = 0, links = 0;
     let last: { time: number; lane: number } | null = null;
-    for (const n of v.notes) {
+    if (!v.menu) for (const n of v.notes) {
       const z = -(n.time - v.time) * v.speed;
       if (z < -reach) break;
       if (n.state === 'done' || taps >= MAX - 1) continue;
@@ -196,7 +218,7 @@ export class Highway {
         if (head > tail) {
           this.spot.position.set(laneX(n.lane, this.lanes), 0.06, head);
           this.spot.scale.set(n.state === 'holding' ? 0.62 : 0.46, 1, head - tail);
-          this.set(this.holds, holds++, this.paint.clone().multiplyScalar(n.state === 'holding' ? 1.5 + pulse * 0.4 : 0.75));
+          this.set(this.holds, holds++, this.shade.copy(this.paint).multiplyScalar(n.state === 'holding' ? 1.15 : 0.75));
         }
       }
       if (z > 4 || n.state === 'dropped') continue;

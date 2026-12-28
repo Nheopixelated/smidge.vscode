@@ -4,8 +4,8 @@ import * as THREE from 'three';
 
 export interface AuraView { boost: number; charge: number; beat: number; energy: number; calm: boolean; dt: number }
 
-const MOTES = 64; // little squares floating up
-const STARS = 8; // plus signs circling the hat
+const MOTES = 36; // little squares floating up
+const STARS = 6; // plus signs circling the hat
 const FLOOR = 5; // how wide the glowing floor square is
 const SPARKLES = 44; // little stars when it begins
 // When it begins, sparkles are pulled in first. The burst comes with the big hit in the sound.

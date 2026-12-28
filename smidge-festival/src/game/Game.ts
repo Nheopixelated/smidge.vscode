@@ -2,6 +2,8 @@
 import { Conductor } from '../music/conductor';
 import { DEFAULT_OUTFIT, findItem, ITEMS, owns, reached, type Feats, type Item, type Slot } from '../smidge/outfits';
 import { loadRecording } from '../music/recordings';
+import { ACT_TIME } from '../smidge/motion';
+import type { Act } from '../smidge/types';
 import { STYLES, type Plan, type Section, type SectionKind, type SongEvent } from '../music/song';
 import { findSong, type SongInfo } from '../music/songs';
 import { openSong } from '../music/source';
@@ -67,6 +69,8 @@ const NOT_SOLD: Record<Refusal, string> = {
 
 const LEAD_IN = 3.2;
 const MILESTONE = (combo: number) => combo === 25 || combo === 50 || (combo > 0 && combo % 100 === 0);
+const NOTHING = [false, false, false, false, false]; // no key is down
+const CHEERS: Record<Grade, Act> = { S: 'hooray', A: 'wave', B: 'wave', C: 'shrug', D: 'encourage' }; // how Smidge takes your results
 const MENUS: Screen[] = ['title', 'main', 'mode', 'play', 'songs', 'shop', 'customize', 'settings', 'help', 'credits', 'results'];
 const calmQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
 // How lively Smidge dances in each part of a song
@@ -107,6 +111,9 @@ export class Game {
   private lastFrame = performance.now();
   private missAt = -99;
   private cheerAt = -99;
+  private cheerSize = 1; // 0 a fist pump, 0.5 a hop, 1 with a spin
+  private act: Act | null = null; // a big moment Smidge is in the middle of
+  private actAt = -99;
   private energy = 0;
   private bass = 0;
   private bins = new Uint8Array(128);
@@ -120,6 +127,9 @@ export class Game {
   private hitKind: Exclude<Judgment, 'miss'> = 'good';
   // These glide towards their target, so Smidge never jumps from one pose to another
   private lookBack = 1;
+  private stand = 1; // no running in the menus
+  private dense = 0; // 0 to 1, how close together the notes are
+  private rest = 1; // in the menus he mostly stands about
   private still = 1;
   private lively = 0.3;
   private confidence = 0;
@@ -221,6 +231,7 @@ export class Game {
     this.charted = 0;
     this.songShown = -1;
     this.missAt = this.cheerAt = this.hitAt = -99;
+    if (this.live) this.act = null;
     this.heard.index = -1;
     this.input.letGo();
     this.plan = plan;
@@ -405,7 +416,7 @@ export class Game {
     this.shop.set({ buying: '', news: '', sold: id, soldId: this.shop.get().soldId + 1 });
     if (outfit[item.slot] !== id) this.wear(item);
     this.conductor?.band.celebrate();
-    this.cheerAt = performance.now() / 1000;
+    this.perform('twirl');
   }
   // The shop shows an item on Smidge before you buy it. null puts his own clothes back on
   tryOn(item: Item | null) {
@@ -431,6 +442,8 @@ export class Game {
         song: plan.song ?? null, lanes, finished, grade: gradeOf(j.accuracy), full: j.bestCombo === j.judged, pay: this.pay, unlocked: this.unlocked, strays: j.strays, parts: plan.song ? this.review.list : [], timing: this.review.timing,
         close: plan.song && finished ? soClose({ accuracy: j.accuracy, full: j.bestCombo === j.judged, counts: j.counts, strays: j.strays, score, difficulty }, this.bestBefore) : '', dailyMissed: this.dailyMissed, songs: songsDone, topBpm, boosts: j.boosts, boostPoints: Math.round(j.boostPoints)
       } });
+      // Smidge has seen it too. He waits until the camera is with him
+      this.perform(!finished ? 'encourage' : j.bestCombo === j.judged ? 'hooray' : CHEERS[gradeOf(j.accuracy)], 0.7);
     } else this.go('main', 'main');
     this.show();
   }
@@ -452,7 +465,11 @@ export class Game {
     c.band.out.gain.setTargetAtTime(this.settings.music ** 1.5 * quiet, c.ctx.currentTime, 0.05);
     c.band.sfx.gain.setTargetAtTime(this.settings.sfx ** 1.5 * 1.6, c.ctx.currentTime, 0.02);
   }
-  click(up = true) { if (this.conductor && !this.conductor.paused) this.conductor.band.click(up); }
+  private perform(act: Act, wait = 0) { this.act = act; this.actAt = performance.now() / 1000 + wait; }
+  click(up = true) {
+    if (!this.live && !this.act) this.perform('poke'); // he notices, but never drops something bigger for it
+    if (this.conductor && !this.conductor.paused) this.conductor.band.click(up);
+  }
 
   // ---------- Playing ----------
   private now() { return this.conductor!.songTime() - this.settings.offset / 1000; }
@@ -480,36 +497,34 @@ export class Game {
     }
     const band = this.conductor!.band;
     const t = performance.now() / 1000;
+    if (!this.live) return; // nothing flashes or cheers behind the menus
     if (e.type === 'hit') {
       this.stage.hit(e.note.lane, e.judgment);
       this.hitAt = t;
       this.hitKind = e.judgment;
       const { combo } = this.judge;
       if (MILESTONE(combo)) {
-        this.cheerAt = t;
-        this.stage.celebrate(combo >= 100);
-        if (this.live) {
-          band.celebrate();
-          this.banner(`${combo} COMBO!`, ['Smidge is impressed', 'On fire', 'Unstoppable', 'Cursed fingers'][Math.min(3, Math.floor(combo / 50))]);
-        }
+        if (!this.act) { this.cheerAt = t; this.cheerSize = combo >= 100 ? 1 : combo >= 50 ? 0.5 : 0; }
+        this.stage.celebrate(combo >= 100 ? 1 : combo >= 50 ? 0.5 : 0);
+        band.celebrate();
+        this.banner(`${combo} COMBO!`, ['Smidge is impressed', 'On fire', 'Unstoppable', 'Cursed fingers'][Math.min(3, Math.floor(combo / 50))]);
       }
-      if (!this.live) return;
       band.hit(e.judgment);
       band.setMelody(true);
       this.updateHud({ judgment: e.judgment, timing: e.judgment === 'perfect' ? '' : e.early > 0 ? 'EARLY' : 'LATE', hitId: this.hud.get().hitId + 1, points: e.points });
     } else if (e.type === 'miss') {
-      if (!this.live) return;
       if (t - this.missAt > 0.5) this.missAt = t; // a string of misses is one stumble, not a seizure
-      this.stage.miss();
+      this.stage.miss(e.lane);
       band.miss();
       band.setMelody(false);
       this.updateHud({ judgment: 'miss', timing: '', hitId: this.hud.get().hitId + 1, points: 0 });
-    } else if (this.live && e.type === 'ready') band.powerReady();
-    else if (this.live && e.type === 'boostStart') {
+    } else if (e.type === 'ready') band.powerReady();
+    else if (e.type === 'boostStart') {
       band.powerStart();
       this.stage.powerUp();
+      this.perform('power');
       this.banner('SMIDGE POWER!', 'Double points');
-    } else if (this.live && e.type === 'boostEnd') band.powerEnd();
+    } else if (e.type === 'boostEnd') { band.powerEnd(); this.stage.powerDown(); this.perform('exhale'); }
   }
 
   // Endless: how the song that just ended went
@@ -561,7 +576,10 @@ export class Game {
         if (score !== shown.score || charge !== shown.charge || power !== shown.power || progress !== shown.progress) this.updateHud({ charge, power, progress });
         // Only once the last note of the old song can't be hit any more
         if (this.songs.length > 1 && t - settings.offset / 1000 > this.songs[1].start + RULES[this.difficulty].windows.good) this.recap();
-        if (section.kind === 'outro' && !this.bowed) { this.bowed = true; this.cheerAt = wall / 1000; }
+        if (section.kind === 'outro' && !this.bowed) {
+          this.bowed = true;
+          this.perform(this.judge.judged && this.judge.bestCombo === this.judge.judged ? 'party' : 'bow');
+        }
         if (t >= 0 && section.song !== this.songShown) {
           this.topBpm = Math.max(this.topBpm, section.bpm);
           this.songShown = section.song;
@@ -584,9 +602,10 @@ export class Game {
 
     for (let l = 0; l < this.lanes; l++) {
       this.robot[l] = this.judge.isHolding(l);
-      if (this.robot[l] && !c?.paused) this.stage.holding(l);
+      if (this.live && this.robot[l] && !c?.paused) this.stage.holding(l);
     }
-    const down = this.live ? this.input.down : this.robot;
+    const menu = MENUS.includes(screen) && !(screen === 'settings' && this.live) && screen !== 'customize';
+    const down = this.live ? this.input.down : menu ? NOTHING : this.robot; // Customize shows the road at work, to judge its colors
 
     const beatLen = section ? section.step * 4 : 0.5;
     const sinceStart = section ? t - section.start : t;
@@ -601,8 +620,8 @@ export class Game {
       multiplier: this.live ? this.judge.multiplier : 1,
       boost: this.boost * GLOW[settings.powerGlow], charge: this.live ? this.judge.chargeAt(t - settings.offset / 1000) : 0,
       mode: settings.smidge, effects: settings.effects,
-      shop: screen === 'shop',
-      menu: MENUS.includes(screen) && !(screen === 'settings' && this.live) && !(screen === 'customize'),
+      shop: screen === 'shop', screen, section: section?.kind ?? null,
+      menu, ending: section?.kind === 'outro' && this.complete,
       pose: this.pose(wall / 1000, t, beats, section, dt)
     };
     this.stage.frame(view);
@@ -647,11 +666,20 @@ export class Game {
     const first = section && section.step * 4 * 153 < 60 ? 4.5 : 6;
     if (within < first) this.tricky = this.live && (soon >= 9 || ((section?.kind === 'chorus' || section?.kind === 'climax') && soon >= 6));
     const trick = this.tricky && within >= first && within < 7.5 ? (within - first) / (7.5 - first) : 0;
-    const stumble = this.live ? fade(wall, this.missAt, 0.7) : 0;
-    const cheer = stumble ? 0 : fade(wall, this.cheerAt, 1.5);
-    const facing = !this.live || stumble > 0 || cheer > 0 || ((beats % 16) + 16) % 16 > 13 ? 1 : 0;
+    const stumble = this.live ? fade(wall, this.missAt, 0.85) : 0;
+    const cheer = stumble ? 0 : fade(wall, this.cheerAt, 1 + this.cheerSize * 0.6);
+    if (this.act && wall - this.actAt > ACT_TIME[this.act]) this.act = null;
+    const acting = this.act ? Math.max(0, (wall - this.actAt) / ACT_TIME[this.act]) : 0;
+    // The runner turns round for everything that is meant for you. His dance moves look back by themselves
+    const facing = !this.live || stumble > 0 || (cheer > 0 && this.cheerSize > 0) || (this.act && this.act !== 'exhale') || ((beats % 32) + 32) % 32 > 29 ? 1 : 0;
     const glide = (from: number, to: number, speed: number) => from + (to - from) * Math.min(1, dt * speed);
-    this.lookBack = glide(this.lookBack, facing, 9);
+    // At an even speed, because motion() already makes it start and stop softly
+    const turn = dt * (stumble ? 5 : 2.6);
+    this.lookBack = Math.min(1, Math.max(0, this.lookBack + Math.min(turn, Math.max(-turn, facing - this.lookBack))));
+    this.stand = glide(this.stand, this.live ? 0 : 1, 6);
+    this.dense = glide(this.dense, Math.min(1, Math.max(0, (soon - 5) / 8)), 4);
+    // Behind a song preview he dances, behind the other menus he mostly waits for you
+    this.rest = glide(this.rest, this.live ? 0 : this.plan.song ? 0.1 : 0.8, 4);
     this.still = glide(this.still, !this.conductor || this.conductor.paused ? 1 : 0, 5);
     this.lively = glide(this.lively, section ? LIVELY[section.kind] : 0.3, 3);
     this.confidence = glide(this.confidence, this.live ? Math.min(1, this.judge.combo / 100) : 0.3, 4);
@@ -662,7 +690,8 @@ export class Game {
       idle: wall, still: this.still, lively: this.lively, kick, snare,
       phrase: (section?.index ?? 0) * 5 + Math.max(0, Math.floor(beats / 8)),
       hit: stumble ? 0 : fade(wall, this.hitAt, 0.4), hitKind: this.hitKind, confidence: this.confidence, boost: this.boost,
-      size: MOVES[this.settings.moves]
+      size: MOVES[this.settings.moves],
+      cheerSize: this.cheerSize, dense: this.dense, rest: this.rest, stand: this.stand, act: this.act, acting
     };
   }
 }
