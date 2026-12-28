@@ -2,6 +2,12 @@ import type * as THREE from 'three';
 import type { SmidgeMode } from '../settings';
 import type { Outfit } from './outfits';
 
+// Moments that take over his whole body for a while. ACT_TIME in motion.ts says how long each one lasts
+export type Act = 'power' | 'exhale' // Smidge Power begins and ends
+  | 'bow' | 'party' // the end of a song. party is for a full combo
+  | 'hooray' | 'wave' | 'shrug' | 'encourage' // the results, from S to D
+  | 'twirl' | 'poke'; // bought something, clicked something
+
 // Everything a Smidge needs to know to perform, worked out fresh every frame.
 export interface Pose {
   mode: SmidgeMode;
@@ -28,6 +34,12 @@ export interface Pose {
   confidence: number; // 0 no combo, 1 from combo 100
   boost: number; // 0 normal, 1 while Smidge Power is on
   size: number; // how big the moves are, from the player's settings: 0.5 gentle, 1 normal, 1.3 big
+  // These may be left out
+  cheerSize?: number; // 0 a fist pump, 0.5 a hop with both arms, 1 (or left out) also a full spin
+  dense?: number; // 0 to 1, how close together the notes are. Reactions get smaller
+  rest?: number; // 0 dances, 1 mostly stands about, as in the menus
+  stand?: number; // the runner: 0 runs up the road, 1 stands where he is
+  act?: Act | null; acting?: number; // a big moment, and how far it is, 0 to 1
 }
 
 // Any new Smidge only has to provide these three things.

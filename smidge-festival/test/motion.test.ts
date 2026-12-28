@@ -3,9 +3,9 @@ import { expect, test, vi } from 'vitest';
 import { Aura } from '../src/scene/aura';
 import { BlockSmidge } from '../src/smidge/BlockSmidge';
 import { ModelSmidge, pickClip } from '../src/smidge/ModelSmidge';
-import { motion, newMotion, RUNNER, Settle, SINGER, type Motion } from '../src/smidge/motion';
+import { ACT_TIME, motion, newMotion, RUNNER, Settle, SINGER, type Motion } from '../src/smidge/motion';
 import { SpriteSmidge } from '../src/smidge/SpriteSmidge';
-import type { Pose } from '../src/smidge/types';
+import type { Act, Pose } from '../src/smidge/types';
 
 const MODES = ['runner', 'singer'] as const;
 const SPEEDS = [80, 130, 166, 204]; // beats per minute, from cozy to the fastest song
@@ -357,4 +357,37 @@ test('the aura shows only when needed and never flashes', () => {
   aura.burst();
   aura.update({ ...view, boost: 1, charge: 1 });
   expect(aura.object.visible).toBe(false);
+});
+
+const ACTS = Object.keys(ACT_TIME) as Act[];
+test('the big moments stay inside the limits, and begin and end where the dancing is', () => {
+  for (const mode of MODES) for (const act of ACTS) for (const more of [{}, { size: 1.3, boost: 1 }, { size: 0.5 }, { calm: true }, { rest: 1, stand: 1, lookBack: 1 }]) {
+    const at = (acting: number) => motion(pose({ mode, act, acting, beat: 5.3, phrase: 3, ...more })), plain = motion(pose({ mode, beat: 5.3, phrase: 3, ...more }));
+    for (let i = 0; i <= 200; i++) {
+      const m = at(i / 200);
+      for (const k of KEYS) expect(Number.isFinite(m[k])).toBe(true);
+      expect(m.y).toBeGreaterThanOrEqual(0); expect(m.y).toBeLessThanOrEqual(0.85);
+      expect(Math.max(Math.abs(m.armL), Math.abs(m.armR))).toBeLessThanOrEqual(1.3);
+      expect(Math.abs(m.tilt)).toBeLessThanOrEqual(0.35); expect(m.squash).toBeGreaterThanOrEqual(0.78);
+    }
+    for (const end of [at(0), at(1)]) for (const k of KEYS) expect(jump(end, plain, k)).toBeLessThan(0.12);
+  }
+});
+
+test('reduced motion and gentle moves never spin, whatever happens', () => {
+  for (const mode of MODES) for (const quiet of [{ calm: true }, { size: 0.5 }]) for (let i = 0; i <= 100; i++) {
+    for (const act of ACTS) expect(motion(pose({ mode, act, acting: i / 100, ...quiet })).spin % (Math.PI * 2)).toBeCloseTo(0);
+    for (const cheerSize of [0, 0.5, 1]) expect(motion(pose({ mode, cheer: i / 100, cheerSize, ...quiet })).spin % (Math.PI * 2)).toBeCloseTo(0);
+  }
+});
+
+test('a bigger combo gets a bigger cheer', () => {
+  const height = (cheerSize: number) => Math.max(...Array.from({ length: 101 }, (_, i) => motion(pose({ cheer: i / 100, cheerSize })).y));
+  const turned = (cheerSize: number) => Math.max(...Array.from({ length: 101 }, (_, i) => motion(pose({ cheer: i / 100, cheerSize })).spin));
+  expect(height(0)).toBeLessThan(height(0.5)); expect(height(0.5)).toBeLessThanOrEqual(height(1)); // the biggest one adds a spin, not more height
+  expect(turned(0)).toBe(0); expect(turned(0.5)).toBe(0); expect(turned(1)).toBeGreaterThan(3);
+});
+
+test('in the menus he mostly stands about', () => {
+  for (const mode of MODES) expect(travel(phraseOf({ mode, rest: 1, stand: 1 }))).toBeLessThan(travel(phraseOf({ mode })) * 0.6);
 });
