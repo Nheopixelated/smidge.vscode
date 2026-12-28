@@ -198,7 +198,7 @@ Game.pose() ──> Pose ──> motion() ──> block, .glb or .png Smidge
 
 | File | Purpose |
 | --- | --- |
-| `dashboard.js` | Dashboard and Lobby: tabs Now, Quests, Inventory and Help |
+| `dashboard.js` | Dashboard and Lobby: tabs Now, Quests, Inventory and Help. The card of the game has a poster drawn by `poster()`; pressing it opens the game |
 | `companion.js` | Companion panel: picture, speech line, SMASH button |
 | `mascot.js` | Smidge in 2D: 112 × 72 pixel canvas at 14 frames a second, moods, reactions, pixel font |
 | `arcade.css` | All dashboard styling and the colour palette |
@@ -241,6 +241,8 @@ Game.pose() ──> Pose ──> motion() ──> block, .glb or .png Smidge
 | `src/game/lanes.ts` | `Lanes` (4 or 5), `lanesFor()`, and where five-lane results are stored |
 | `src/game/backup.ts` | The save file: its format, name and messages |
 | `src/game/taptest.ts` | The tap test: plays a tick, measures how far off you press |
+| `src/game/pace.ts` | Racing your best score: what a run without a slip would have earned after each note, scaled to your best score |
+| `src/game/stamps.ts` | The stamp card, worked out from `songBests`. Nothing extra is saved |
 | `src/game/review.ts` | Looks back at a run: accuracy per part, early or late, "so close", All Perfect |
 | `src/game/chart.ts` | `ChartWriter`: song events to notes for 4 or 5 lanes, with a recipe per difficulty |
 | `src/game/judge.ts` | `Judge`: timing, score, combo, holds and Smidge Power (`POWER`, `activate()`, `chargeAt()`). No graphics |
@@ -264,6 +266,7 @@ Game.pose() ──> Pose ──> motion() ──> block, .glb or .png Smidge
 | `src/ui/App.tsx` | Chooses the screen, arrow-key navigation, Esc handling |
 | `src/ui/Screens.tsx` | All menus, settings, customize, help, pause, results |
 | `src/ui/Songs.tsx` | Song Select as a wheel of cards that never ends: covers, filters, order, previews, levels, difficulties, loading message |
+| `src/ui/Card.tsx`, `card.css` | The stamp card screen (`Screen` `card`, opened from the Play screen) |
 | `src/ui/Shop.tsx`, `Coins.tsx` | The shop, whose pictures are drawn from the same blocks Smidge wears, each in a box in the color of its rarity; a number with a Smidget |
 | `src/ui/Hud.tsx`, `PixelText.tsx`, `festival.css` | Score board, song ticket and ribbons while playing; pixel lettering for titles; styling (`songs.css` and `shop.css` belong to their screens)
 | `src/ui/font.ts` | "Smidge", the game's own font. The letters are drawn in code and turned into a real font when the game starts, because the security policy allows no font files. Sharp only at 16, 24 and 32 pixels |
@@ -323,6 +326,8 @@ Game.pose() ──> Pose ──> motion() ──> block, .glb or .png Smidge
 - **Expert is a clear step above Hard** (v1.4.0): more off-beat sounds, stairs, rolls, trills, short jacks, doubles on accents and rare triples on the biggest ones. `warmUp` makes each chorus harder than the one before, and longer rests follow the bursts. Timing windows and points did not change. Easy, Normal and Hard charts are exactly those of v1.3.1 (compared for all songs and six Endless seeds).
 - **Optional fifth lane** (*Settings*, off by default): a lane on the far right, on `L` unless changed. Charts are written for five lanes, with the same rhythm and their own shapes; the new lane gets 17 to 20% of the notes. Results are stored under `<songId>-5` and `endless-5`, never mixed with four-lane records, and goals count a song once. A song marked `fourLanes: true` would play with four lanes and say so; none needs it now.
 - **Results that explain the run**: a bar per part of the song, how many presses were early or late, and one "So close!" line such as how much accuracy was missing for the next grade. **All Perfect** is an award above Full combo. During a song, a small sign shows while either is still possible.
+- **Race against your best** (v1.12.0): the song ticket shows how far you are ahead or behind. Only the final score of a best run is saved, not its course, so `paceOf()` assumes it earned points in the same rhythm as a run without a slip and without Smidge Power. It is therefore a fair guide and not a recording. In Endless the line counts down to the best score. Passing the best shows a ribbon and from then on the real lead.
+- **Stamp card** (v1.12.0): all songs as covers on one sheet of paper, one sheet per difficulty. A finished song carries its grade, a full combo is gold. Pressing a cover opens it in the song list. The first finish of a song says "New stamp" in the results instead of "New best!".
 - **Song order**: usual, easiest first, or not finished first.
 - **Scoring**: Perfect 100, Great 75, Good 50. The multiplier rises every 10 notes to ×4. Holds pay 120 points a second before the multiplier. Releasing a hold early only stops the pay.
 - **No spamming** (owner's wish): on every difficulty, a press with no note near breaks the combo. `accuracyOf()` in `judge.ts` also lowers the accuracy for many stray presses: the first 5, plus 1 per 5 notes, are free, and each one after that counts as half a missed note (0.8 on Expert, whose many notes would otherwise make hammering pay). Not counted: presses before the first note, up to 0.1 s after a note was missed, and taking a dropped long note back up.

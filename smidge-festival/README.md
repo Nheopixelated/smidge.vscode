@@ -19,6 +19,12 @@ Pressing a key when no note is near breaks your combo, and lots of extra presses
 - **Daily song:** one song a day, the same for everybody. Finish it on any difficulty with at least 40% accuracy for extra Smidgets. Play every day to grow your streak and the bonus.
 - **Endless:** music that never stops. Choose a vibe (groovy, mixed or wild), or turn on *Speed climb*, where every song is a little faster than the last.
 
+### Race yourself
+
+Played a song before? Then the board at the top right shows whether you are ahead of your best score or behind it, all the way through. In Endless it counts down to your best.
+
+Every song you finish also gets a stamp on your **Stamp card** (*Play*, *Stamp card*), with your grade on it. A full combo turns it gold. There is a card for each difficulty, with room for all 48 songs.
+
 ### Seven places
 
 Every kind of music has its own place: a night market, a mushroom forest, a rainy neon city, a toy town, a dragon's castle, islands in the clouds and a back street. Play well and the place wakes up: lights go on, people come out to dance, and something big wakes up behind the houses.
