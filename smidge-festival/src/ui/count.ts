@@ -1,7 +1,7 @@
 // A number that counts to its new value. Only for the eye: screen readers get the final value from its place on the page.
 import { useEffect, useRef, useState } from 'react';
 
-export const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
+import { calm } from '../comfort';
 
 // `now`: no counting (any more), show the real number at once
 export function useCount(to: number, ms: number, { from = to, wait = 0, now = false }: { from?: number; wait?: number; now?: boolean } = {}) {

@@ -250,70 +250,6 @@ button.lane-key:hover { transform: translateY(-1px); } button.lane-key:active { 
 /* ---------- Smidgets (the shop itself is in shop.css) ---------- */
 .coins { position: relative; display: inline-flex; align-items: center; gap: 6px; font-weight: 700; color: var(--gold); font-variant-numeric: tabular-nums; } .coins svg { width: 1.1em; height: 1.1em; flex: none; }
 
-/* ---------- While you play ---------- */
-.hud { position: absolute; inset: 0; isolation: isolate; pointer-events: none; }
-/* How much of a picked song is over: along the very top, far from the road */
-.song-progress { position: absolute; z-index: 1; inset: 0 0 auto; height: 5px; background: var(--night); } .song-progress i { display: block; height: 100%; background: var(--gold); transform-origin: left; transition: transform 0.5s linear; }
-.hud-left { position: absolute; inset: 0 auto 0 18px; display: flex; flex-direction: column; align-items: start; }
-/* One sign that hangs from the top edge: score, multiplier, power */
-.hud-score { --face: var(--plum); width: 262px; padding: 24px 18px 13px; display: grid; gap: 11px; background: var(--face); box-shadow: 0 5px var(--drop); }
-.hud-score > .pixel { font-size: 35px; }
-.multi { display: flex; align-items: center; gap: 10px; height: 20px; font-size: var(--px-name); } .multi-4 { color: var(--gold); }
-.ticks { display: flex; gap: 3px; } .ticks i { width: 8px; height: 12px; background: var(--high); } .ticks .on { background: currentColor; }
-.power-ready .pixel-shadow { display: none; }
-.power { display: grid; gap: 5px; margin-top: 3px; }
-.power-top { display: flex; justify-content: space-between; align-items: center; height: 24px; font-size: var(--small); } .power .tag { color: var(--muted); white-space: nowrap; }
-.power-say { display: flex; align-items: center; gap: 7px; min-width: 0; font-variant-numeric: tabular-nums; } .power-say .pixel { font-size: var(--px-label); } .power-say kbd { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; background: var(--ink); box-shadow: none; }
-/* The bar is always painted in full, and a dark cover shrinks away from the right */
-.power-bar { --fill: #9d86c4; position: relative; height: 16px; background: var(--fill); }
-.power-empty { position: absolute; inset: 0; background: var(--night); transform-origin: right; transition: transform 0.12s linear; will-change: transform; }
-.power-bar::after { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(90deg, transparent 0 calc(5% - 2px), var(--plum) calc(5% - 2px) 5%); }
-.power-mark { position: absolute; z-index: 1; top: -4px; bottom: -4px; width: 4px; margin-left: -3px; background: var(--cream); }
-.power-ready .power-bar { --fill: var(--gold); } :is(.power-ready, .power-active) .tag { display: none; } .power-ready .power-say { flex: 1; justify-content: space-between; height: 24px; padding: 0 4px 0 8px; background: var(--gold); color: var(--ink); animation: hop 0.24s steps(4); }
-.power-active .power-bar { --fill: var(--pink); } .power-active .power-say { color: var(--pink); } .power-ending .power-bar { --fill: var(--cream); } .power-ending .power-say { color: var(--cream); }
-@keyframes hop { from { transform: translateY(6px); } 50% { transform: translateY(-4px); } }
-
-/* Judgment and combo lean against the left edge of the road, so your eyes can stay on the notes.
-   --edge is how far the road reaches to the left of the middle at that height */
-.hud-combo { --edge: 32vh; width: calc(50vw - var(--edge) - 18px); min-width: max-content; margin: auto 0; padding-bottom: 12vh; display: grid; justify-items: end; gap: var(--s3); }
-.judge-slot { height: 62px; display: grid; align-content: end; }
-.judge { display: grid; gap: 7px; justify-items: end; transform-origin: 100% 100%; will-change: transform, opacity; }
-.judge small { display: flex; gap: 9px; height: 18px; font-weight: 700; font-size: var(--small); line-height: 18px; color: var(--cream); }
-.judge-perfect { color: var(--gold); font-size: 30px; } .judge-great { font-size: 25px; } .judge-good { color: var(--muted); font-size: 15px; } .judge-miss { color: var(--bad); font-size: 20px; } .judge .double { color: var(--pink); }
-/* Text without a board under it gets a hard dark rim, so it can be read over anything */
-.judge small, .combo .tag, .hud-hint { text-shadow: 2px 0 var(--drop), -2px 0 var(--drop), 0 2px var(--drop), 0 -2px var(--drop), 1px 1px var(--drop), -1px 1px var(--drop), 1px -1px var(--drop), -1px -1px var(--drop); }
-.combo { display: grid; justify-items: end; gap: 9px; font-size: 55px; } .combo.none { visibility: hidden; } .combo .combo-number { visibility: inherit !important; } .combo .tag { font-size: var(--read); font-weight: 700; line-height: 1; color: var(--cream); } .combo-number { will-change: transform; }
-.hud-combo .pixel-shadow { stroke: var(--drop); stroke-width: 1.2; }
-.combo.warm, .combo.hot { color: var(--gold); } .combo.hot { font-size: 65px; }
-
-.hud-side { position: absolute; z-index: 1; right: 18px; top: 0; display: grid; justify-items: end; font-size: var(--small); line-height: 1.3; font-variant-numeric: tabular-nums; }
-.hud-song { width: 262px; padding: 20px 18px 13px; display: grid; gap: 12px; background: var(--plum); box-shadow: 0 5px var(--drop); }
-.hud-title, .hud-grade { display: flex; align-items: center; gap: 13px; } .hud-title .cover { flex: none; width: 64px; height: 64px; image-rendering: pixelated; outline: 2px solid var(--cream); } .hud-title > div { min-width: 0; } .hud-title b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; line-height: 1.2; }
-.hud-level { display: flex; align-items: center; gap: 7px; color: var(--muted); } .hud-level i { width: 9px; height: 9px; }
-.hud-grade > span { flex: none; width: 64px; font-size: 35px; } .hud-grade b { font-size: var(--read); } .hud-clean { color: var(--muted); } .hud-clean.full { color: var(--cream); } .hud-clean.perfect, .grade-S > span { color: var(--gold); } .grade-C > span, .grade-D > span, .hud-grade.waiting > span { color: var(--muted); }
-/* Racing your own best score */
-.hud-race { display: flex; justify-content: space-between; gap: 10px; padding-top: 9px; border-top: 2px solid var(--high); color: var(--muted); white-space: nowrap; } .hud-race b { color: var(--cream); } .hud-race.ahead b { color: var(--gold); }
-.hud-side:has(.hud-race) ~ .banner-place { --race: 34px; }
-.recap { max-width: 250px; margin-top: 10px; padding: 7px 13px 8px; background: var(--cream); color: var(--ink); font-weight: 600; text-wrap: balance; box-shadow: 0 4px var(--drop); }
-/* What Smidge says in your first song: a speech bubble that points at him */
-.says { position: relative; width: 300px; margin-top: 21px; padding: 13px 17px 15px; background: var(--cream); color: var(--ink); font-size: 24px; font-weight: 600; line-height: 1.25; box-shadow: 0 5px var(--drop); animation: hop 0.22s steps(4); }
-.says::after { content: ''; position: absolute; left: 20px; top: 100%; width: 15px; height: 15px; background: linear-gradient(var(--cream), var(--cream)) 0 0 / 15px 5px no-repeat, linear-gradient(var(--cream), var(--cream)) 0 5px / 10px 5px no-repeat, linear-gradient(var(--cream), var(--cream)) 0 10px / 5px 5px no-repeat; }
-.says kbd { background: var(--ink); font-size: inherit; }
-.with-singer .hud-side:has(.says) ~ .banner-place { --race: 150px; }
-/* A gold ribbon that hangs from the top, between the score and the accuracy */
-.banner-place { position: absolute; left: 292px; right: 292px; top: 5px; display: grid; justify-items: center; }
-.banner { max-width: 100%; display: grid; gap: 6px; justify-items: center; padding: 15px 34px 19px; background: var(--gold); color: var(--ink); clip-path: polygon(0 0, 100% 0, 100% 100%, calc(100% - 9px) 100%, calc(100% - 9px) calc(100% - 9px), calc(100% - 18px) calc(100% - 9px), calc(100% - 18px) calc(100% - 9px), 18px calc(100% - 9px), 9px calc(100% - 9px), 9px 100%, 0 100%); will-change: transform; }
-/* A singing Smidge stands in the middle, so there the ribbon hangs from the song's ticket */
-.with-singer .banner-place { left: auto; right: 18px; top: 0; width: 262px; padding-top: calc(166px + var(--race, 0px)); } .with-singer .banner { width: 100%; padding-inline: 12px; } .with-singer .banner .pixel { font-size: 20px; }
-.banner .pixel { font-size: 25px; } .banner .pixel-shadow { display: none; } .banner p { font-weight: 600; line-height: 1.2; text-align: center; text-wrap: balance; }
-/* The key fills with gold while you hold it */
-@keyframes fill { from { background-size: 0 100%; } to { background-size: 100% 100%; } }
-.retry.held { color: var(--gold); } .retry.held kbd { background: linear-gradient(var(--gold), var(--gold)) no-repeat var(--high); color: var(--drop); text-shadow: none; animation: fill 0.45s linear both; }
-.hud-hint { display: grid; gap: 9px; position: absolute; left: 18px; bottom: 16px; color: var(--cream); font-size: var(--small); }
-.count { position: absolute; inset: 0; display: grid; place-items: center; font-size: 150px; color: var(--gold); pointer-events: none; animation: count 0.55s forwards; }
-.count.call-ready { font-size: 60px; color: var(--cream); animation: stamp 0.16s steps(3); } .count.call-go { font-size: 110px; animation-duration: 0.6s; }
-@keyframes count { from { transform: scale(1.3); animation-timing-function: steps(3); } 22% { transform: none; opacity: 1; } 85% { opacity: 1; } to { opacity: 0; } }
-
 /* ---------- Sizes ---------- */
 /* By the width of the board, not of the window */
 @container menu (max-width: 560px) { .logo { font-size: 45px; } }
@@ -334,29 +270,19 @@ button.lane-key:hover { transform: translateY(-1px); } button.lane-key:active { 
   .boxes { width: min(100%, 760px); gap: 30px 26px; } .box.large { height: 168px; } .box.half { height: 200px; } .box.small { height: 98px; } .box .item-name { font-size: 30px; padding: 16px 20px; } .box.half canvas.scene { height: calc(100% - 60px); } .box.large .item-name { font-size: 40px; left: 26px; top: 44px; padding: 0; } .box.large .item-note { left: 26px; top: 100px; } .box.small .item-name { font-size: 15px; } .box .icon { width: 33px; height: 33px; } .lanterns { width: 610px; top: -52px; } .fan .cover { width: 128px; height: 128px; right: calc(22px + var(--n) * 44px); } .daily-scene .cover { width: 128px; height: 128px; top: 20px; right: 22px; }
   :root { --px-label: 20px; --px-name: 25px; --px-head: 50px; }
   .logo { font-size: 80px; } .title .logo { font-size: 120px; } .item { font-size: 30px; padding: 15px 20px 16px; margin-left: -20px; } .endless header { width: min(100%, 760px); height: 140px; padding: 28px; } .endless .box.half { height: 212px; } .endless .options { width: min(100%, 766px); } .pause { width: 640px; } .pause header .cover { width: 160px; height: 160px; } .pause .box.large { height: 82px; } .pause .box.large .icon { top: 25px; } .pause .box.large .item-name { inset: 0; padding: 0 0 0 82px; font-size: 30px; }
-  .says { width: 390px; padding: 18px 22px 20px; font-size: 32px; } .with-singer .hud-side:has(.says) ~ .banner-place { --race: 200px; }
-  .hud-side { font-size: var(--read); } .hud-song { width: 330px; padding: 26px 22px 18px; } .hud-title .cover { width: 96px; height: 96px; } .hud-grade > span { flex: none; width: 96px; font-size: 45px; } .hud-grade b { font-size: var(--lead); } .with-singer .banner-place { width: 330px; right: 18px; padding-top: calc(230px + var(--race, 0px)); } .with-singer .banner .pixel { font-size: 25px !important; }
   .results { --medal: 200px; } .results header { min-height: 184px; } .played .lines { font-size: 35px; } .results header .cover { width: 128px; height: 128px; } .final-number { font-size: 100px; } .counts dd { font-size: 35px; } .journey-bars { height: 84px; } .road-bar { height: 23px; } .results .body { gap: 30px; padding-top: 22px; } .results .item { padding: 14px 18px; margin-left: 3px; font-size: var(--px-label); } .pay strong { font-size: 32px; }
   .mode .scene { height: 170px; } .lesson .scene { height: 140px; } .row { grid-template-columns: minmax(0, 260px) minmax(0, 1fr); }
-  .hud-score { width: 330px; padding: 30px 24px 18px; gap: 15px; } .hud-score > .pixel { font-size: 45px; } .ticks i { width: 11px; height: 16px; } .power-bar { height: 20px; } .power-top { height: 30px; } .judge-slot { height: 80px; } .judge-perfect { font-size: 40px; } .judge-great { font-size: 30px; } .judge-good { font-size: 20px; } .judge-miss { font-size: 25px; } .judge small { height: 22px; line-height: 22px; } .combo { font-size: 75px; } .combo.hot { font-size: 90px; } .banner-place { left: 380px; right: 380px; } .banner .pixel { font-size: 35px; }
 }
 /* A small window: the same things, just tighter, so nothing covers the road */
 @media (max-width: 960px), (max-height: 660px) {
   .title .logo { font-size: min(60px, 10vw); }
-  .hud-left { left: 10px; } .hud-side { right: 10px; } .hud-song { width: 194px; padding: 13px 12px 8px; gap: 8px; } .hud-title { gap: 9px; } .hud-title .cover { width: 32px; height: 32px; } .hud-title b { -webkit-line-clamp: 3; } .hud-grade { gap: 9px; } .hud-grade > span { flex: none; width: 32px; font-size: 25px; } .hud-hint { left: 10px; bottom: 10px; }
-  .hud-score { width: 194px; padding: 16px 12px 9px; gap: 8px; } .hud-score > .pixel { font-size: 25px; } .multi { height: 15px; font-size: 15px; gap: 7px; } .ticks { gap: 2px; } .ticks i { width: 7px; height: 9px; } .power { margin: 0; gap: 3px; } .power-top { height: 20px; font-size: 16px; } .power-bar { height: 12px; } .power-say .pixel { font-size: 10px; } .power-say kbd { font-size: 16px; padding-inline: 5px; }
-  .says { width: 214px; margin-top: 16px; padding: 9px 12px 11px; font-size: 16px; } .judge-slot { height: 44px; } .judge { gap: 4px; } .judge-perfect { font-size: 20px; } .judge-great { font-size: 15px; } .judge-good { font-size: 10px; } .judge-miss { font-size: 15px; } .combo { font-size: 35px; gap: 5px; } .combo.hot { font-size: 40px; } .hud-combo { width: calc(50vw - var(--edge) - 10px); gap: 9px; }
-  .banner-place { left: 212px; right: 212px; } .with-singer .banner-place { right: 10px; width: 194px; padding-top: calc(124px + var(--race, 0px)); } .with-singer .banner .pixel { font-size: 15px; } .banner { padding: 11px 24px 16px; } .banner .pixel { font-size: 15px; } .banner p { font-size: 16px; } .recap { max-width: 178px; padding: 5px 9px; font-size: 16px; }
-}
-/* No room beside the road: judgment and combo go under the score */
-@media (max-width: 699px), (max-aspect-ratio: 6/5) {
-  .hud-side:has(.says) ~ .banner-place { display: none; } /* the lesson is more important than the title */
-  .hud-combo { width: auto; margin: 14px 0 0; padding: 0; } .hud-combo, .judge, .combo { justify-items: start; } .judge { transform-origin: 0 100%; }
 }
 @media (max-width: 699px) {
   .place { --board: 100vw; --pad: 18px; }
-  .banner-place { left: 162px; right: 0; top: 122px; justify-items: end; } .count { font-size: 100px; } .count.call-ready { font-size: 45px; } .count.call-go { font-size: 80px; }
 }
-/* Too narrow for two boards and Smidge: the ticket keeps only the grade */
-@media (max-width: 559px) { .hud-title { display: none; } .hud-song { width: auto; padding-top: 16px; } .banner-place, .with-singer .banner-place { top: 122px; padding-top: 0; } }
 @media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation-duration: 0.01s !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition: none !important; } }
+/* The same wish, made in VS Code's settings: it puts a class on the page */
+.vscode-reduce-motion *, .vscode-reduce-motion *::before, .vscode-reduce-motion *::after { animation-duration: 0.01s !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition: none !important; }
+/* High contrast, asked for in VS Code or in the computer: black boards, white quiet text, and an edge around everything that lies over the world */
+@media (prefers-contrast: more) { body { --night: #000; --plum: #000; --raised: #14101c; --high: #4a3a6c; --muted: #fff; } .board, .hud-score, .hud-song, .banner { outline: 2px solid var(--cream); outline-offset: -2px; } }
+body:is(.vscode-high-contrast, .vscode-high-contrast-light) { --night: #000; --plum: #000; --raised: #14101c; --high: #4a3a6c; --muted: #fff; } body:is(.vscode-high-contrast, .vscode-high-contrast-light) :is(.board, .hud-score, .hud-song, .banner) { outline: 2px solid var(--cream); outline-offset: -2px; }

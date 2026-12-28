@@ -12,7 +12,7 @@ import { useStore } from '../game/store';
 import { STYLES } from '../music/song';
 import { findSong, SONGS, vibeOf, type SongInfo, type Vibe } from '../music/songs';
 import type { SongBest } from '../settings';
-import { calm } from './count';
+import { calm } from '../comfort';
 import { coverColor, drawCover, drawDisc } from './covers';
 import { Picture } from './Picture';
 import { Lines, PixelText } from './PixelText';

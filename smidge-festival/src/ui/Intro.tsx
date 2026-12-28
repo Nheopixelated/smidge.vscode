@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Game } from '../game/Game';
 import { END, HIT, LETTERS, playJingle, STEP } from '../music/jingle';
-import { calm } from './count';
+import { calm } from '../comfort';
 import { BANDS, SOFT } from './MadeBy';
 import { FONT } from './PixelText';
 
