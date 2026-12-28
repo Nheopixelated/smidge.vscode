@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { DIFFICULTIES, RULES, type Difficulty } from '../game/difficulty';
 import { balance, dailyBonus, dailySong, dayOf, finishDaily, streakNow } from '../game/coins';
-import type { Game, Screen } from '../game/Game';
-import { LINES, type Grade } from '../game/grade';
+import type { Game, Heard, Screen } from '../game/Game';
+import { gradeOf, LINES, type Grade } from '../game/grade';
 import { bestId, songOf } from '../game/lanes';
 import { levelOf } from '../game/levels';
 import { allPerfect, hardest, partName, type Part, type Timing } from '../game/review';
@@ -79,7 +79,7 @@ function DailyCard({ game }: P) {
   return (
     <Item game={game} box="large" label="Daily song" note={done ? `Done for today! Your streak is ${days}. A new song comes tomorrow` : `Today: ${song.title}`} onClick={() => { game.change({ lastSong: song.id }); game.go('songs'); }}>
       <span className="scene daily-scene" style={{ '--song': coverColor(song.id) } as CSSProperties}><Picture id={song.id} draw={drawCover} className="cover" /></span>
-      {!done && <span className="card-more"><Coins plus n={dailyBonus(finishDaily(daily, day).streak)} />{streak > 0 && <b> · Streak: {days}</b>}</span>}
+      {!done && <span className="card-more"><Coins plus n={dailyBonus(finishDaily(daily, day).streak)} />{streak > 0 && <b> · {days}</b>}</span>}
     </Item>
   );
 }
@@ -216,6 +216,7 @@ export const ResultsScreen = ({ game }: P) => {
               {r.boosts > 0 && <div><dt>Smidge Power</dt><dd>+{r.boostPoints.toLocaleString('en-US')}</dd></div>}
             </dl>
           </div>
+          {r.setlist.length > 0 && <Setlist songs={r.setlist} />}
           {r.parts.length > 1 && hits + r.counts.miss >= 25 && <Journey parts={r.parts} accuracy={r.accuracy} timing={r.timing} steady={r.strays < hits / 2} />}
         </div>
         {hits >= 25 && r.strays < hits / 2 && Math.abs(r.offset) >= 12 && (fixed ? <p className="tip">Timing fixed. The next run will feel closer to the music.</p> : (
@@ -248,6 +249,13 @@ const GradeRoad = ({ accuracy, close }: { accuracy: number; close: string }) => 
     </div>
   );
 };
+
+// The songs of an Endless run, the newest on top, like the list a band leaves on the stage
+const Setlist = ({ songs }: { songs: Heard[] }) => (
+  <div className="setlist"><h2>Setlist</h2><ol>{[...songs].reverse().slice(0, 40).map((s) => { const grade = gradeOf(s.accuracy); return (
+    <li key={s.nr}><i>{s.nr}</i><div><b>{s.title}</b><small>{s.style} · {!s.over ? 'you stopped here' : s.clean ? 'full combo!' : `${s.bpm} BPM`}</small></div><span className={`set-${s.over ? grade : 'open'}`}><span className="unseen">{percent(s.accuracy)}</span><PixelText text={s.over ? grade : '...'} /></span></li>); })}</ol>
+    {songs.length > 40 && <p>And the {songs.length - 40} songs before.</p>}</div>
+);
 
 // How each part of the song went: one bar for each part, as wide as the part is long
 const Journey = ({ parts, accuracy, timing, steady }: { parts: Part[]; accuracy: number; timing: Timing; steady: boolean }) => {

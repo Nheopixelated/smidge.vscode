@@ -26,6 +26,8 @@ import { Store } from './store';
 
 // mode: Song Select or Endless. play: Endless difficulties. songs: the song list
 export type Screen = 'title' | 'main' | 'mode' | 'play' | 'songs' | 'shop' | 'customize' | 'settings' | 'help' | 'credits' | 'playing' | 'paused' | 'countdown' | 'results';
+// One song of an Endless run. over: false for the song you stopped in
+export interface Heard { nr: number; title: string; style: string; bpm: number; accuracy: number; clean: boolean; over: boolean }
 export interface Results extends Best { difficulty: Difficulty; counts: Record<Judgment, number>; offset: number; newBest: boolean; boosts: number; boostPoints: number;
   song: SongInfo | null; // the picked song, or null for Endless
   lanes: Lanes; // the results of four and five lanes are kept apart
@@ -35,7 +37,7 @@ export interface Results extends Best { difficulty: Difficulty; counts: Record<J
   parts: Part[]; timing: Timing; // how each part of the song went
   close: string; // something you nearly reached
   dailyMissed: boolean; // it was the daily song, but not accurate enough to count
-  songs: number; topBpm: number; // Endless: songs completed, and the fastest speed reached
+  songs: number; topBpm: number; setlist: Heard[]; // Endless: songs completed, the fastest speed reached, and how each song went
   pay: Pay | null; // Smidge Coins earned, or null when there were none
   unlocked: Item[]; // special shop items this run has just unlocked
 }
@@ -100,7 +102,8 @@ export class Game {
   private last: [Difficulty, number, Plan, AudioBuffer | null] | null = null; // the latest real run, for Restart
   private request = 0; // counts songs asked for, so a slow one can't start after you changed your mind
   // Endless: the songs written so far that are not over yet, and how you did in them
-  private songs: { song: number; start: number; judged: number; good: number; strays: number; clean: boolean }[] = [];
+  private setlist: Heard[] = [];
+  private songs: { song: number; from: Section; start: number; judged: number; good: number; strays: number; clean: boolean }[] = [];
   private songsDone = 0;
   private review = new Review();
   private topBpm = 0;
@@ -247,6 +250,7 @@ export class Game {
     this.input.letGo();
     this.plan = plan;
     this.songs = [];
+    this.setlist = [];
     this.review = new Review();
     this.bowed = false;
     this.songsDone = this.topBpm = 0;
@@ -261,7 +265,7 @@ export class Game {
   private writeNotes(until: number, from = 0) {
     const { song } = this.conductor!;
     for (let s = song.section(this.charted); s.start < until; s = song.section(++this.charted)) {
-      if (this.songs.at(-1)?.song !== s.song) this.songs.push({ song: s.song, start: s.start, judged: 0, good: 0, strays: 0, clean: true });
+      if (this.songs.at(-1)?.song !== s.song) this.songs.push({ song: s.song, from: s, start: s.start, judged: 0, good: 0, strays: 0, clean: true });
       this.review.add(s);
       this.judge.add(this.chart.write(s).filter((n) => n.time >= from));
     }
@@ -444,6 +448,7 @@ export class Game {
     const difficulty = this.difficulty;
     this.keepBest(finished);
     this.live = false;
+    if (!this.plan.song && this.songs[0]?.judged) this.note(this.songs[0], false);
     const { plan, songsDone, topBpm, lanes } = this;
     const score = Math.round(j.score);
     this.quietUntil = performance.now() + 600;
@@ -452,7 +457,7 @@ export class Game {
         score, accuracy: j.accuracy, combo: j.bestCombo, difficulty, counts: { ...j.counts },
         offset: Math.round(j.averageOffset * 1000), newBest: finished && score > this.bestBefore,
         song: plan.song ?? null, lanes, finished, grade: gradeOf(j.accuracy), full: j.bestCombo === j.judged, pay: this.pay, unlocked: this.unlocked, strays: j.strays, parts: plan.song ? this.review.list : [], timing: this.review.timing,
-        close: plan.song && finished ? soClose({ accuracy: j.accuracy, full: j.bestCombo === j.judged, counts: j.counts, strays: j.strays, score, difficulty }, this.bestBefore) : '', dailyMissed: this.dailyMissed, songs: songsDone, topBpm, boosts: j.boosts, boostPoints: Math.round(j.boostPoints)
+        close: plan.song && finished ? soClose({ accuracy: j.accuracy, full: j.bestCombo === j.judged, counts: j.counts, strays: j.strays, score, difficulty }, this.bestBefore) : '', dailyMissed: this.dailyMissed, songs: songsDone, topBpm, setlist: this.setlist, boosts: j.boosts, boostPoints: Math.round(j.boostPoints)
       } });
       // Smidge has seen it too. He waits until the camera is with him
       this.perform(!finished ? 'encourage' : j.bestCombo === j.judged ? 'hooray' : CHEERS[gradeOf(j.accuracy)], 0.7);
@@ -564,17 +569,24 @@ export class Game {
 
   // Endless: how the song that just ended went
   private recap() {
-    const { judged, good, strays, clean } = this.songs.shift()!;
+    const song = this.songs.shift()!, { clean } = song;
     this.songsDone++;
-    if (!judged) return;
-    const accuracy = accuracyOf(good, judged, strays, RULES[this.difficulty].strayCost);
+    if (!song.judged) return;
+    const accuracy = this.note(song, true);
     const coins = endlessPay(this.difficulty, accuracy);
     if (coins) {
       const total = (this.pay?.total ?? 0) + coins;
-      this.pay = { parts: [['Songs cleared', total]], total };
+      this.pay = { parts: [[`${this.songsDone} song${this.songsDone === 1 ? '' : 's'} cleared`, total]], total };
       this.earn({ coins });
     }
     this.hud.set({ recap: `Song ${this.songsDone} cleared: ${Math.floor(accuracy * 100 + 1e-6)}%${clean ? ', full combo!' : ''}${coins ? ` +${coins} Smidget${coins === 1 ? '' : 's'}` : ''}`, recapId: this.hud.get().recapId + 1 });
+  }
+
+  // Writes an Endless song on the setlist. Answers how accurate it was
+  private note({ from, judged, good, strays, clean }: (typeof this.songs)[number], over: boolean) {
+    const accuracy = accuracyOf(good, judged, strays, RULES[this.difficulty].strayCost);
+    this.setlist.push({ nr: this.songsDone + (over ? 0 : 1), title: from.title, style: STYLES[from.style].name, bpm: from.bpm, accuracy, clean, over });
+    return accuracy;
   }
 
   private updateHud(change: Partial<Hud> = {}) {
