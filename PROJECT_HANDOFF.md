@@ -1,7 +1,7 @@
 # Project handoff: The Cursed Arcade and Smidge Festival
 
 **Audience:** an AI assistant taking over as technical reviewer and prompt engineer.
-**Last updated:** 2026-12-28, for extension v1.10.0 and game v1.6.0.
+**Last updated:** 2026-12-28, for extension v1.11.0 and game v1.7.0.
 **State:** complete and working. Nothing is half-built. See section 4 for what comes next.
 
 This repository holds two connected products:
@@ -338,6 +338,7 @@ Game.pose() ──> Pose ──> motion() ──> block, .glb or .png Smidge
 - **Settings**: the lane keys and the Smidge Power key, the fifth lane with its key and colour, note speed, music and effects volume, timing offset from −250 to +250 ms, note and road colours, visual effects level, Smidge Power glow (off, soft, full), Smidge moves (gentle, normal, big), character mode.
 - **Timing help**: results show the average early or late amount and offer a one-click correction. The **tap test** (Settings, Playing) does it before the first song: 4 ticks to listen, 16 to press along with, the middle press is the answer. It needs 10 presses that agree with each other.
 - **Save file** (Settings, Save file; not while a song is paused): one JSON file `{smidgeFestival: 1, settings, bests, songBests, purse}` with all progress of the game, for another computer or between the browser copy and VS Code. Loading takes the settings from the file and the best of both for everything else: each number of a result, the most earned, every bought item, the newest daily streak. Loading twice changes nothing. Files over 200,000 characters or without the mark are refused. XP and quests of the arcade are not in it.
+- **Count-in**: the title, READY, GO! and four drumsticks in the speed of the song.
 - **Pause** freezes music and notes together and resumes after a 3-2-1. Losing focus or hiding the tab pauses automatically.
 - **Custom character** from a `.glb` or `.png`, with the block Smidge as fallback.
 
@@ -403,6 +404,7 @@ Git history begins on 2026-12-27 with v1.3.0, so earlier work is not recorded th
 
 | Commit | Version | What changed |
 | --- | --- | --- |
+| Commit titled "Release Cursed Arcade 1.11.0" and the commits before it | 1.11.0 | Smidge Festival 1.7.0: setlist for Endless, count-in before a song, licences of the libraries (details below) |
 | Commit titled "Release Cursed Arcade 1.10.0" and the commits before it | 1.10.0 | Smidge Festival 1.6.0: save file, tap test, new Endless screen (details below) |
 | Commit titled "Release Cursed Arcade 1.9.0" and the commits before it | 1.9.0 | Smidge Festival 1.5.0: a new look for everything, seven places, own font, new music (details below) |
 | Commit titled "Release Cursed Arcade 1.8.0" | 1.8.0 | Smidge Festival 1.4.0: daily rotating shop, harder Expert, optional fifth lane, results that explain the run (details below) |
@@ -417,7 +419,14 @@ Git history begins on 2026-12-27 with v1.3.0, so earlier work is not recorded th
 | `623303a` | 1.3.0 | Added `.gitignore` and the unfinished game source |
 | `557845a` | 1.3.0 | First upload of the extension |
 
-Changed since 1.10.0, not released yet: the results of Endless show a setlist (`Results.setlist`, written by `Game.note()`), every song with its grade and the one you stopped in. The label "Smidge Power" is hidden while it runs, and the tag of the Daily song no longer covers the title.
+Changed in 1.11.0 (game 1.7.0):
+
+1. The results of Endless show a setlist (`Results.setlist`, written by `Game.note()`): every song with its grade, and the one you stopped in.
+2. The title banner of the first song comes during the lead-in instead of on the first notes. READY and GO! stand on the road (`Hud.call`), and four drumsticks give the tempo (`Conductor.countIn()`). Recordings get no sticks, because they have a beginning of their own.
+3. The label "Smidge Power" is hidden while it runs, and the tag of the Daily song no longer covers the title.
+4. The build writes `media/festival/LICENSES.txt`.
+
+Test results on 2026-12-28: 31 of 31 extension tests and 317 of 317 game tests pass, the type check is clean, all 17 robot runs pass, and so does a full run in a separate VS Code. The sticks peak at 0.42 where the songs peak at 0.7 to 0.94. Nobody has heard them yet.
 
 Changed in 1.10.0 (game 1.6.0):
 
