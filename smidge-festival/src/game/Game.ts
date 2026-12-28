@@ -38,7 +38,7 @@ export interface Results extends Best { difficulty: Difficulty; counts: Record<J
   pay: Pay | null; // Smidge Coins earned, or null when there were none
   unlocked: Item[]; // special shop items this run has just unlocked
 }
-export interface Ui extends Saved { screen: Screen; back: Screen; results: Results | null; count: number;
+export interface Ui extends Saved { intro: boolean; screen: Screen; back: Screen; results: Results | null; count: number;
   loading: string | null; // id of the picked song whose recording is being loaded
   problem: string; // shown when that failed, otherwise empty
 }
@@ -59,9 +59,9 @@ export interface ShopState {
   news: string; // what went wrong with a purchase
 }
 const NOT_SOLD: Record<Refusal, string> = {
-  day: 'The shop has new items now, so this was not sold. No coins were spent.',
-  coins: 'Not sold: there are not enough coins. Maybe you spent some in another window.',
-  owned: 'This is yours already. No coins were spent.',
+  day: 'The shop has new items now, so this was not sold. No Smidgets were spent.',
+  coins: 'Not sold: there are not enough Smidgets. Maybe you spent some in another window.',
+  owned: 'This is yours already. No Smidgets were spent.',
   clock: "Not sold: your computer's clock has changed. Close the game and open it again to buy things.",
   storage: 'This could not be saved, so it was not sold. Try it again.',
   unknown: "This can't be bought."
@@ -140,7 +140,8 @@ export class Game {
     const saved = load();
     const { settings } = saved;
     const start: Screen = window.__FESTIVAL_START__ === 'settings' ? 'settings' : 'title';
-    this.ui = new Store<Ui>({ ...saved, screen: start, back: 'main', results: null, count: 3, loading: null, problem: '' });
+    const intro = start === 'title' && (!location.search.includes('debug') || location.search.includes('intro')); // tests go straight to the title
+    this.ui = new Store<Ui>({ ...saved, intro, screen: start, back: 'main', results: null, count: 3, loading: null, problem: '' });
     this.till = new Till(saved.purse, (n, gain) => save(this.ui.get(), gain, n), (purse) => this.ui.set({ purse }), (id, refused) => this.bought(id, refused));
     this.stage = new Stage(canvas);
     this.stage.apply(settings);
@@ -181,11 +182,18 @@ export class Game {
   // ---------- Screens ----------
   go(screen: Screen, back?: Screen) {
     if (this.ui.get().loading) this.request++; // leaving while a song loads means you don't want it any more
-    this.ui.set({ screen, back: back ?? this.ui.get().back, loading: null, problem: '' });
+    this.ui.set({ intro: false, screen, back: back ?? this.ui.get().back, loading: null, problem: '' });
     this.mixVolumes();
   }
 
+  // The intro has its own sound. If you pressed a key there, that was the "press any key" of the title too
+  endIntro(touched: boolean) {
+    this.ui.set({ intro: false });
+    if (touched) { this.wake(); this.go('main'); }
+  }
+
   private wake() {
+    if (this.ui.get().intro) return;
     if (this.conductor) {
       if (this.conductor.ctx.state === 'suspended' && !this.conductor.paused) void this.conductor.ctx.resume();
       return;
@@ -539,7 +547,7 @@ export class Game {
       this.pay = { parts: [['Songs cleared', total]], total };
       this.earn({ coins });
     }
-    this.hud.set({ recap: `Song ${this.songsDone} cleared: ${Math.floor(accuracy * 100 + 1e-6)}%${clean ? ', full combo!' : ''}${coins ? ` +${coins} coins` : ''}`, recapId: this.hud.get().recapId + 1 });
+    this.hud.set({ recap: `Song ${this.songsDone} cleared: ${Math.floor(accuracy * 100 + 1e-6)}%${clean ? ', full combo!' : ''}${coins ? ` +${coins} Smidget${coins === 1 ? '' : 's'}` : ''}`, recapId: this.hud.get().recapId + 1 });
   }
 
   private updateHud(change: Partial<Hud> = {}) {

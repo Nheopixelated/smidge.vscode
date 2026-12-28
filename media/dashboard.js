@@ -81,7 +81,7 @@
       el('p', { class: 'soft' }, 'Your keys: ', f.keys.map((k) => [el('code', null, k), ' ']), ' Smidge Power: ', el('code', null, f.boost)),
       f.best.length > 0 && p(`Endless best: ${f.best.map((b) => `${b.name} ${b.score.toLocaleString('en-US')}`).join(' · ')}`, 'soft small'),
       f.songs > 0 && p(`Songs finished: ${f.songs}`, 'soft small'),
-      (f.coins > 0 || f.streak > 0) && p(`Smidge Coins: ${f.coins.toLocaleString('en-US')}${f.streak > 0 ? ` · Daily song streak: ${f.streak} day${f.streak === 1 ? '' : 's'}${f.dailyDone ? '' : ', today is still open'}` : ''}`, 'soft small'),
+      (f.coins > 0 || f.streak > 0) && p(`Smidgets: ${f.coins.toLocaleString('en-US')}${f.streak > 0 ? ` · Daily song streak: ${f.streak} day${f.streak === 1 ? '' : 's'}${f.dailyDone ? '' : ', today is still open'}` : ''}`, 'soft small'),
       row(button('Play', 'festival', undefined, 'main'), button('Change keys', 'festival', 'settings'), button('Open in browser', 'festivalBrowser', undefined, 'link')));
   }
 

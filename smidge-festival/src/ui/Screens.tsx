@@ -175,8 +175,8 @@ export const ResultsScreen = ({ game }: P) => {
           </div>
         </div>
         {(paid || r.close || r.dailyMissed || r.unlocked.length > 0 || !r.finished) && <div className="receipt">
-          {!r.finished && <p>You stopped early, so this score was not saved. Play to the end to get a grade and Smidge Coins.</p>}
-          {paid && <div className="pay"><span className="unseen">Earned {paid.total} Smidge Coins</span><strong aria-hidden="true"><Coins plus n={coins} /></strong><p>{paid.parts.map(([what, n]) => <span key={what}>{what} <b>{n}</b></span>)}</p>
+          {!r.finished && <p>You stopped early, so this score was not saved. Play to the end to get a grade and Smidgets.</p>}
+          {paid && <div className="pay"><span className="unseen">Earned {paid.total} Smidgets</span><strong aria-hidden="true"><Coins plus n={coins} /></strong><p>{paid.parts.map(([what, n]) => <span key={what}>{what} <b>{n}</b></span>)}</p>
             <button className="small-button" onClick={() => { game.click(); game.go('shop'); }}>Shop</button></div>}
           {r.unlocked.length > 0 && <p><b>New for Smidge:</b> {r.unlocked.map((i) => i.name).join(', ')}! Put it on in the shop.</p>}
           {r.dailyMissed && <p>Get at least 40% accuracy to finish the daily song. You can try again as often as you like.</p>}
@@ -247,9 +247,9 @@ export const Help = ({ game }: P) => {
         <div><dt>Endless</dt><dd>Songs flow into each other until you stop. Press Esc, then choose Main menu to see your results.</dd></div>
         <div><dt>Grades</dt><dd>Accuracy gives a finished song its grade: S from 95%, A from 90%, B from 80%, C from 70%, and D below that. Full combo means your combo never broke.</dd></div>
         <div><dt>Levels</dt><dd>Every song has a level from 1 to 10 on each difficulty, and Expert goes on to 12. The higher the level, the busier the notes.</dd></div>
-        <div><dt>Smidge Coins</dt><dd>Finish a song to earn coins. Harder songs pay more, and good grades and full combos pay extra. Endless pays a little for every song you clear. Stopping a picked song early pays nothing.</dd></div>
-        <div><dt>Shop</dt><dd>Spend your coins on hats, colors and accessories for Smidge. New items come every day, and what you missed comes back within a week. A few special things can't be bought, only earned.</dd></div>
-        <div><dt>Daily song</dt><dd>One song a day, the same for everybody. Finish it on any difficulty with at least 40% accuracy for bonus coins. Play every day and the bonus grows.</dd></div>
+        <div><dt>Smidgets</dt><dd>Finish a song to earn Smidgets, the money of the night market. Harder songs pay more, and good grades and full combos pay extra. Endless pays a little for every song you clear. Stopping a picked song early pays nothing.</dd></div>
+        <div><dt>Shop</dt><dd>Spend your Smidgets on hats, colors and accessories for Smidge. New items come every day, and what you missed comes back within a week. A few special things can't be bought, only earned.</dd></div>
+        <div><dt>Daily song</dt><dd>One song a day, the same for everybody. Finish it on any difficulty with at least 40% accuracy for bonus Smidgets. Play every day and the bonus grows.</dd></div>
         <div><dt>No game over</dt><dd>You can't fail. Miss as many notes as you like.</dd></div>
         <div><dt>No spamming</dt><dd>Pressing a key when no note is near breaks your combo. A few slips don't change your accuracy, but many extra presses do.</dd></div>
       </dl></div>

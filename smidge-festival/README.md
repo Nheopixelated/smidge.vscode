@@ -16,14 +16,14 @@ Pressing a key when no note is near breaks your combo, and lots of extra presses
 ### Ways to play
 
 - **Song Select:** pick one of 44 songs and a difficulty, and play to the end for a grade from S to D. Rest on a song to hear a bit of it. The game keeps your best result for every song. The **level** from 1 to 12 tells you how hard it is, and you can sort the list by it. Afterwards you see how each part of the song went, and what you were close to.
-- **Daily song:** one song a day, the same for everybody. Finish it on any difficulty with at least 40% accuracy for extra coins. Play every day to grow your streak and the bonus.
+- **Daily song:** one song a day, the same for everybody. Finish it on any difficulty with at least 40% accuracy for extra Smidgets. Play every day to grow your streak and the bonus.
 - **Endless:** music that never stops. Choose a vibe (chill, mixed or fast), or turn on *Speed climb*, where every song is a little faster than the last.
 
-### Smidge Coins and the shop
+### Smidgets and the shop
 
-Finish songs to earn **Smidge Coins**. Harder songs pay more, and good grades and full combos pay extra. Endless pays a little for every song you clear. Stopping a picked song early pays nothing.
+Finish songs to earn **Smidgets**. Harder songs pay more, and good grades and full combos pay extra. Endless pays a little for every song you clear. Stopping a picked song early pays nothing.
 
-Spend them in the **Shop** on hats, colors and accessories. Eight things are for sale each day, and a countdown shows when the shop changes. *Everything* tells you when something comes back. What you buy is yours forever. Rest on something to see it on Smidge first. Six special things can't be bought, only earned: the shop shows how. The coins are only for fun and never cost real money.
+Spend them in the **Shop** on hats, colors and accessories. Eight things are for sale each day, and a countdown shows when the shop changes. *Everything* tells you when something comes back. What you buy is yours forever. Rest on something to see it on Smidge first. Six special things can't be bought, only earned: the shop shows how. Smidgets are only for fun and never cost real money.
 
 ### Smidge Power
 
@@ -64,7 +64,7 @@ If a model has animations with these words in their names, the game plays them: 
 | Folder | What it does |
 | --- | --- |
 | `src/music` | Writes the songs in all 19 styles, holds the song list and the famous songs, plays the instruments, and keeps the one shared clock |
-| `src/game` | Turns the music into notes, judges your timing, runs Smidge Power, counts the coins, picks the daily song, and reads the keyboard |
+| `src/game` | Turns the music into notes, judges your timing, runs Smidge Power, counts the Smidgets, picks the daily song, and reads the keyboard |
 | `src/scene` | The 3D world: highway, lights, particles, camera |
 | `src/smidge` | Smidge's body, clothes and dance moves |
 | `src/ui` | Menus, score display and settings |
