@@ -1,10 +1,12 @@
 // What a place is made of. Each place is one file with only shapes and colors in it; world.ts brings them to life.
 import * as THREE from 'three';
+import type { SectionKind } from '../../music/song';
 import { noise, type Builder, type Paint } from './build';
 
 export type PlaceId = 'market' | 'forest' | 'neon' | 'toys' | 'castle' | 'sky' | 'street';
 // How awake and how loud everything is right now
-export interface Show { time: number; beat: number; wake: number; party: number; power: number; cheer: number; calm: boolean; stage: boolean }
+// beat counts from the start of the section, flow never jumps back. swell and snap are the soft answers to kick and snare, 0 to about 0.3. force: how wild the music is
+export interface Show { time: number; beat: number; flow: number; wake: number; party: number; power: number; cheer: number; swell: number; snap: number; force: number; section: SectionKind | null; calm: boolean; stage: boolean }
 export interface Actor { build(b: Builder): void; move?(o: THREE.Object3D, s: Show): void } // a big thing on the horizon that moves by itself
 export type FolkKind = 'puff' | 'fan' | 'scruff' | 'capling' | 'sprig' | 'moth' | 'boxbot' | 'telly' | 'brolly' | 'windup' | 'duckling' | 'knight' | 'imp' | 'ember' | 'bones' | 'cloudlet' | 'pilot' | 'kite' | 'alleycat' | 'rat' | 'hoodie';
 export interface Air { kind: 'drift' | 'rain' | 'rise' | 'fall'; colors: [string, string]; count: number; size: number }
@@ -34,6 +36,10 @@ export interface Place {
   stage(b: Builder): void; // what is built around the singer. z = 0 is where he stands
   boards: [string, string, string]; // the stage: front, floor edge, lamps
   lamp: string; // light on Smidge
+  pool?: string; // light of the lamps on the path and on people, if it isn't the same
+  glow?: number; // how much its lamps light up around them, compared with the light that is always there. 1 is normal
+  thick?: number; // how soon far things fade away. 1 is normal
+  posts?: [number, number]; // the small lamps at the edge of the path: how far apart, and where the first one stands
 }
 
 // The evening sky, painted in pixels. One unit is one unit of the world. Row 115 is the horizon, and while you play you see rows 88 and down

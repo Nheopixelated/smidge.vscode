@@ -2,22 +2,22 @@
 import type { Builder } from './build';
 
 type B = Builder;
-export const AMBER = '#ffb14d', PEACH = '#f5813f', HONEY = '#ffcf7a', DARK = '#33243f', WOOD = '#5b4160', BEAM = '#775a74', CREAM = '#cdb99d';
+export const AMBER = '#ffb14d', PEACH = '#f5813f', HONEY = '#ffcf7a', DARK = '#2c2830', WOOD = '#6a4836', BEAM = '#8c6446', CREAM = '#cdb99d';
 
 // A paper lantern hanging from height y. Brightest in the middle, where the candle is
 export function lantern(b: B, x: number, y: number, z: number, s = 0.42, when = 0.2, color = AMBER, rim = PEACH, reach = 4.6) {
-  b.box(x, y - 0.12, z, 0.05, 0.3, 0.05, DARK); b.box(x, y - 0.12, z, s * 0.7, 0.1, s * 0.7, DARK); b.box(x, y - s - 0.2, z, s * 0.7, 0.08, s * 0.7, DARK);
-  b.glow(x, y - s - 0.12, z, s * 0.86, s * 0.24, s * 0.86, rim, when); b.glow(x, y - s * 0.76 - 0.12, z, s, s * 0.52, s, color, when); b.glow(x, y - s * 0.26 - 0.12, z, s * 0.86, s * 0.26, s * 0.86, rim, when);
+  b.move('swing', x, y + 0.18, z, () => { b.box(x, y - 0.12, z, 0.05, 0.3, 0.05, DARK); b.box(x, y - 0.12, z, s * 0.7, 0.1, s * 0.7, DARK); b.box(x, y - s - 0.2, z, s * 0.7, 0.08, s * 0.7, DARK);
+  b.glow(x, y - s - 0.12, z, s * 0.86, s * 0.24, s * 0.86, rim, when); b.glow(x, y - s * 0.76 - 0.12, z, s, s * 0.52, s, color, when); b.glow(x, y - s * 0.26 - 0.12, z, s * 0.86, s * 0.26, s * 0.86, rim, when); });
   if (reach) b.light(x, y - s * 0.6, z + 0.2, reach, color, 0.62);
 }
 // A lamp on a post, with its arm over the path
-export function post(b: B, x: number, z: number, h = 3, when = 0.15, color = AMBER, metal = '#574b6e') {
+export function post(b: B, x: number, z: number, h = 3, when = 0.15, color = AMBER, metal = '#474a58') {
   b.box(x, 0, z, 0.42, 0.22, 0.42, metal); b.box(x, 0.2, z, 0.14, h, 0.14, metal); b.box(x - 0.32, h + 0.12, z, 0.8, 0.1, 0.12, metal); b.box(x - 0.14, h - 0.3, z, 0.3, 0.08, 0.08, metal);
   lantern(b, x - 0.62, h + 0.1, z, 0.44, when, color);
 }
 export function crate(b: B, x: number, z: number, s = 0.7, y = 0, c = WOOD, trim = BEAM) { b.box(x, y, z, s, s, s, c); b.box(x, y + s * 0.4, z, s * 1.06, s * 0.16, s * 1.06, trim); b.box(x, y + s * 0.86, z, s * 1.06, s * 0.14, s * 1.06, trim); }
-export function barrel(b: B, x: number, z: number, s = 0.7, c = WOOD, band = '#4a4460') { b.box(x, 0, z, s * 0.8, s * 1.2, s * 0.8, c); b.box(x, s * 0.12, z, s, s * 0.95, s * 0.7, c); b.box(x, s * 0.12, z, s * 0.7, s * 0.95, s, c); b.box(x, s * 0.25, z, s * 0.94, s * 0.12, s * 0.94, band); b.box(x, s * 0.8, z, s * 0.94, s * 0.12, s * 0.94, band); }
-export function stone(b: B, x: number, z: number, s = 0.5, c = '#5d5474', top = '#746a8c') { b.box(x, 0, z, s, s * 0.55, s * 0.8, c); b.box(x + s * 0.08, s * 0.5, z - s * 0.05, s * 0.66, s * 0.18, s * 0.5, top); }
+export function barrel(b: B, x: number, z: number, s = 0.7, c = WOOD, band = '#454854') { b.box(x, 0, z, s * 0.8, s * 1.2, s * 0.8, c); b.box(x, s * 0.12, z, s, s * 0.95, s * 0.7, c); b.box(x, s * 0.12, z, s * 0.7, s * 0.95, s, c); b.box(x, s * 0.25, z, s * 0.94, s * 0.12, s * 0.94, band); b.box(x, s * 0.8, z, s * 0.94, s * 0.12, s * 0.94, band); }
+export function stone(b: B, x: number, z: number, s = 0.5, c = '#5b6270', top = '#747c8a') { b.box(x, 0, z, s, s * 0.55, s * 0.8, c); b.box(x + s * 0.08, s * 0.5, z - s * 0.05, s * 0.66, s * 0.18, s * 0.5, top); }
 export function tuft(b: B, x: number, z: number, s: number, c: string, tip: string) {
   b.soft(() => { b.box(x, 0, z, 0.1 * s, 0.42 * s, 0.1 * s, c); b.box(x - 0.13 * s, 0, z + 0.05, 0.09 * s, 0.28 * s, 0.09 * s, c); b.box(x + 0.14 * s, 0, z - 0.03, 0.09 * s, 0.32 * s, 0.09 * s, tip); });
 }
@@ -29,7 +29,7 @@ export function bush(b: B, x: number, z: number, s: number, c: string, top: stri
   if (berry) for (let i = 0; i < 4; i++) b.box(x + (b.random() - 0.5) * s, (0.2 + b.random() * 0.35) * s, z + 0.5 * s, 0.1, 0.1, 0.08, berry);
 }
 // Round trees: a trunk with branches and three or four clumps of leaves, lighter on top
-export function tree(b: B, x: number, z: number, s: number, leaf: readonly [string, string, string], trunk = '#46323f') {
+export function tree(b: B, x: number, z: number, s: number, leaf: readonly [string, string, string], trunk = '#463629') {
   const lean = (b.random() - 0.5) * 0.4;
   b.box(x, 0, z, 0.55 * s, 1.9 * s, 0.55 * s, trunk); b.box(x, 0, z, 0.9 * s, 0.25 * s, 0.8 * s, trunk); b.box(x + 0.5 * s, 1.3 * s, z, 0.7 * s, 0.22 * s, 0.24 * s, trunk);
   b.soft(() => {
@@ -38,7 +38,7 @@ export function tree(b: B, x: number, z: number, s: number, leaf: readonly [stri
     for (let i = 0; i < 5; i++) b.box(x + lean + (b.random() - 0.5) * 2 * s, (1.8 + b.random()) * s, z + (0.95 + b.random() * 0.12) * s, 0.28 * s, 0.22 * s, 0.2 * s, leaf[2]); // single leaves catch the light
   }, 0.5);
 }
-export function pine(b: B, x: number, z: number, s: number, leaf: readonly [string, string, string], trunk = '#3b2a38') {
+export function pine(b: B, x: number, z: number, s: number, leaf: readonly [string, string, string], trunk = '#3a2e26') {
   b.box(x, 0, z, 0.42 * s, 1.3 * s, 0.42 * s, trunk);
   b.soft(() => { for (let i = 0; i < 5; i++) { const w = (2.5 - i * 0.48) * s; b.box(x, (0.9 + i * 0.72) * s, z, w, 0.42 * s, w * 0.92, leaf[i > 2 ? 1 : 0]); b.box(x, (1.3 + i * 0.72) * s, z, w * 0.72, 0.34 * s, w * 0.66, leaf[i > 2 ? 2 : 1]); } }, 0.35);
 }
@@ -86,8 +86,8 @@ export function roofing(b: B, x: number, y: number, z: number, w: number, d: num
 export function shopfront(b: B, x: number, z: number, wide: number, frame: string, glass: string, one: string, two: string, when = 0.1) {
   b.at(x, 0, z, () => {
     b.box(0, 0, 0.08, wide, 2.7, 0.18, frame); b.box(-wide * 0.16, 0, 0.2, wide * 0.6, 0.5, 0.22, frame, 0.8);
-    b.glow(-wide * 0.16, 0.6, 0.18, wide * 0.56, 1.5, 0.08, glass, when, 0.8); for (const s of [-1, 0, 1]) b.box(-wide * 0.16 + s * wide * 0.28, 0.5, 0.22, 0.1, 1.7, 0.1, frame);
-    b.box(wide * 0.33, 0, 0.18, wide * 0.24, 2.1, 0.1, DARK); b.glow(wide * 0.33, 0.95, 0.24, wide * 0.15, 0.85, 0.06, glass, when + 0.1, 0.7); b.box(wide * 0.33, 0, 0.5, wide * 0.26, 0.12, 0.6, frame, 1.2);
+    b.lights('steady', () => { b.glow(-wide * 0.16, 0.6, 0.18, wide * 0.56, 1.5, 0.08, glass, when, 0.8); b.glow(wide * 0.33, 0.95, 0.24, wide * 0.15, 0.85, 0.06, glass, when + 0.1, 0.7); }); for (const s of [-1, 0, 1]) b.box(-wide * 0.16 + s * wide * 0.28, 0.5, 0.22, 0.1, 1.7, 0.1, frame);
+    b.box(wide * 0.33, 0, 0.18, wide * 0.24, 2.1, 0.1, DARK); b.box(wide * 0.33, 0, 0.5, wide * 0.26, 0.12, 0.6, frame, 1.2);
     awning(b, 0, 2.6, 0.8, wide, 1.5, one, two); b.light(0, 1.3, 1.6, 4.8, glass, 0.7);
   }, -Math.PI / 2);
 }
@@ -111,7 +111,7 @@ export function house(b: B, x: number, z: number, o: HouseLook) {
     const on = b.random() < lit, when = 0.05 + b.random() * 0.85, c = b.pick(glass), a = 0.62 * size, tall = 0.78 * size;
     const put = (off: number, yy: number, ww: number, hh: number, thick: number, color: string, shine = false) => {
       const px = front ? x + along + off : x - w / 2 - thick / 2 + 0.02, pz = front ? z + d / 2 + thick / 2 - 0.02 : z + along + off, bw = front ? ww : thick, bd = front ? thick : ww;
-      if (shine) b.glow(px, yy, pz, bw, hh, bd, color, on ? when : 1, on ? 1 : 0.2); else b.box(px, yy, pz, bw, hh, bd, color);
+      if (shine) b.lights('steady', () => b.glow(px, yy, pz, bw, hh, bd, color, on ? when : 1, on ? 1 : 0.2)); else b.box(px, yy, pz, bw, hh, bd, color);
     };
     put(0, y - 0.1, a + 0.24, tall + 0.2, 0.08, trim); put(0, y, a, tall, 0.13, c, true); put(0, y - 0.16, a + 0.34, 0.1, 0.26, trim); put(0, y, 0.07, tall, 0.17, trim);
   };
@@ -129,6 +129,12 @@ export function house(b: B, x: number, z: number, o: HouseLook) {
   }
   if (o.chimney) { b.box(x + w * 0.25, h, z + d * 0.1, 0.55, Math.min(w, d) * 0.66, 0.55, trim); b.box(x + w * 0.25, h + Math.min(w, d) * 0.66, z + d * 0.1, 0.72, 0.16, 0.72, roof); }
 }
+// Steam or smoke: small clouds that rise, spread and vanish. It has to start on something hot
+export const steam = (b: B, x: number, y: number, z: number, c = '#b8bcc4', s = 1) => { for (const own of [0, 0.3, 0.6]) b.move('puff', x, y, z, () => { b.box(x, y, z, 0.4 * s, 0.3 * s, 0.36 * s, c); b.box(x + 0.14 * s, y + 0.1 * s, z, 0.3 * s, 0.26 * s, 0.3 * s, c, 1.12); }, own); };
+// An iron grate in the street, with the warm air of what runs below
+export const grate = (b: B, x: number, z: number, c?: string, s = 1.1) => { b.box(x, 0, z, 1.2, 0.05, 0.9, DARK); for (let i = 0; i < 4; i++) b.box(x + (i - 1.5) * 0.28, 0.04, z, 0.1, 0.03, 0.8, '#6a7078'); steam(b, x, 0.06, z, c, s); };
+// A sign on an arm that swings over a door. It faces you as you come down the street
+export const hanging = (b: B, x: number, y: number, z: number, board: string, rows: string[], colors: Record<string, string>, px = 0.11) => { const w = rows[0].length * px + 0.24, h = rows.length * px + 0.22; b.box(x + w / 2 - 0.1, y, z, w + 0.5, 0.1, 0.1, DARK); b.move('swing', x, y + 0.05, z, () => { for (const s of [-1, 1]) b.box(x + s * w * 0.32, y - 0.2, z, 0.05, 0.24, 0.05, DARK); b.box(x, y - 0.2 - h, z, w, h, 0.1, board); picture(b, x, y - 0.09 - h, z + 0.07, px, rows, colors, -1, 0.05); }); };
 // Rounded hills made of big slabs, with a few trees on top. They hide where the ground ends
 export function hill(b: B, x: number, z: number, w: number, d: number, h: number, colors: readonly [string, string, string]) {
   const n = Math.max(3, Math.round(h / 0.9));
@@ -143,7 +149,7 @@ export function scatter(b: B, n: number, u0: number, u1: number, draw: (x: numbe
   }
 }
 // A little shop with a counter. `goods` draws what is for sale
-export function stall(b: B, x: number, z: number, turn: number, one: string, two: string, goods: () => void, wide = 3.8, wall = '#4a3450') {
+export function stall(b: B, x: number, z: number, turn: number, one: string, two: string, goods: () => void, wide = 3.8, wall = '#4a3630') {
   b.at(x, 0, z, () => {
     awning(b, 0, 2.75, 0.25, wide, 2.1, one, two);
     b.box(0, 0, 0.5, wide - 0.3, 1.05, 0.7, WOOD); b.box(0, 1.05, 0.55, wide, 0.12, 0.95, BEAM); b.box(0, 0, -0.75, wide - 0.2, 2.7, 0.15, wall);

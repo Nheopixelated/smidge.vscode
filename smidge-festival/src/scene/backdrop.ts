@@ -5,9 +5,11 @@ import type { SectionKind } from '../music/song';
 import { pace } from '../smidge/motion';
 import { Air } from './air';
 import { Folk } from './folk';
+import { Swell } from './force';
 import { groundMaterial, groundPiece, PATH_W, pathMaterial, pictures, plainMaterial, skyMaterial, solidMaterial, worldLight } from './paint';
 import { PLACES, PLACE_OF, type Place, type PlaceId, type Show } from './places';
 import { Builder, finishGround, GH, GW, LONG, paintGround, rgb } from './places/build';
+import { bunting, PARTY } from './places/party';
 import { Sky } from './places/place';
 import { SPOT, square } from './places/square';
 import { ROAD, type View } from './view';
@@ -29,7 +31,7 @@ const mod = (a: number, n: number) => ((a % n) + n) % n;
 const LIGHT: Record<SectionKind, [number, number]> = { intro: [0.2, 0.3], verse: [0.36, 0.36], build: [0.4, 0.85], chorus: [1, 1], break: [0.1, 0.1], breakdown: [0.15, 0.25], climax: [1, 1], outro: [0.6, 0.45] };
 
 // Everything of one place, ready to be shown
-interface Built { place: Place; stretches: THREE.BufferGeometry[]; color: THREE.Texture; lit: THREE.Texture; path: THREE.Texture; sky: THREE.Texture; clouds: THREE.Texture | null; far: THREE.BufferGeometry; stage: THREE.BufferGeometry; square: THREE.BufferGeometry; actors: THREE.BufferGeometry[]; folk: THREE.Mesh[] }
+interface Built { place: Place; stretches: THREE.BufferGeometry[]; color: THREE.Texture; lit: THREE.Texture; path: THREE.Texture; sky: THREE.Texture; clouds: THREE.Texture | null; far: THREE.BufferGeometry; stage: THREE.BufferGeometry; square: THREE.BufferGeometry; flags: THREE.BufferGeometry; actors: THREE.BufferGeometry[]; folk: THREE.Mesh[] }
 
 const flat = (data: Uint8Array, w: number, h: number) => { const t = new THREE.DataTexture(data as Uint8Array<ArrayBuffer>, w, h); t.wrapS = THREE.MirroredRepeatWrapping; t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.NearestFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; return t; };
 const painted = (canvas: HTMLCanvasElement) => { const t = new THREE.CanvasTexture(canvas); t.magFilter = THREE.NearestFilter; t.minFilter = THREE.LinearFilter; t.generateMipmaps = false; t.wrapS = THREE.RepeatWrapping; return t; };
@@ -67,11 +69,12 @@ export function* build(id: PlaceId): Generator<void, Built> {
   const stage = new Builder(true).reseed(9); stageBase(stage, place.boards); place.stage(stage); yield;
   const theatre = stage.geometry(); yield;
   const front = new Builder(true).reseed(11); square(front, id); const court = front.geometry(); yield;
+  const party = new Builder(); bunting(party, id); const flags = party.geometry(); yield;
   const actors = place.actors.map((a, i) => { const b = new Builder(true, true).reseed(20 + i); a.build(b); return b.geometry(); }); yield;
-  return { place, stretches, color: pictures(color, GW, GH, n), lit: pictures(lit, GW, GH, n), path: flat(way, PATH_W, GH), sky: painted(paper.canvas), clouds, far: horizon, stage: theatre, square: court, actors, folk: [] };
+  return { place, stretches, color: pictures(color, GW, GH, n), lit: pictures(lit, GW, GH, n), path: flat(way, PATH_W, GH), sky: painted(paper.canvas), clouds, far: horizon, stage: theatre, square: court, flags, actors, folk: [] };
 }
 export function discard(b: Built) {
-  for (const g of [...b.stretches, b.far, b.stage, b.square, ...b.actors, ...b.folk.map((m) => m.geometry)]) g.dispose();
+  for (const g of [...b.stretches, b.far, b.stage, b.square, b.flags, ...b.actors, ...b.folk.map((m) => m.geometry)]) g.dispose();
   for (const t of [b.color, b.lit, b.path, b.sky, b.clouds]) t?.dispose();
 }
 
@@ -81,7 +84,7 @@ export class Backdrop {
   surface = 0; // what the road is made of
   private solid = solidMaterial(this.light);
   private ground = groundMaterial(this.light);
-  private way = { uShift: { value: 0 }, uPath: { value: null as THREE.Texture | null } };
+  private way = { uShift: { value: 0 }, uPath: { value: null as THREE.Texture | null }, uPosts: { value: new THREE.Vector2() } };
   private strip = pathMaterial(this.light, this.way, true);
   private paving = pathMaterial(this.light, this.way);
   private floor = plainMaterial(this.light);
@@ -94,6 +97,7 @@ export class Backdrop {
   private floors: THREE.BufferGeometry[] = [];
   private far = new THREE.Mesh(undefined, this.solid);
   private stage = new THREE.Mesh(undefined, this.solid);
+  private flags = [-1, 1].map((side) => { const m = new THREE.Mesh(undefined, this.solid); m.scale.x = side; m.frustumCulled = false; m.visible = false; return m; }); // the bunting for a combo of 50
   private actors: THREE.Mesh[] = [];
   private runnerThings = new THREE.Group();
   private square: THREE.Mesh;
@@ -122,10 +126,17 @@ export class Backdrop {
   private gasp = 0;
   private combo = 0;
   private wave = 99; // seconds since Smidge Power began
+  private run = 99; // seconds since the light began to run along the road
+  private runs = 0; // how many more times it will
+  private hung = 0; // where the world was when the bunting fell
+  private kick = new Swell();
+  private snare = new Swell();
+  private flow = 0; // beats since the game began. It never jumps back, so slow movements stay smooth between two parts of a song
+  private spin = 0;
   private travel = 0; // how far the world has moved past
   private from = 0; // where it was when this run began
   private stop = 0; // in a menu: where it comes to rest
-  private show: Show = { time: 0, beat: 0, wake: 0, party: 0, power: 0, cheer: 0, calm: false, stage: false };
+  private show: Show = { time: 0, beat: 0, wake: 0, party: 0, power: 0, cheer: 0, flow: 0, swell: 0, snap: 0, force: 0.5, section: null, calm: false, stage: false };
 
   constructor() {
     const sky = new THREE.Mesh(new THREE.PlaneGeometry(320, 150), this.heaven); sky.position.set(0, 40, -120); sky.renderOrder = -10;
@@ -135,7 +146,7 @@ export class Backdrop {
     this.square = new THREE.Mesh(new THREE.PlaneGeometry(1, 122).rotateX(-Math.PI / 2).translate(0, 0, -53), this.paving); this.square.position.y = -0.12;
     this.track = new THREE.Mesh(new THREE.PlaneGeometry(2.1, 90).rotateX(-Math.PI / 2).translate(STRIP_X - 0.12, -0.02, -37), this.strip);
     this.runnerThings.add(this.track);
-    this.object.add(sky, this.clouds, floor, this.road, this.square, this.runnerThings, this.far, this.stage, this.court, this.folk.object, this.air.object, this.sky, this.sun, this.shine, this.warm);
+    this.object.add(sky, this.clouds, floor, this.road, this.square, this.runnerThings, this.far, this.stage, this.court, ...this.flags, this.folk.object, this.air.object, this.sky, this.sun, this.shine, this.warm);
     this.court.position.y = -0.1;
     this.far.frustumCulled = this.court.frustumCulled = this.stage.frustumCulled = this.warm.frustumCulled = false;
     this.warm.visible = false; this.warm.scale.setScalar(0);
@@ -160,6 +171,7 @@ export class Backdrop {
     this.places.delete(place.id); this.places.set(place.id, b);
     const calm = CALMER[place.id] ?? 1; // the pale places are a little darker, so the notes stay the brightest thing
     light.uAbove.value.set(place.above).multiplyScalar(calm); light.uBelow.value.set(place.below); light.uSun.value.set(place.sun).multiplyScalar(0.62 * calm); light.uFrom.value.set(...place.from).normalize(); light.uHaze.value.set(place.haze);
+    light.uPool.value.set(place.pool ?? place.lamp); light.uLamp.value.set(place.lamp); light.uThick.value = place.thick ?? 1; this.way.uPosts.value.set(...(place.posts ?? [0, 0])); for (const m of this.flags) m.geometry = b.flags;
     light.uWet.value = place.wet ? 1 : 0;
     this.ground.uniforms.uColor.value = b.color; this.ground.uniforms.uLit.value = b.lit;
     this.way.uPath.value = b.path; this.heaven.uniforms.uMap.value = b.sky; this.drifting.uniforms.uMap.value = b.clouds; this.clouds.visible = Boolean(b.clouds);
@@ -193,7 +205,7 @@ export class Backdrop {
       const b = step.value; b.folk = this.folk.gather(b.place);
       const last = this.making.id; this.making = null;
       for (const t of [b.color, b.lit, b.path, b.sky, b.clouds]) if (t) this.fresh.push(() => renderer.initTexture(t));
-      for (const g of [...b.stretches, b.far, b.stage, b.square, ...b.actors, ...b.folk.map((m) => m.geometry)]) this.fresh.push(() => { this.warm.geometry = g; this.warm.visible = true; });
+      for (const g of [...b.stretches, b.far, b.stage, b.square, b.flags, ...b.actors, ...b.folk.map((m) => m.geometry)]) this.fresh.push(() => { this.warm.geometry = g; this.warm.visible = true; });
       this.fresh.push(() => { this.tidy(); this.places.set(last, b); });
       return;
     }
@@ -203,8 +215,20 @@ export class Backdrop {
   setExtra(extra: number) { this.extra = extra; this.track.position.x = extra; }
   apply(line: string) { this.strip.uniforms.uColor.value.set(line); }
   power() { this.wave = 0; }
-  celebrate(size: number) { this.cheer = 1; this.air.fireworks(size >= 1 ? 5 : size > 0 ? 2 : 0); }
-  finale(_perfect: boolean) { this.celebrate(1); } // full combo, or every note Perfect
+  // What the world gives you for a combo. 25: the lamps light up one after the other along the road. 50: bunting falls open
+  // between its posts, over the people at the sides. Every 100: fireworks, and everybody jumps
+  celebrate(size: number) {
+    this.run = 0; this.runs = 0;
+    if (size > 0) { this.cheer = 1; this.hang(); }
+    if (size >= 1) this.air.fireworks(4);
+  }
+  // Full combo: everything at once, and the fireworks are stars. Every note Perfect: golden stars, the light runs twice,
+  // the ring of Smidge Power goes through the whole place, and people let go of their paper lanterns
+  finale(perfect: boolean) {
+    this.cheer = 1.4; this.run = 0; this.runs = perfect ? 1 : 0; this.hang(); this.air.fireworks(perfect ? 6 : 4, perfect ? 2 : 1);
+    if (perfect) { this.wave = 0; this.air.release(); }
+  }
+  private hang() { this.light.uDrop.value = 0; this.hung = this.travel; }
   get place() { return this.now.place.id; }
   get ready() { return this.now.place.id === this.wanted && this.veil < 0.01; }
 
@@ -232,20 +256,32 @@ export class Backdrop {
     if (live && combo < 2 && this.combo >= 25) this.gasp = 1; // oh no! Only for a moment
     this.combo = combo;
     this.gasp = Math.max(0, this.gasp - v.dt / 1.1); this.cheer = Math.max(0, this.cheer - v.dt / 1.8);
-    this.wave += v.dt;
+    this.wave += v.dt; this.run += v.dt; if (this.run > 1 && this.runs) { this.runs--; this.run = 0; }
+
+    // The answer to the music. Calm songs (small force) get slow, soft movements over two beats; wild ones quick and strong ones.
+    // The lights only ever swell a little, never faster than Swell allows
+    const { force } = v, tempo = pace(v.pose) * (force < 0.42 ? 0.5 : 1), alive = live ? 0.35 + 0.65 * this.wake : 0.3, ease1 = calm ? 0.5 : 1;
+    this.flow = (this.flow + (v.dt / Math.max(0.2, v.beatLen)) * tempo) % 800; this.spin = (this.spin + (calm ? 0 : v.dt * (0.35 + force * 0.9 + this.party * 0.5))) % (Math.PI * 50);
+    const swell = this.kick.step(v.kick, force, v.dt) * (0.1 + 0.18 * force) * alive * ease1, snap = this.snare.step(v.snare, force, v.dt) * (0.12 + 0.24 * force) * alive * ease1;
+    light.uSwell.value = swell; light.uSnap.value = snap; light.uHit.value = v.snare; light.uBeat.value = v.beat * tempo; light.uFlow.value = calm ? 0 : this.flow; light.uTurn.value = this.spin;
+    light.uSway.value = calm ? 0 : (0.05 + 0.13 * force) * (0.4 + 0.6 * alive + 0.3 * this.party); light.uHop.value = calm ? 0 : this.party * (0.5 + 0.5 * force) + 0.25 * alive * (1 - this.party) * (live ? 1 : 0); light.uToss.value = calm || !live ? 0 : 0.5 + 0.5 * alive;
+    // The light that runs along the road: about a second and a half from Smidge to the horizon
+    light.uLift.value = this.run < 1.7 ? ease(this.run / 0.12) * (1 - ease((this.run - 1.1) / 0.6)) : 0; light.uRun.value = calm ? -99 : this.run * 52 - 4;
+    light.uDrop.value = Math.min(9, light.uDrop.value + v.dt); const up = light.uDrop.value < PARTY;
+    this.flags.forEach((m, i) => { m.visible = up; if (up) m.position.set((i ? 1 : -1) * ((singer ? PLAZA + 0.8 : i ? EDGE.right : EDGE.left) + this.extra), -0.1, singer ? 0 : this.travel - this.hung); });
 
     const back = 1 - v.boost * 0.14, { show } = this;
-    light.uWake.value = this.wake; light.uGlow.value = (0.26 + this.wake * 0.9) * back; light.uCalm.value = calm ? 1 : 0; light.uTime.value = v.pose.idle % 3600;
+    light.uWake.value = this.wake; light.uGlow.value = (0.26 + this.wake * 0.9) * back * (1 + swell * 0.7) * (this.now.place.glow ?? 1); light.uCalm.value = calm ? 1 : 0; light.uTime.value = v.pose.idle % 3600;
     light.uPower.value = slow(light.uPower.value, v.boost, 4); light.uWave.value = this.wave < 4 && !calm ? this.wave * 30 - 2 : -99;
     light.uMist.value = ease(this.veil); light.uDim.value = (this.quiet + (1 - this.quiet) * (0.7 + this.wake * 0.26)) * back; light.uHud.value = 1 - this.quiet; light.uScreen.value.set(width, height);
-    for (const lamp of this.lamps) lamp.intensity = 5 + this.lights * 8;
+    for (const lamp of this.lamps) lamp.intensity = (5 + this.lights * 8) * (1 + swell);
     this.shine.intensity = v.boost * 11 + this.lights * 2;
     this.shine.position.set(smidge.x - 1.6, smidge.y + (singer ? 6 : 2.2), smidge.z + (singer ? 6 : 1.8)); this.shine.distance = singer ? 24 : 9;
 
     this.roll(v, singer);
-    show.time = v.pose.idle; show.beat = v.beat * pace(v.pose); show.wake = this.wake; show.party = this.party * (1 - this.quiet); show.power = v.boost; show.cheer = this.cheer; show.calm = calm; show.stage = singer;
+    show.time = v.pose.idle; show.beat = v.beat * pace(v.pose); show.wake = this.wake; show.party = this.party * (1 - this.quiet); show.power = v.boost; show.cheer = this.cheer; show.calm = calm; show.stage = singer; show.flow = this.flow; show.swell = swell; show.snap = snap; show.force = force; show.section = v.section;
     this.now.place.actors.forEach((a, i) => a.move?.(this.actors[i], show));
-    this.drifting.uniforms.uGo.value = calm ? 0 : (v.pose.idle * 0.0012) % 1;
+    this.drifting.uniforms.uGo.value = calm ? 0 : (v.pose.idle * 0.0012 + this.flow * 0.0004) % 1;
     const few = { low: 0.5, medium: 0.8, high: 1 }[v.effects];
     this.folk.clear(camera, smidge, singer ? 2.6 : 1.15, v.menu || v.ending ? (singer ? 9 : 5.5) : singer ? 3.4 : 6.2);
     light.uLens.value = v.menu ? 3.4 : 0;
