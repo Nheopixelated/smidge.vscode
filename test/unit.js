@@ -356,6 +356,7 @@ async function withFestival(run) {
   const kept = {};
   let receive;
   const count = { panels: 0, changes: 0 };
+  const store = { slow: false, broken: false }; // how the memory behaves
   const panel = {
     iconPath: null, visible: true, reveal() {}, onDidDispose() {}, onDidChangeViewState() {},
     webview: { cspSource: 'https://safe.example', asWebviewUri: (u) => u, postMessage: (m) => posted.push(m), onDidReceiveMessage: (f) => { receive = f; }, html: '' }
@@ -365,8 +366,8 @@ async function withFestival(run) {
   delete require.cache[require.resolve('../src/festival')];
   try {
     const { Festival } = require('../src/festival');
-    const newGame = () => new Festival({ extensionUri: 'ext', globalState: { get: (k) => kept[k], update: async (k, v) => { kept[k] = JSON.parse(JSON.stringify(v)); } } }, () => count.changes++);
-    await run({ newGame, panel, posted, kept, count, receive: (m) => receive(m), save: (data) => receive({ type: 'festival-save', data }) });
+    const newGame = () => new Festival({ extensionUri: 'ext', globalState: { get: (k) => kept[k], update: async (k, v) => { if (store.broken) throw new Error('disk full'); if (store.slow) await new Promise((f) => setTimeout(f, 5)); kept[k] = JSON.parse(JSON.stringify(v)); } } }, () => count.changes++);
+    await run({ newGame, panel, posted, kept, count, store, receive: (m) => receive(m), save: (data) => receive({ type: 'festival-save', data }) });
   } finally {
     Module._load = load;
     delete require.cache[require.resolve('../src/festival')];
@@ -379,7 +380,7 @@ test('Smidge Festival opens safely, once, and remembers your keys', () => withFe
   game.open();
   await receive({ type: 'festival-save', data: { settings: { keys: ['KeyA', 'Space', 'ArrowLeft', 'KeyL'], note: '</script><b>' }, bests: { hard: { score: 1200 } } } });
   await receive({ type: 'festival-save', data: 'nonsense' });
-  await receive({ type: 'festival-save', data: { settings: 'x'.repeat(60000) } });
+  await receive({ type: 'festival-save', data: { settings: 'x'.repeat(130000) } });
   assert.equal(count.changes, 1);
   assert.deepEqual(game.summary(), { keys: ['A', 'Space', '←', 'L'], boost: 'B', best: [{ name: 'Hard', score: 1200 }], songs: 0, coins: 0, streak: 0, dailyDone: false });
   // A second window that knows of no record, or a lower one, can't erase this one.
@@ -441,11 +442,11 @@ test('broken song results are dropped, and the good ones stay', () => withFestiv
   assert.equal(game.summary().songs, 0);
   await save({ settings: {}, bests: {}, songBests: { 'ok-song': { easy: good } } });
   assert.deepEqual(kept.festival.songBests, { 'ok-song': { easy: good } });
-  // Never more than 100 songs, and the ones already there win
-  for (let part = 0; part < 3; part++) {
+  // Never more than 200 songs, and the ones already there win
+  for (let part = 0; part < 5; part++) {
     await save({ settings: {}, bests: {}, songBests: Object.fromEntries(Array.from({ length: 60 }, (_, i) => [`fake-${part}-${i}`, { easy: good }])) });
   }
-  assert.equal(Object.keys(kept.festival.songBests).length, 100);
+  assert.equal(Object.keys(kept.festival.songBests).length, 200);
   assert.deepEqual(kept.festival.songBests['ok-song'], { easy: good });
 }));
 
@@ -458,9 +459,11 @@ test('Smidge Coins: gains are added up, items are paid once, and the daily strea
   assert.equal(game.summary().dailyDone, false);
   await save({ ...base, bought: {}, gain: { coins: 70, day: day(0) } });
   await save({ ...base, bought: {}, gain: { day: day(0) } });
-  await save({ ...base, bought: { mint: 60 } });
-  await save({ ...base, bought: { mint: 1, party: 80 } }); // another window that bought something else
+  await save({ ...base, bought: { wings: 0, sky: 1 } }); // a list of bought things is not believed any more
   await save(base); // an older game knows nothing about coins, and erases nothing
+  assert.deepEqual(kept.festival.purse.bought, {});
+  kept.festival.purse.bought = { mint: 60, party: 80 };
+  await save(base);
   const purse = { earned: 170, bought: { mint: 60, party: 80 }, daily: { day: day(0), streak: 2, best: 2 } };
   assert.deepEqual(kept.festival.purse, purse);
   assert.deepEqual(JSON.parse(game.html(panel.webview).match(/__FESTIVAL_DATA__ = (.*);/)[1]).purse, purse);
@@ -475,16 +478,88 @@ test('Smidge Coins: gains are added up, items are paid once, and the daily strea
   assert.deepEqual(kept.festival.purse, { earned: 5, bought: {}, daily: { day: day(0), streak: 1, best: 5 } });
 }));
 
+test('the dashboard counts a song once, also with five lanes, and Endless is no song', () => withFestival(async ({ newGame, save }) => {
+  const game = newGame();
+  game.open();
+  const good = { easy: { score: 10, accuracy: 0.5, combo: 3, full: false } };
+  await save({ settings: {}, bests: {}, songBests: { 'neon-run': good, 'neon-run-5': good, 'slow-one-5': good, 'endless-5': good } });
+  assert.equal(game.summary().songs, 2);
+}));
+
+test('the shop sells only what is there today, once, for the real price, and says when it did not', () => withFestival(async ({ newGame, posted, kept, receive, store }) => {
+  const shop = require('../src/shop');
+  const realNow = Date.now;
+  const day = 20815, at = (ms) => { Date.now = () => day * 864e5 + ms; };
+  try {
+    at(36e5);
+    newGame().open();
+    const [id, other, third] = shop.shopOn(day).regular, [old] = shop.shopOn(day - 1).regular, [big] = shop.shopOn(day).featured;
+    // A purse and clothes from version 1.7.1, with things that are not in the shop today
+    const outfit = { color: 'cow', hat: '', face: '', body: 'wings' };
+    const purse = { earned: 5000, bought: { cow: 350, wings: 700, 'item-of-the-future': 90 }, daily: { day: '2026-12-27', streak: 3, best: 8 } };
+    kept.festival = { settings: { outfit }, bests: {}, songBests: {}, purse: structuredClone(purse) };
+    let n = 0;
+    const send = async (gain, settings = { outfit }) => { await receive({ type: 'festival-save', n: ++n, data: { settings, bests: {}, songBests: {}, gain } }); const m = posted.at(-1); assert.deepEqual([m.type, m.n, m.purse], ['festival-purse', n, kept.festival.purse]); return m; };
+    assert.deepEqual(await send({}), { type: 'festival-purse', n: 1, purse, saved: true, refused: null });
+    assert.deepEqual(kept.festival.settings.outfit, outfit);
+
+    assert.equal((await send({ buy: { id, day, price: 1 } })).refused, null);
+    purse.bought[id] = shop.PRICES[id];
+    assert.deepEqual(kept.festival.purse, purse);
+    for (const [buy, why] of [[{ id, day }, 'owned'], [{ id: big, day: day + 1 }, 'clock'], [{ id: old, day }, 'day'], [{ id: old, day: day - 1 }, 'day'], [{ id: 'crown', day }, 'unknown'],
+      [{ id: '__proto__', day }, 'unknown'], [{ day }, 'unknown'], ['x', 'unknown'], [[], 'unknown'], [{ id: other }, 'clock'], [{ id: other, day: null }, 'clock']]) assert.equal((await send({ buy })).refused, why);
+    assert.deepEqual(kept.festival.purse, purse);
+    // What was not sold does not stay on him, and what is his does
+    await send({ buy: { id: 'crown', day } }, { outfit: { ...outfit, hat: 'crown' }, noteSpeed: 7 });
+    assert.deepEqual(kept.festival.settings, { outfit, noteSpeed: 7 });
+
+    // Just after the reset yesterday's shop still counts
+    at(60001);
+    assert.equal((await send({ buy: { id: old, day: day - 1 } })).refused, 'day');
+    at(60000);
+    assert.equal((await send({ buy: { id: old, day: day - 1 } })).refused, null);
+    purse.bought[old] = shop.PRICES[old];
+
+    // Two quick purchases, and two windows: every message waits for the one before it
+    newGame().open();
+    const spent = Object.values(purse.bought).reduce((a, b) => a + b, 0);
+    purse.earned = kept.festival.purse.earned = spent + shop.PRICES[other] - 5;
+    const before = posted.length;
+    const data = (gain) => ({ type: 'festival-save', n: ++n, data: { settings: { outfit }, bests: {}, songBests: {}, gain } });
+    store.slow = true;
+    await Promise.all([receive(data({ coins: 5, buy: { id: other, day } })), receive(data({ buy: { id: other, day } })), receive(data({ coins: 7 })), receive(data({ buy: { id: third, day } }))]);
+    store.slow = false;
+    assert.deepEqual(posted.slice(before).map((m) => m.refused), [null, 'owned', null, 'coins']);
+    purse.earned += 12;
+    purse.bought[other] = shop.PRICES[other];
+    assert.deepEqual(kept.festival.purse, purse);
+
+    // Storing fails, or the message is broken or far too long: nothing is sold and the next one works again
+    store.broken = true;
+    const { error } = console;
+    console.error = () => {};
+    const m = await send({ coins: 5000, buy: { id: third, day } }).finally(() => { console.error = error; });
+    assert.deepEqual([m.saved, m.refused], [false, 'storage']);
+    store.broken = false;
+    assert.deepEqual(await send({ buy: { id: third, day } }, { x: 'x'.repeat(200000) }), { type: 'festival-purse', n, purse, saved: false, refused: 'storage' });
+    await receive({ type: 'festival-save', n: ++n, data: null });
+    assert.equal(posted.at(-1).saved, false);
+    assert.equal((await send({ coins: 5000, buy: { id: third, day } })).refused, null);
+  } finally { Date.now = realNow; }
+}));
+
 test('a full list of song results fits in one save', () => withFestival(async ({ newGame, kept, save }) => {
   newGame().open();
   const list = fs.readFileSync(path.join(__dirname, '..', 'smidge-festival', 'src', 'music', 'songs.ts'), 'utf8');
   const ids = [...list.matchAll(/^\s*(?:song\(|\{ id: )'([^']+)'/gm)].map((m) => m[1]); // the real songs, also when more are added later
-  for (let i = ids.length; i < 28; i++) ids.push(`a-song-with-a-long-name-${i}`);
+  for (let i = ids.length; i < 44; i++) ids.push(`a-song-with-a-long-name-${i}`);
+  ids.push(...ids.map((id) => `${id}-5`)); // the same songs with five lanes
   const result = { score: 123456789012, accuracy: 0.98765432109876543, combo: 123456, full: false };
   const levels = { easy: result, normal: result, hard: result, expert: result };
   const settings = { note: 'x'.repeat(1500) }; // more than twice what the real settings need
   const data = { settings, bests: levels, songBests: Object.fromEntries(ids.map((id) => [id, levels])) };
-  assert.ok(JSON.stringify(data).length < 36000, `${JSON.stringify(data).length} letters: raise MAX_SAVE in src/festival.js`);
+  assert.ok(JSON.stringify(data).length < 60000, // half of MAX_SAVE
+     `${JSON.stringify(data).length} letters: raise MAX_SAVE in src/festival.js`);
   await save(data);
   assert.deepEqual(Object.keys(kept.festival.songBests), ids);
 }));
