@@ -51,6 +51,7 @@ export interface Hud {
   progress: number | null; // 0 to 1 through a picked song, null in Endless
   recap: string; recapId: number; // Endless: a short message after each song
   clean: '' | 'full' | 'perfect'; // a picked song without a slip so far
+  song: string; title: string; about: string; seconds: number; // what is playing. Endless songs have no id and no length
 }
 export interface ShopState {
   day: number; // the shop you see. It never goes back while the game is open
@@ -81,7 +82,7 @@ const fade = (now: number, since: number, lasts: number) => Math.max(0, 1 - (now
 
 export class Game {
   readonly ui: Store<Ui>;
-  readonly hud = new Store<Hud>({ score: 0, combo: 0, multiplier: 1, accuracy: 1, difficulty: 'easy', judgment: null, timing: '', hitId: 0, banner: '', note: '', bannerId: 0, points: 0, power: 'filling', charge: 0, progress: null, recap: '', recapId: 0, clean: '' });
+  readonly hud = new Store<Hud>({ score: 0, combo: 0, multiplier: 1, accuracy: 1, difficulty: 'easy', judgment: null, timing: '', hitId: 0, banner: '', note: '', bannerId: 0, points: 0, power: 'filling', charge: 0, progress: null, recap: '', recapId: 0, clean: '', song: '', title: '', about: '', seconds: 0 });
   readonly shop = new Store<ShopState>({ day: shopDay(Date.now()), buying: '', sold: '', soldId: 0, news: '' });
   private till: Till;
   readonly stage: Stage;
@@ -250,7 +251,8 @@ export class Game {
     // Written right away, because the music forgets parts that are already over
     this.writeNotes(from + 12, from);
     this.mixVolumes();
-    this.updateHud({ judgment: null, timing: '', difficulty, banner: '', points: 0, power: 'filling', charge: 0, progress: plan.song && this.live ? 0 : null, recap: '' });
+    this.updateHud({ judgment: null, timing: '', difficulty, banner: '', points: 0, power: 'filling', charge: 0, progress: plan.song && this.live ? 0 : null, recap: '',
+      song: plan.song?.id ?? '', title: plan.song?.title ?? 'Endless', about: plan.song ? plan.song.artist ?? STYLES[plan.song.style].name : '', seconds: plan.song?.seconds ?? 0 });
   }
 
   private writeNotes(until: number, from = 0) {
@@ -590,6 +592,7 @@ export class Game {
         if (t >= 0 && section.song !== this.songShown) {
           this.topBpm = Math.max(this.topBpm, section.bpm);
           this.songShown = section.song;
+          if (!this.plan.song) this.hud.set({ title: section.title, about: STYLES[section.style].name });
           this.banner(section.title, `${this.plan.song?.artist ?? STYLES[section.style].name} · ${section.bpm} BPM`);
         }
       }

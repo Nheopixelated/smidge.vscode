@@ -1,10 +1,13 @@
 import { memo, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import type { Game, Hud } from '../game/Game';
 import { RULES } from '../game/difficulty';
+import { gradeOf } from '../game/grade';
 import { POWER, type Judgment } from '../game/judge';
 import { useStore } from '../game/store';
 import { keyName } from '../settings';
 import { calm } from './count';
+import { drawCover } from './covers';
+import { Picture } from './Picture';
 import { PixelText } from './PixelText';
 
 export const percent = (x: number) => `${(Math.floor(x * 1000) / 10).toFixed(1)}%`;
@@ -57,11 +60,11 @@ const PowerMeter = memo(function PowerMeter({ power, charge, boostKey }: Pick<Hu
 
 export function HudView({ game }: { game: Game }) {
   const h = useStore(game.hud);
-  const { boostKey, powerGlow } = useStore(game.ui).settings;
+  const { boostKey, powerGlow, smidge } = useStore(game.ui).settings;
   const [old] = useState(h); // coming back from the settings must not repeat old messages
   const fill = h.multiplier === 4 ? 10 : h.combo % 10;
   return (
-    <div className={`hud glow-${powerGlow}`}>
+    <div className={`hud glow-${powerGlow} with-${smidge}`}>
       {h.progress !== null && <div className="song-progress" role="progressbar" aria-label="Song progress" aria-valuenow={Math.floor(h.progress * 10) * 10}><i style={{ transform: `scaleX(${h.progress})` }} /></div>}
       <div className="hud-left">
         <div className="hud-score">
@@ -88,9 +91,14 @@ export function HudView({ game }: { game: Game }) {
         </div>
       </div>
       <div className="hud-side">
-        <p><span className="hud-quiet">Accuracy</span> <b>{percent(h.accuracy)}</b></p>
-        <p className="hud-level"><i style={{ background: RULES[h.difficulty].color }} />{RULES[h.difficulty].name}</p>
-        {h.progress !== null && h.clean && <p className={`hud-clean ${h.clean}`}><span className="hud-quiet">So far</span> <b>{h.clean === 'perfect' ? 'All Perfect' : 'Full combo'}</b></p>}
+        {/* A ticket for this song: what it is, and what you would get if it ended now */}
+        <div className="hud-song">
+          <div className="hud-title"><Picture key={h.song} id={h.song} draw={drawCover} className="cover" />
+            <div><b>{h.title}</b><p className="hud-level"><i style={{ background: RULES[h.difficulty].color }} />{RULES[h.difficulty].name}</p></div></div>
+          <div className={`hud-grade ${h.score ? `grade-${gradeOf(h.accuracy)}` : 'waiting'}`}><span><PixelText text={h.score ? gradeOf(h.accuracy) : '-'} /></span>
+            <div><p><span className="unseen">Accuracy</span><b>{percent(h.accuracy)}</b></p>
+              <p className={`hud-clean ${h.clean}`}>{h.clean === 'perfect' ? 'All Perfect' : h.clean ? 'Full combo' : 'accuracy'}</p></div></div>
+        </div>
         {h.recap && h.recapId !== old.recapId && <Replay id={h.recapId} frames={RECAP} ms={5000} hide className="recap"><p role="status">{h.recap}</p></Replay>}
       </div>
       {h.banner && h.bannerId !== old.bannerId && <div className="banner-place"><Replay id={h.bannerId} frames={BANNER} ms={2600} hide className="banner"><PixelText text={h.banner} /><p>{h.note}</p></Replay></div>}

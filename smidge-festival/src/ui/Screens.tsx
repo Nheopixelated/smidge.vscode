@@ -128,19 +128,30 @@ export const Back = ({ game, to = 'main', first }: P & { to?: Screen | 'back'; f
   <button className="small-button back" data-first={first || undefined} onClick={() => { game.click(false); game.go(to === 'back' ? game.ui.get().back : to); }}>Back</button>
 );
 
-export const Paused = ({ game }: P) => (
-  <div className="pause">
-    <Head title="Paused" />
-    <nav className="items">
-      <Item game={game} first label="Resume" onClick={() => game.resume()} />
-      <Item game={game} label="Restart" onClick={() => game.restart()} />
-      <Item game={game} label="Settings" onClick={() => game.go('settings', 'paused')} />
+const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`;
+const PLAY = 'M2 0h2v1h2v1h1v1h2v1h1v3h-1v1h-2v1h-1v1h-2v1h-2z', AGAIN = 'M3 1h4v1h1v1h1v-2h1v5h-5v-1h2v-1h-1v-1h-3v1h-1v4h1v1h4v-1h2v1h-1v1h-1v1h-5v-1h-1v-1h-1v-6h1v-1h1z', TUNE = 'M4 0h6v8h-1v1h-3v-1h-1v-1h1v-1h2v-3h-3v6h-1v1h-3v-1h-1v-1h1v-1h2z', HOME = 'M5 0h1v1h1v1h1v1h1v1h1v1h1v1h-1v5h-3v-3h-3v3h-3v-5h-1v-1h1v-1h1v-1h1v-1h1v-1h1z';
+
+export const Paused = ({ game }: P) => {
+  const h = game.hud.get(), picked = h.progress !== null;
+  return (
+  // The torn-off half of the song's ticket, and five ways to go on
+  <div className="pause" style={{ '--song': coverColor(h.song) } as CSSProperties}>
+    <header>
+      <Picture id={h.song} draw={drawCover} className="cover" />
+      <div><Head title="Paused" /><b>{h.title}</b><p>{h.about}{h.about && ' · '}{RULES[h.difficulty].name}</p>
+        {h.progress === null ? <p>{h.score.toLocaleString('en-US')} points</p> : <div className="pause-road"><i style={{ transform: `scaleX(${h.progress})` }} /><span>{clock(h.progress * h.seconds)} of {clock(h.seconds)}</span></div>}</div>
+    </header>
+    <nav className="boxes" data-grid>
+      <Item game={game} box="large" first label="Resume" onClick={() => game.resume()}><Icon d={PLAY} /></Item>
+      <Item game={game} box="small" label="Restart" onClick={() => game.restart()}><Icon d={AGAIN} /></Item>
+      <Item game={game} box="small" label="Settings" onClick={() => game.go('settings', 'paused')}><Icon d={KNOBS} /></Item>
       {/* Only a picked song has progress. Leaving early never saves a score, so go straight to the list */}
-      {game.hud.get().progress !== null && <Item game={game} label="Choose another song" onClick={() => { game.finish(); game.go('songs'); }} />}
-      <Item game={game} label="Main menu" onClick={() => game.finish()} />
+      {picked && <Item game={game} box="small" label="Songs" onClick={() => { game.finish(); game.go('songs'); }}><Icon d={TUNE} /></Item>}
+      <Item game={game} box="small" label="Main menu" onClick={() => game.finish()}><Icon d={HOME} /></Item>
     </nav>
   </div>
-);
+  );
+};
 
 export const ResultsScreen = ({ game }: P) => {
   const { results: r, settings } = useStore(game.ui);
@@ -294,16 +305,16 @@ export const Credits = ({ game }: P) => {
       <Head title="Credits" />
       <div className="body">
       {recordings.length > 0 && <section><h2>Recordings</h2>{recordings.map(({ id, title, artist, credit }) => (
-        <div key={id} className="credit"><b>{title}{artist && ` by ${artist}`}</b>
-          {credit && <><p>{credit.text}</p><p>License: {credit.license}</p><p className="address">{credit.url}</p>{credit.changes && <p>Changes: {credit.changes}</p>}</>}</div>
+        <div key={id} className="credit"><Picture id={id} draw={drawCover} className="cover" /><div><b>{title}</b><p>by {artist}</p>
+          {credit && <><p>{credit.text}</p><p>License: {credit.license}</p><p className="address">{credit.url}</p>{credit.changes && <p>Changes: {credit.changes}</p>}</>}</div></div>
       ))}</section>}
-      {classics.length > 0 && <section><h2>Classics</h2><p>Old tunes that everybody may use, played by the game's own instruments.</p>{classics.map(({ id, title, artist, credit }) => (
-        <div key={id} className="credit"><b>{title}{artist && ` by ${artist}`}</b>{credit && <p>{credit.text}</p>}</div>
-      ))}</section>}
+      {classics.length > 0 && <section><h2>Classics</h2><p>Old tunes that everybody may use, played by the game's own instruments.</p><div className="credit-grid">{classics.map(({ id, title, artist, credit }) => (
+        <div key={id} className="credit"><Picture id={id} draw={drawCover} className="cover" /><div><b>{title}</b><p>{artist}</p>{credit && <p>{credit.text}</p>}</div></div>
+      ))}</div></section>}
       <section><h2>{recordings.length + classics.length ? 'All other songs' : 'Songs'}</h2><p>Written by the game itself.</p></section>
-      <section><h2>Open source libraries</h2>{LIBRARIES.map(([name, by, url]) => (
-        <div key={name} className="credit"><b>{name}</b><p>{by}, MIT License</p><p className="address">{url}</p></div>
-      ))}</section></div>
+      <section><h2>Open source libraries</h2><div className="credit-grid">{LIBRARIES.map(([name, by, url]) => (
+        <div key={name} className="credit"><div><b>{name}</b><p>{by}, MIT License</p><p className="address">{url}</p></div></div>
+      ))}</div></section></div>
       <div className="foot"><Back game={game} first /></div>
     </div>
   );
