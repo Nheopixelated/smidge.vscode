@@ -10,15 +10,16 @@ const byKevin = (title: string, changes = 'shortened, faded out, volume and file
   url: 'https://creativecommons.org/licenses/by/4.0/', changes
 });
 
+// Too calm for this game, so they left the list (their files are on the shelf in tools/prepare-songs): sneaky-snitch, carefree,
+// local-forecast-elevator, and the slow canon-in-d
 export const FAMOUS: SongInfo[] = [
-  { id: 'canon-in-d', title: 'Canon in D', kind: 'classic', artist: 'Johann Pachelbel', style: 'fantasy', bpm: 104, seed: 5001, seconds: 143.0769231 },
+  { id: 'canon-overdrive', title: 'Canon in D: Overdrive', kind: 'classic', artist: 'Johann Pachelbel', style: 'skyline', bpm: 150, seed: 5006, seconds: 124.8 },
+  { id: 'william-tell', title: 'William Tell Gallop', kind: 'classic', artist: 'Gioachino Rossini', style: 'tavern', bpm: 154, seed: 5007, seconds: 127.7922078 },
+  { id: 'fifth-symphony', title: 'Fifth Symphony', kind: 'classic', artist: 'Ludwig van Beethoven', style: 'drift', bpm: 148, seed: 5008, seconds: 126.4864865 },
   { id: 'turkish-march', title: 'Turkish March', kind: 'classic', artist: 'Wolfgang Amadeus Mozart', style: 'chiptune', bpm: 124, seed: 5002, seconds: 143.2258065 },
   { id: 'mountain-king', title: 'In the Hall of the Mountain King', kind: 'classic', artist: 'Edvard Grieg', style: 'boss', bpm: 126, seed: 5003, seconds: 134.0205053 }, // the speed at the start, it gets faster
   { id: 'fur-elise', title: 'Für Elise', kind: 'classic', artist: 'Ludwig van Beethoven', style: 'futurebass', bpm: 140, seed: 5004, seconds: 140.5714286 },
   { id: 'can-can', title: 'Can-Can', kind: 'classic', artist: 'Jacques Offenbach', style: 'hardcore', bpm: 148, seed: 5005, seconds: 132.972973 },
   { id: 'monkeys-spinning-monkeys', title: 'Monkeys Spinning Monkeys', kind: 'recording', artist: 'Kevin MacLeod', style: 'disco', bpm: 144, seed: 6001, seconds: 128.3333333, credit: byKevin('Monkeys Spinning Monkeys', 'its beginning added again at the end, faded out, volume and file type changed') },
-  { id: 'sneaky-snitch', title: 'Sneaky Snitch', kind: 'recording', artist: 'Kevin MacLeod', style: 'cozy', bpm: 87, seed: 6002, seconds: 135.1724138, credit: byKevin('Sneaky Snitch', 'silence at the end shortened, volume and file type changed') },
-  { id: 'carefree', title: 'Carefree', kind: 'recording', artist: 'Kevin MacLeod', style: 'fantasy', bpm: 96, seed: 6003, seconds: 145, credit: byKevin('Carefree') },
-  { id: 'local-forecast-elevator', title: 'Local Forecast - Elevator', kind: 'recording', artist: 'Kevin MacLeod', style: 'cozy', bpm: 82, seed: 6004, seconds: 134.6341463, credit: byKevin('Local Forecast - Elevator') },
   { id: 'pixelland', title: 'Pixelland', kind: 'recording', artist: 'Kevin MacLeod', style: 'chiptune', bpm: 115, seed: 6005, seconds: 137.7391304, credit: byKevin('Pixelland') }
 ];

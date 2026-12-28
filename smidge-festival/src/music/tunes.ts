@@ -1,4 +1,4 @@
-// Five famous old tunes, written as text. The composers died long ago, so everybody may use them.
+// Seven famous old tunes, written as text. The composers died long ago, so everybody may use them.
 //
 // How to read a tune: | stands between two bars, and the words share the bar evenly.
 // Four words are four beats, eight words are twice as fast, sixteen twice as fast again.
@@ -249,23 +249,98 @@ const SPARKS = `A5 - F#5 G5 A5 - F#5 G5 A5 A4 B4 C#5 D5 E5 F#5 G5 | F#5 - D5 E5 
 const PULSE = `A4 F#5 F#5 F#5 E5 E5 E5 E5 | D5 D5 D5 D5 A5 A5 A5 A5 | B5 B5 B5 B5 A5 A5 A5 A5 | B5 B5 B5 B5 C#6 C#5 C#5 C#5`;
 const SONG = `F#4 - - F#5 F#5 G5 F#5 E5 | D5 - - D5 D5 E5 D5 C#5 | B4 - - - D5 - - - | D5 C5 B4 C5 A4 - - A4 |
               A4 - - A5 A5 B5 A5 G5 | F#5 - - F#5 F#5 G5 F#5 E5 | D5 C5 B4 C5 A4 - - A4 | G4 - D5 - C#5 - - C#5`;
-const canon: Tune = {
+const canon: Tune = { // played by a loud band, with the bass running all the way
   home: 'D',
   parts: [
-    { kind: 'intro', bars: 4, chords: CANON_CHORDS, bass: '1-------1-------', arp: '1...5...8...5...', pad: 0.7 },
-    { kind: 'verse', bars: 8, chords: CANON_CHORDS, bell: join(STAIRS, STAIRS_LOW), counter: `. . | . . | . . | . . | ${up(STAIRS, -1)}`, bass: '1-------1-------', arp: '1.5.8.5.1.5.8.5.', pad: 0.7,
-      beat: { hat: 'x...o...x...o...', kick: after(4, 'x.......x.......') }, fill: '....h.m.' },
-    { kind: 'verse', bars: 8, chords: CANON_CHORDS, lead: join(STROLL, STROLL_2), counter: join(STAIRS, STAIRS_LOW), bass: '1-------1-----5-', arp: '1.5.8.5.1.5.8.5.', pad: 0.5,
-      beat: { kick: 'x.......x.......', snare: '....o.......o...', hat: 'x.o.x.o.x.o.x.o.' }, fill: 'l...m.h.' },
-    { kind: 'chorus', bars: 8, chords: CANON_CHORDS, lead: join(RIVER, RIVER_2), counter: join(STAIRS, STAIRS_LOW), bass: '1---5---1---5---', stab: 'x-------x-------', arp: '8...0...8...0...', pad: 0.8,
-      beat: { kick: 'x.....x.x.......', snare: BACKBEAT, hat: 'x.oox.oox.oox.oo', tom: '..............l.' }, fill: 'l.l.m.hh' },
-    { kind: 'break', bars: 8, chords: CANON_CHORDS, lead: LEAPS, bass: '1-------1-------', arp: '1.5.8.5.1.5.8.5.', pad: 0.9, beat: { kick: 'x...............', hat: 'o...x...o...x...' }, fill: '....l.m.' },
-    { kind: 'build', bars: 4, chords: CANON_CHORDS, lead: PULSE, bass: '1.1.1.1.1.1.1.1.', pad: 0.8, beat: { kick: FOUR, tom: 'l.......l.......l.......l.......m...m...m...m...h.h.h.h.h.h.h.h.' } },
-    { kind: 'climax', bars: 8, chords: CANON_CHORDS, lead: SPARKS, counter: join(STAIRS, STAIRS_LOW), bass: '1---5---1---5---', stab: 'x-------x-------', pad: 0.9,
-      beat: { kick: 'x.....x.x.......', snare: BACKBEAT, hat: SHIMMER, open: '..............x.' }, fill: 'h.hm.ml.' },
-    { kind: 'breakdown', bars: 4, chords: CANON_CHORDS, bell: STAIRS, arp: '1...5...8...5...', bass: '1-------1-------', pad: 1, counter: STROLL, fill: '....h.hh' },
-    { kind: 'climax', bars: 8, chords: CANON_CHORDS, lead: SONG, bell: join(up(STAIRS_LOW), STAIRS), counter: join(STAIRS, STAIRS_LOW), bass: '1---5---8---5---', stab: 'x-----x-x-----x-', arp: '1.5.8.0.1.5.8.0.', pad: 0.9,
-      beat: { kick: 'x..x..x.x..x..x.', snare: BACKBEAT, hat: SHIMMER, open: '......x.......x.' }, fill: 'l.l.m.hh' }
+    { kind: 'intro', bars: 8, chords: CANON_CHORDS, bell: join(STAIRS, STAIRS), bass: '1.1.1.1.1.1.1.1.', stab: after(4, 'x-------x-------'), pad: 0.6, beat: { hat: 'x...x...x...x...', kick: after(4, FOUR) }, fill: 's.sshhml' },
+    { kind: 'verse', bars: 8, chords: CANON_CHORDS, lead: join(STAIRS, STAIRS_LOW), run: join(STROLL, STROLL_2), bass: '1.1.1.1.1.1.1.1.', stab: 'x-x-..x-x-x-..x-', pad: 0.5,
+      beat: { kick: 'x.....x.x.......', snare: BACKBEAT, hat: EIGHTHS }, fill: 's.s.hhml' },
+    { kind: 'verse', bars: 8, chords: CANON_CHORDS, lead: join(STROLL, STROLL_2), counter: join(STAIRS, STAIRS_LOW), bass: '1.1.1.1.1.1.1.5.', stab: 'x-x-x-x-x-x-x-x-',
+      beat: { kick: 'x.......x.x.....', snare: '....x.......x..o', hat: EIGHTHS, open: '..............x.' }, fill: 'sshhmmll' },
+    { kind: 'build', bars: 4, chords: CANON_CHORDS, lead: PULSE, bass: '1.1.1.1.1.1.1.1.', pad: 0.8, beat: { kick: FOUR, snare: ROLL } },
+    { kind: 'chorus', bars: 8, chords: CANON_CHORDS, lead: join(RIVER, RIVER_2), counter: join(STAIRS, STAIRS_LOW), bass: '1.1.8.1.1.1.8.1.', stab: 'x-----x-x---x-x-', arp: '8.5.0.5.8.5.0.5.', pad: 0.8,
+      beat: { kick: 'x.x...x.x.x.....', snare: BACKBEAT, hat: EIGHTHS, open: FOUR }, fill: 's.shhmml' },
+    { kind: 'chorus', bars: 8, chords: CANON_CHORDS, lead: SPARKS, counter: join(STAIRS, STAIRS_LOW), bass: '1.1.1.1.1.1.1.1.', stab: 'x---x---x-x-x---', pad: 0.9,
+      beat: { kick: 'x...x...x...x.x.', snare: OFFBEAT, open: FOUR }, fill: 'ssssssss' },
+    { kind: 'break', bars: 8, chords: CANON_CHORDS, lead: LEAPS, bass: '1-------1-------', arp: '1.5.8.5.1.5.8.5.', pad: 1, beat: { kick: 'x...............', snare: HALFTIME, hat: EIGHTHS }, fill: '....h.ml' },
+    { kind: 'build', bars: 4, chords: CANON_CHORDS, lead: PULSE, bell: STAIRS, bass: '1.1.1.1.1.1.1.1.', pad: 0.8, beat: { kick: FOUR, snare: ROLL } },
+    { kind: 'climax', bars: 8, chords: CANON_CHORDS, lead: SONG, bell: join(up(STAIRS_LOW), STAIRS), counter: join(STAIRS, STAIRS_LOW), bass: '1.1.8.1.1.1.8.1.', stab: 'x-----x-x---x-x-', arp: '1.5.8.0.1.5.8.0.', pad: 0.9,
+      beat: { kick: 'x.x...x.x.x.....', snare: BACKBEAT, hat: SHIMMER, open: FOUR }, fill: 'sshhmmll' },
+    { kind: 'climax', bars: 12, chords: CANON_CHORDS, lead: join(up(STROLL), SPARKS), counter: join(STAIRS_LOW, STAIRS, STAIRS_LOW), bass: '1.1.1.1.1.1.1.1.', stab: 'x---x---x-x-x---', arp: '8.5.0.5.8.5.0.5.', pad: 0.9,
+      beat: { kick: 'x...x...x...x.x.', snare: OFFBEAT, hat: SHIMMER, open: FOUR }, fill: 'ssssssss' }
+  ]
+};
+
+// ---------- William Tell, the finale of the overture, Gioachino Rossini (1829), E major ----------
+// Horses. From the first note to the last one, nobody ever slows down.
+const HORSES = `B4 - B4 B4 B4 - B4 B4 E5 - F#5 - G#5 - B4 B4 | B4 - B4 B4 E5 - G#5 G#5 F#5 - D#5 - B4 - B4 B4 |
+                B4 - B4 B4 B4 - B4 B4 E5 - F#5 - G#5 - E5 G#5 | B5 - - - - A5 G#5 F#5 E5 - G#5 - E5 - B4 B4`;
+const HORSES_CHORDS = 'E | E B7 | E | B7 E';
+const DUST = `C#5 - C#5 C#5 C#5 - C#5 C#5 G#5 - F#5 - E5 - C#5 C#5 | C#5 - C#5 C#5 E5 - D#5 D#5 C#5 - G#4 - G#4 - C#5 C#5 |
+              A5 - G#5 G#5 F#5 - E5 E5 D#5 - E5 - F#5 - D#5 D#5 | G#5 - F#5 F#5 E5 - D#5 D#5 C#5 - - - B4 - B4 B4`;
+const DUST_CHORDS = 'C#m | C#m | F#m B7 | C#m B7';
+const TRUMPETS = `E4 - - - E4 E4 E4 - E4 - - - E4 E4 E4 - | G#4 - - - G#4 G#4 G#4 - G#4 - - - G#4 G#4 G#4 - |
+                  B4 - - - B4 B4 B4 - B4 - - - B4 B4 B4 - | E5 - B4 B4 G#4 - B4 B4 B4 - B4 B4 B4 - B4 B4`;
+const TRUMPET_CHORDS = 'E | E | E | E B7';
+const CHASE = `B4 - C5 - C#5 - D5 - | D#5 - E5 - F5 - F#5 - | G5 - G#5 - A5 - A#5 - | B5 B5 B5 B5 B5 - B4 B4`;
+const SPRINT = `E5 D#5 E5 F#5 G#5 F#5 G#5 A5 B5 A5 G#5 F#5 E5 - G#5 - | F#5 E5 F#5 G#5 A5 G#5 F#5 E5 D#5 C#5 D#5 E5 F#5 - B4 - |
+                E5 D#5 E5 F#5 G#5 F#5 G#5 A5 B5 A5 B5 C#6 B5 - G#5 - | A5 G#5 F#5 E5 D#5 E5 F#5 D#5 E5 - G#5 - E5 - B4 -`;
+const SPRINT_CHORDS = 'E | B7 | E | B7 E';
+const TROT = '1-111-111-111-1-';
+const GALLOP = 'x.xxx.xxx.xxx.x.';
+const williamTell: Tune = {
+  home: 'E',
+  parts: [
+    { kind: 'intro', bars: 8, chords: TRUMPET_CHORDS, lead: join(TRUMPETS, up(TRUMPETS)), bass: '1---1-1-1---1-1-', beat: { tom: 'l...l.l.l...l.l.', kick: after(4, FOUR), hat: after(4, EIGHTHS) }, fill: 's.sss.ss' },
+    { kind: 'verse', bars: 8, chords: HORSES_CHORDS, lead: join(HORSES, HORSES), bass: TROT, beat: { kick: FOUR, clap: BACKBEAT, hat: GALLOP }, fill: 's.sss.s.' },
+    { kind: 'verse', bars: 8, chords: DUST_CHORDS, lead: join(DUST, DUST), bass: TROT, stab: 'x---x-..x---x-..', pad: 0.4, beat: { kick: FOUR, clap: BACKBEAT, hat: GALLOP, tom: '..............l.' }, fill: 'l.llm.hh' },
+    { kind: 'build', bars: 4, chords: 'E | E | E | B7', lead: CHASE, bass: '1.1.1.1.1.1.1.1.', low: 'B1', beat: { kick: FOUR, snare: ROLL } },
+    { kind: 'chorus', bars: 8, chords: HORSES_CHORDS, lead: join(HORSES, HORSES), counter: 'G#4 B4 | G#4 A4 | G#4 B4 | A4 G#4 | G#4 B4 | G#4 A4 | G#4 B4 | A4 G#4', bass: '1-181-181-181-8-', stab: 'x-xxx-x-x-xxx-x-', arp: '8.5.0.5.8.5.0.5.', pad: 0.8,
+      beat: { kick: FOUR, snare: BACKBEAT, clap: BACKBEAT, hat: GALLOP, open: OFFBEAT }, fill: 's.sss.ss' },
+    { kind: 'verse', bars: 8, chords: DUST_CHORDS, lead: join(up(DUST, -1), DUST), bass: '1-..1-..1-..1-..', stab: '..x-..x-..x-..x-', pad: 0.4, beat: { kick: 'x.......x.......', snare: BACKBEAT, hat: EIGHTHS }, fill: 's.s.ssss' },
+    { kind: 'breakdown', bars: 8, chords: 'E | E | E | B7 | E | E | B7 | E', bell: slow(HORSES), arp: '1.5.8.5.1.5.8.5.', bass: '1-------1-------', pad: 1, beat: { hat: after(4, GALLOP) }, fill: '..l.l.ll' },
+    { kind: 'build', bars: 4, chords: 'E | E | E | B7', lead: CHASE, bell: 'B5 - - - | B5 - - - | B5 - B5 - | B5 B5 B5 B5', bass: '1.1.1.1.1.1.1.1.', low: 'B1', pad: 0.6, beat: { kick: FOUR, snare: ROLL } },
+    { kind: 'chorus', bars: 8, chords: SPRINT_CHORDS, lead: join(SPRINT, SPRINT), bass: '1-181-181-181-8-', stab: 'x---x---x---x-x-', pad: 0.8, beat: { kick: FOUR, snare: OFFBEAT, hat: GALLOP, open: FOUR }, fill: 's.sss.ss' },
+    { kind: 'climax', bars: 8, chords: HORSES_CHORDS, lead: join(HORSES, HORSES), bell: 'B5 G#5 | G#5 F#5 | B5 G#5 | A5 G#5 | B5 G#5 | G#5 F#5 | B5 G#5 | A5 G#5', counter: 'G#4 B4 | G#4 A4 | G#4 B4 | A4 G#4 | G#4 B4 | G#4 A4 | G#4 B4 | A4 G#4', bass: '1-181-181-181-8-', stab: 'x-xxx-x-x-xxx-x-', arp: '8.5.0.5.8.5.0.5.', pad: 0.9,
+      beat: { kick: 'x...x...x...x.x.', snare: BACKBEAT, clap: BACKBEAT, hat: 'xoxxxoxxxoxxxoxx', open: OFFBEAT }, fill: 'ssssssss' },
+    { kind: 'climax', bars: 8, chords: SPRINT_CHORDS, lead: join(SPRINT, SPRINT), counter: 'B4 G#4 | A4 F#4 | B4 G#4 | A4 G#4 | B4 G#4 | A4 F#4 | B4 G#4 | A4 G#4', bass: '1-181-181-181-8-', stab: 'x-x-x---x-x-x---', arp: '8.5.0.5.8.5.0.5.', pad: 0.9,
+      beat: { kick: 'x...x...x...x.x.', snare: OFFBEAT, clap: BACKBEAT, hat: SHIMMER, open: FOUR }, fill: 'ssssssss' }
+  ]
+};
+
+// ---------- Fifth Symphony, Ludwig van Beethoven (1808), C minor, and C major for the end ----------
+// Fate knocks at the door. This time it came by car, with the bass turned all the way up.
+const FATE = '. G4 G4 G4 D#4 - - - | - - - - - - - - | . F4 F4 F4 D4 - - - | - - - - - - - -';
+const KNOCKS = `. G4 G4 G4 D#4 G#4 G#4 G#4 | G4 D#5 D#5 D#5 C5 - - - | . G4 G4 G4 D4 G#4 G#4 G#4 | G4 F5 F5 F5 D5 - - - |
+                . G5 G5 F5 D#5 - - - | . G5 G5 F5 D#5 - - - | . G5 G5 F5 D#5 D#5 D5 C5 | C5 - G4 - G5 - - -`;
+const KNOCKS_CHORDS = 'Cm | Cm | G7 | G7 | Cm | Cm | Cm | Cm G';
+const HORNS = '. A#4 A#4 A#4 D#5 - - - | F5 - - - A#4 - - -';
+const WISH = 'A#4 D#5 D5 D#5 | F5 C5 C5 A#4';
+const WISHES = `${HORNS} | ${WISH} | ${WISH} | G5 - F5 - D#5 - C5 - | A#4 - D5 - F5 - G5 -`;
+const WISHES_CHORDS = 'Eb | Bb | Eb | Fm Eb | Eb | Fm Eb | Cm Ab | Bb G7';
+const STAIRWAY = '. G4 G4 G4 C5 G4 G4 G4 | D5 G4 G4 G4 D#5 G4 G4 G4 | F5 B4 B4 B4 D5 B4 B4 B4 | G5 G5 G5 G5 G5 G5 G5 G5';
+const STAIRWAY_CHORDS = 'Cm | G Cm | G7 | G7';
+const VICTORY = `C5 - - - E5 - - - | G5 - - - - - F5 E5 | D5 E5 D5 C5 C5 - G4 - | C5 - D5 - E5 - G4 - |
+                 F5 - - - F5 - G5 - | E5 - - - C5 - E5 - | D5 E5 F5 D5 G5 F5 E5 D5 | C5 G4 G4 G4 C5 - G5 -`;
+const VICTORY_CHORDS = 'C | C | G7 C | C | F | C | G7 | C G7';
+const DOOR = 'E4 G4 | E4 G4 | F4 E4 | E4 G4 | A4 F4 | G4 E4 | F4 G4 | E4 F4';
+const HATS = 'x.xxx.xxx.xxx.xx';
+const fifthSymphony: Tune = {
+  home: 'C',
+  parts: [
+    { kind: 'intro', bars: 8, chords: 'Cm | Cm | G7 | G7', lead: join(FATE, FATE), bass: after(4, '1---....1-1-1---'), pad: 0.7, beat: { hat: 'o...o...o...o...', kick: after(4, 'x.....x...x.....'), snare: after(4, HALFTIME) }, fill: 's.ssc.cc' },
+    { kind: 'verse', bars: 8, chords: KNOCKS_CHORDS, lead: KNOCKS, bass: '1-----1---1---1-', pad: 0.5, beat: { kick: 'x.....x...x.....', snare: HALFTIME, clap: HALFTIME, hat: 'x.x.x.xxx.x.xxxx' }, fill: 's..s.sss' },
+    { kind: 'build', bars: 4, chords: STAIRWAY_CHORDS, lead: STAIRWAY, bass: '1.1.1.1.1.1.1.1.', pad: 0.8, beat: { kick: FOUR, snare: ROLL } },
+    { kind: 'chorus', bars: 8, chords: KNOCKS_CHORDS, lead: KNOCKS, bell: 'C5 - | - G5 | B4 - | - F5 | C5 - | C5 - | C5 - | C5 G5', bass: '1--1--1-1--1--5-', stab: 'x-..........x-..', arp: '8.5.3.5.8.5.3.5.', pad: 0.9,
+      beat: { kick: FOUR, snare: BACKBEAT, clap: BACKBEAT, hat: HATS, open: OFFBEAT }, fill: 'c..c.ccc' },
+    { kind: 'chorus', bars: 8, chords: WISHES_CHORDS, lead: WISHES, bass: '1-1--1--1-1--5--', stab: 'x-....x-....x-..', arp: '1.5.8.5.1.5.8.5.', pad: 0.9, beat: { kick: 'x...x...x..xx...', snare: BACKBEAT, clap: BACKBEAT, hat: HATS, open: OFFBEAT }, fill: 's.ssc.cc' },
+    { kind: 'breakdown', bars: 8, chords: 'Eb | Eb | Fm | Eb | Cm | Cm | G7 | G7', bell: slow(`${WISH} | . G4 G4 G4 D#5 - - - | . F4 F4 F4 D5 - - -`), arp: '1...5...8...5...', bass: '1-------1-------', pad: 1.1, beat: { hat: after(4, HATS), kick: 'x...............' }, fill: '....s.ss' },
+    { kind: 'verse', bars: 8, chords: KNOCKS_CHORDS, lead: KNOCKS, counter: 'C5 - | - - | B4 - | - - | C5 - | D#5 - | C5 - | C5 B4', bass: '1--1------1--5--', pad: 0.6, beat: { kick: 'x..x......x..x..', snare: HALFTIME, clap: HALFTIME, hat: 'x.xxx.x.x.xxx.xx' }, fill: 's..s.sss' },
+    { kind: 'build', bars: 4, chords: STAIRWAY_CHORDS, lead: STAIRWAY, bell: 'C6 - - - | B5 - C6 - | B5 - - - | B5 B5 B5 B5', bass: '1.1.1.1.1.1.1.1.', pad: 0.8, beat: { kick: FOUR, snare: ROLL } },
+    { kind: 'climax', bars: 8, chords: KNOCKS_CHORDS, lead: KNOCKS, bell: 'C5 - | - G5 | B4 - | - F5 | C5 - | C5 - | C5 - | C5 G5', counter: 'C5 - | - - | B4 - | - - | C5 - | D#5 - | C5 - | C5 B4', bass: '1--1--1-1--1--5-', stab: 'x-....x-....x-x-', arp: '8.5.3.5.8.5.3.5.', pad: 1,
+      beat: { kick: FOUR, snare: BACKBEAT, clap: BACKBEAT, hat: 'xoxxxoxxxoxxxoxx', open: OFFBEAT }, fill: 'c.cc.ccc' },
+    { kind: 'climax', bars: 12, chords: `${VICTORY_CHORDS} | F | C | G7 | C G7`, lead: `${VICTORY} | ${VICTORY.split('|').slice(4).join('|')}`, counter: `${DOOR} | ${DOOR.split('|').slice(4).join('|')}`, bass: '1-1--1--1-1--5--', stab: 'x-..x-..x-..x-x-', arp: '1.5.8.5.1.5.8.5.', pad: 1,
+      beat: { kick: 'x...x...x...x.x.', snare: BACKBEAT, clap: BACKBEAT, hat: 'xoxxxoxxxoxxxoxx', open: OFFBEAT }, fill: 'ssssssss' }
   ]
 };
 
@@ -274,5 +349,7 @@ export const TUNES: Record<string, Tune> = {
   'fur-elise': furElise,
   'turkish-march': turkishMarch,
   'can-can': canCan,
-  'canon-in-d': canon
+  'canon-overdrive': canon,
+  'william-tell': williamTell,
+  'fifth-symphony': fifthSymphony
 };

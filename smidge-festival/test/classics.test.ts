@@ -19,7 +19,7 @@ const NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 const melody = (s: Section, count: number, part = 'lead') => s.events.filter((e) => e.part === part).slice(0, count)
   .map((e) => `${NAMES[e.pitch % 12]}${Math.floor(e.pitch / 12) - 1}@${e.step}`).join(' ');
 
-test('all five classics are in the list and have a tune', () => {
+test('all seven classics are in the list and have a tune', () => {
   expect(CLASSICS.map((s) => s.id).sort()).toEqual(Object.keys(TUNES).sort());
   for (const s of CLASSICS) expect(s.artist).toBeTruthy();
   expect(() => openClassic({ ...CLASSICS[0], id: 'nothing' })).toThrow();
@@ -47,7 +47,7 @@ test('every bar is written completely', () => {
 
 test('the tunes begin the way everybody knows them', () => {
   const parts = (id: string) => whole(CLASSICS.find((s) => s.id === id)!).list;
-  const king = parts('mountain-king'), elise = parts('fur-elise'), march = parts('turkish-march'), can = parts('can-can'), canon = parts('canon-in-d');
+  const king = parts('mountain-king'), elise = parts('fur-elise'), march = parts('turkish-march'), can = parts('can-can'), canon = parts('canon-overdrive'), tell = parts('william-tell'), fifth = parts('fifth-symphony');
   expect(melody(king[0], 13, 'bell')).toBe('B4@0 C#5@2 D5@4 E5@6 F#5@8 D5@10 F#5@12 F5@16 C#5@18 F5@20 E5@24 C5@26 E5@28');
   expect(melody(elise[0], 17, 'bell')).toBe('E5@0 D#5@2 E5@4 D#5@6 E5@8 B4@10 D5@12 C5@14 A4@16 C4@26 E4@28 A4@30 B4@32 E4@42 G#4@44 B4@46 C5@48');
   // The turn B A G# A is the end of the intro, and lands on the first beat of the next part
@@ -55,7 +55,9 @@ test('the tunes begin the way everybody knows them', () => {
   expect(melody(march[1], 10)).toBe('C5@0 D5@4 C5@5 B4@6 C5@7 E5@8 F5@12 E5@13 D#5@14 E5@15');
   expect(melody(march[3], 7)).toBe('C#6@0 A5@4 B5@6 C#6@8 B5@10 A5@12 G#5@14'); // the parade
   expect(melody(can[4], 13)).toBe('G4@0 A4@8 C5@10 B4@12 A4@14 D5@16 D5@20 D5@24 E5@26 B4@28 C5@30 A4@32 A4@36');
-  expect(melody(canon[1], 8, 'bell')).toBe('F#5@0 E5@8 D5@16 C#5@24 B4@32 A4@40 B4@48 C#5@56');
+  expect(melody(tell[1], 8)).toBe('B4@0 B4@2 B4@3 B4@4 B4@6 B4@7 E5@8 F#5@10');
+  expect(melody(fifth[1], 8)).toBe('G4@2 G4@4 G4@6 D#4@8 G#4@10 G#4@12 G#4@14 G4@16');
+  expect(melody(canon[1], 8)).toBe('F#5@0 E5@8 D5@16 C#5@24 B4@32 A4@40 B4@48 C#5@56');
   // D A B F# G D G A, all the way through
   for (const s of canon.slice(0, -1)) for (let bar = 0; bar < s.bars; bar++) for (const half of [0, 8]) {
     const bass = s.events.find((e) => e.part === 'bass' && e.step === bar * 16 + half)!;
