@@ -1,8 +1,8 @@
 # Project handoff: The Cursed Arcade and Smidge Festival
 
 **Audience:** an AI assistant taking over as technical reviewer and prompt engineer.
-**Last updated:** 2026-12-28, for extension v1.7.1 and game v1.3.1.
-**State:** both products are complete and working. Nothing is half-built.
+**Last updated:** 2026-12-28, for extension v1.8.0 and game v1.4.0.
+**State:** complete and working. Nothing is half-built. See section 4 for what comes next.
 
 This repository holds two connected products:
 
@@ -107,7 +107,8 @@ Messages:
 | panel to extension | `{type:'do', name, value}` | Run an action |
 | extension to panel | `{type:'state', state}` | Full snapshot |
 | extension to panel | `{type:'react', kind, text}` | One-time mascot animation: `coding` (the bonk), `success`, `error`, `levelup` |
-| game to extension | `{type:'festival-save', data:{settings, bests, songBests, bought, gain}}` | Save game data. Rejected if not an object or over 40,000 characters. `bought` is a list of shop items and the price paid; `gain` is only what is new since the last save (`coins`, and `day` for a finished daily song). The extension adds it to the stored `purse`. Endless bests: the higher score wins. `songBests` (song id, then level) are merged number by number. Older saves without `songBests` still work |
+| game to extension | `{type:'festival-save', n, data:{settings, bests, songBests, gain}}` | Save game data. Rejected if not an object or over 120,000 characters. `gain` is only what is new since the last save: `coins`, `day` for a finished daily song, and `buy: {id, day}` for a purchase. The extension checks it and adds it to the stored `purse`. Endless bests: the higher score wins. `songBests` (song id, then level) are merged number by number. Older saves without `songBests` still work |
+| extension to game | `{type:'festival-purse', n, purse, saved, refused}` | Answer to save number `n`: the coins and items that are really stored, whether saving worked, and why a purchase was refused |
 | extension to game | `{type:'festival-open', screen:'settings'}` | Show Settings in a game that is already open |
 | extension to game | `{type:'festival-visible', visible}` | Tab shown or hidden. Pauses the music |
 
@@ -177,7 +178,8 @@ Game.pose() ──> Pose ──> motion() ──> block, .glb or .png Smidge
 | `save.js` | `SaveFile` (all progress), level formula, achievements, boss names, titles |
 | `claude.js` | `ClaudeLink`: adds and removes hooks, reads signals, turns events into moods and sentences |
 | `usage.js` | `Usage`: counts today's tokens from Claude Code's chat files and reads the cached plan limits |
-| `festival.js` | `Festival`: opens the game tab, saves its data, supplies the dashboard card |
+| `festival.js` | `Festival`: opens the game tab, saves its data one save at a time (`inTurn`), checks purchases, supplies the dashboard card |
+| `shop.js` | Prices and the daily shop rules. The same rules are in `smidge-festival/src/game/shop.ts`, and a test compares the two |
 | `setup.js` | The 20 cozy settings in `COZY`, with plan, apply, resume and restore |
 | `project.js` | `detectProject()`: extension, Node, web page, Python, empty or unknown, and how to run each |
 | `explain.js` | 29 ordered pattern rules that turn error messages into plain English. The first match wins |
@@ -201,7 +203,7 @@ Game.pose() ──> Pose ──> motion() ──> block, .glb or .png Smidge
 | `themes/` | The colour theme |
 | `icons/` | **Generated** by `tools/build-icons.js` |
 | `gifs/` | **Generated** by `tools/make-gifs.js` from the real mascot code |
-| `test/unit.js` | 28 extension tests using Node's built-in runner and a stand-in `vscode` module |
+| `test/unit.js` | 30 extension tests using Node's built-in runner and a stand-in `vscode` module |
 | `tools/build.ps1` | Draws icons, runs extension tests, packs the installer |
 | `tools/share-game.js` | Packs the built game into one HTML file. The small one sets `window.__FESTIVAL_SMALL__`, which hides the recordings; `--full` includes them |
 | `tools/prepare-songs/` | Turns the original MP3s into small files and beat maps, using headless Edge. Only needed when a recording changes |
@@ -222,11 +224,14 @@ Game.pose() ──> Pose ──> motion() ──> block, .glb or .png Smidge
 | `src/music/conductor.ts` | `Conductor`: the shared clock, sound scheduling, pause and resume |
 | `src/game/Game.ts` | Coordinator (see section 1) |
 | `src/game/grade.ts` | S, A, B, C and D from accuracy |
-| `src/game/levels.ts` | `LEVELS`: the 1 to 10 number of every song on each difficulty, as a table. `test/levels.test.ts` works it out again from the notes, so a new song needs a new line |
+| `src/game/levels.ts` | `LEVELS`: the level number (1 to 12) of every song on each difficulty, as a table. `test/levels.test.ts` works it out again from the notes, so a new song needs a new line |
 | `src/game/coins.ts` | Smidge Coins, pay, the daily song, the streak, and the rules for saving them. `src/festival.js` repeats the saving rules, so change both |
-| `src/game/chart.ts` | `ChartWriter`: song events to notes, with a recipe per difficulty |
+| `src/game/shop.ts`, `till.ts` | The daily shop, worked out from the date, plus rarity and countdown. `Till` keeps stored coins apart from changes that are still on their way |
+| `src/game/lanes.ts` | `Lanes` (4 or 5), `lanesFor()`, and where five-lane results are stored |
+| `src/game/review.ts` | Looks back at a run: accuracy per part, early or late, "so close", All Perfect |
+| `src/game/chart.ts` | `ChartWriter`: song events to notes for 4 or 5 lanes, with a recipe per difficulty |
 | `src/game/judge.ts` | `Judge`: timing, score, combo, holds and Smidge Power (`POWER`, `activate()`, `chargeAt()`). No graphics |
-| `src/game/difficulty.ts` | Names, colours, timing windows, and `charge`, the Smidge Power fill rate |
+| `src/game/difficulty.ts` | Names, colours, timing windows, `charge` (the Smidge Power fill rate) and `strayCost` (the price of many stray presses) |
 | `src/game/input.ts` | Keyboard to lanes and the Smidge Power key, with exact press times |
 | `src/game/store.ts` | Small observable store and React hook |
 | `src/scene/Stage.ts` | Renderer, camera, bloom, automatic sharpness reduction |
@@ -242,12 +247,12 @@ Game.pose() ──> Pose ──> motion() ──> block, .glb or .png Smidge
 | `src/smidge/BlockSmidge.ts`, `ModelSmidge.ts`, `SpriteSmidge.ts` | Built-in block body, `.glb` loader, `.png` loader |
 | `src/ui/App.tsx` | Chooses the screen, arrow-key navigation, Esc handling |
 | `src/ui/Screens.tsx` | All menus, settings, customize, help, pause, results |
-| `src/ui/Songs.tsx` | The song list: filters, previews, levels, loading message |
+| `src/ui/Songs.tsx` | The song list: filters, order, previews, levels, loading message |
 | `src/ui/Shop.tsx`, `Coins.tsx` | The shop, whose pictures are drawn from the same blocks Smidge wears; a number with a coin |
 | `src/ui/Hud.tsx`, `PixelText.tsx`, `festival.css` | Score display, pixel lettering, styling |
 | `public/smidge/` | Where a custom character file goes |
 | `public/songs/` | The five recordings as scripts holding base64 MP3 sound, and `LICENSE.txt` |
-| `test/` | 253 tests: music, songs, classics, recordings, charts, levels, judging and Smidge Power, coins and the daily song, outfits, movement, settings, grades, random play |
+| `test/` | 281 tests: music, songs, classics, recordings, charts, levels, judging and Smidge Power, coins and the daily song, the shop, looking back at a run, outfits, movement, settings, grades, random play |
 | `vite.config.ts` | Builds into `../media/festival` as a plain script |
 
 ---
@@ -275,9 +280,9 @@ Game.pose() ──> Pose ──> motion() ──> block, .glb or .png Smidge
   - 28 originals from 86 to 202 BPM, 13 of them at 150 or faster, plus 6 in the "Block nostalgia" style. Their tunes are written by the game and copy no existing game.
   - 5 classics: Canon in D, Turkish March, In the Hall of the Mountain King (it speeds up from 126 to 168 BPM), Für Elise, Can-Can.
   - 5 recordings by Kevin MacLeod under CC BY 4.0. The song list and the Credits screen must keep naming him, the licence and the changes.
-- **Song levels**: every song shows a number from 1 to 10 for the chosen difficulty. It comes from the notes per second, on average (60%) and in the busiest 8 seconds (40%).
+- **Song levels**: every song shows a number from 1 to 12 for the chosen difficulty. Only Expert goes above 10. It comes from the notes per second, on average (60%) and in the busiest 8 seconds (40%).
 - **Smidge Coins**: play money, never real money. A finished song pays `level × 14 + 6, 12, 20 or 30` (by difficulty) times the accuracy. S adds 50% of that base, A 30%, B 15%, a full combo 30%. A picked song that was stopped early pays nothing. Endless pays 6, 12, 20 or 30 times the accuracy for each song cleared.
-- **Shop**: 13 hats, 11 colours and 11 accessories. Resting on one shows it on Smidge. The first press asks, the second buys. Six things cannot be bought and are worked out from the best results: Crown (S on 5 songs), Solid gold (S on 15), Galaxy (S on a level 8 song), Combo medal (one full combo), Halo (full combo on 5 songs), Hot streak (7 daily songs in a row). Outfits only fit the block Smidge.
+- **Daily rotating shop**: 13 hats, 11 colours and 11 accessories exist, and 8 are for sale each day: 2 featured (price above 250) and 6 regular. Everybody sees the same ones, and nothing is for sale two days in a row. It changes at 00:00 UTC, which is 8:00 AM for the owner; a countdown shows when. Tabs: *Today*, *My closet* and *Everything*, which says when an item comes back. Rarity comes from the price: Common up to 100, Rare up to 250, Epic up to 400, Legendary above. Everything bought before is kept. Resting on an item shows it on Smidge. The first press asks, the second buys. Six things cannot be bought and are worked out from the best results: Crown (S on 5 songs), Solid gold (S on 15), Galaxy (S on a level 8 song), Combo medal (one full combo), Halo (full combo on 5 songs), Hot streak (7 daily songs in a row). Outfits only fit the block Smidge.
 - **Daily song**: chosen from the date alone, so it is the same for everybody. All 39 songs without recordings come by before one repeats. The first finish of the day with at least 40% accuracy pays `40 + 10 × streak` extra, up to 140. The streak ends after a whole missed day. It uses the computer's own date. Adding songs changes the order, so everybody then needs the new version.
 - **Endless in 19 styles**: the 13 earlier ones plus Block nostalgia, eurodance, hardcore, drum and bass, pixel punk and glitch. Every style plays before any repeats, and none plays twice in a row. Neighbouring songs differ in title, chords and hook rhythm. Options: a vibe (chill, mixed, fast) and Speed climb, where each song is a little faster. A short recap appears after each song.
 - **No song is shorter than 1:30** (owner's wish). Endless songs last at least about 1:35, picked songs at least 2:00.
@@ -288,12 +293,16 @@ Game.pose() ──> Pose ──> motion() ──> block, .glb or .png Smidge
 | --- | --- | --- | --- |
 | Easy | 70 / 120 / 170 | about 1.35 | about 3% |
 | Normal | 55 / 100 / 145 | about 2.7 | about 5% |
-| Hard | 45 / 80 / 120 | about 4.2 | about 8% |
-| Expert | 32 / 60 / 90 | about 6.2 | about 18% |
+| Hard | 45 / 80 / 120 | about 4.4 | about 9% |
+| Expert | 32 / 60 / 90 | about 7.2 | about 37% |
 
-  The density figures are averages over all styles. Slow styles such as cozy are calmer, and glitch is the busiest, with about 8.2 notes a second on Expert. From about 168 BPM, Hard and Expert get calmer bars and fewer doubles, and no lane comes more than three times in a row faster than 0.2 s apart.
+  The density figures are averages. Hard and Expert were measured again for v1.4.0, Easy and Normal were not (their charts did not change). Slow styles such as cozy are calmer, and glitch is the busiest. From about 168 BPM, Hard and Expert get calmer bars and fewer doubles, and no lane comes more than three times in a row faster than 0.2 s apart.
+- **Expert is a clear step above Hard** (v1.4.0): more off-beat sounds, stairs, rolls, trills, short jacks, doubles on accents and rare triples on the biggest ones. `warmUp` makes each chorus harder than the one before, and longer rests follow the bursts. Timing windows and points did not change. Easy, Normal and Hard charts are exactly those of v1.3.1 (compared for all songs and six Endless seeds).
+- **Optional fifth lane** (*Settings*, off by default): a lane on the far right, on `L` unless changed. Charts are written for five lanes, with the same rhythm and their own shapes; the new lane gets 17 to 20% of the notes. Results are stored under `<songId>-5` and `endless-5`, never mixed with four-lane records, and goals count a song once. A song marked `fourLanes: true` would play with four lanes and say so; none needs it now.
+- **Results that explain the run**: a bar per part of the song, how many presses were early or late, and one "So close!" line such as how much accuracy was missing for the next grade. **All Perfect** is an award above Full combo. During a song, a small sign shows while either is still possible.
+- **Song order**: usual, easiest first, or not finished first.
 - **Scoring**: Perfect 100, Great 75, Good 50. The multiplier rises every 10 notes to ×4. Holds pay 120 points a second before the multiplier. Releasing a hold early only stops the pay.
-- **No spamming** (owner's wish): on every difficulty, a press with no note near breaks the combo. `accuracyOf()` in `judge.ts` also lowers the accuracy for many stray presses: the first 5, plus 1 per 5 notes, are free, and each one after that counts as half a missed note. Not counted: presses before the first note, up to 0.1 s after a note was missed, and taking a dropped long note back up.
+- **No spamming** (owner's wish): on every difficulty, a press with no note near breaks the combo. `accuracyOf()` in `judge.ts` also lowers the accuracy for many stray presses: the first 5, plus 1 per 5 notes, are free, and each one after that counts as half a missed note (0.8 on Expert, whose many notes would otherwise make hammering pay). Not counted: presses before the first note, up to 0.1 s after a note was missed, and taking a dropped long note back up.
 - **Smidge Power**: a meter from 0 to 100% that doubles all points while active, so `points = base × combo multiplier × 2`. A Perfect at ×4 is 800.
   - It fills by 2% for a Perfect, 1.5% for a Great and 1% for a Good or a finished hold, times the level's `charge` (Easy 1, Normal 0.6, Hard 0.35, Expert 0.25). A miss adds nothing and takes nothing.
   - From 50% it can be started with Space. A full meter lasts 15 seconds and half lasts 7.5. It does not fill while active.
@@ -303,7 +312,7 @@ Game.pose() ──> Pose ──> motion() ──> block, .glb or .png Smidge
 - **No failing.** A run ends from Pause, then Main menu, which shows results. Best scores are also saved on pause and restart.
 - **Melody ducking**: the tune gets quieter after a miss and returns on the next hit.
 - **Runner mode** (Smidge runs beside the road) and **Singer mode** (Smidge sings on a stage, with the mouth following the melody).
-- **Settings**: four lane keys and the Smidge Power key, note speed, music and effects volume, timing offset from −250 to +250 ms, note and road colours, visual effects level, Smidge Power glow (off, soft, full), Smidge moves (gentle, normal, big), character mode.
+- **Settings**: the lane keys and the Smidge Power key, the fifth lane with its key and colour, note speed, music and effects volume, timing offset from −250 to +250 ms, note and road colours, visual effects level, Smidge Power glow (off, soft, full), Smidge moves (gentle, normal, big), character mode.
 - **Timing help**: results show the average early or late amount and offer a one-click correction.
 - **Pause** freezes music and notes together and resumes after a 3-2-1. Losing focus or hiding the tab pauses automatically.
 - **Custom character** from a `.glb` or `.png`, with the block Smidge as fallback.
@@ -312,9 +321,11 @@ Game.pose() ──> Pose ──> motion() ──> block, .glb or .png Smidge
 
 ## 4. Features currently being developed
 
-**None.** No branch, stub or partial feature is waiting to be finished. Do not assume that the ideas in section 8 were approved.
+None half-built. The next approved task is a **visual polish pass** (Smidge's movement, hit effects, scenery, menus, results and shop) without new features. Friends of the owner said the game looks AI-generated. The owner asked for that work **not** to be committed or pushed until they say so.
 
-One question is open, and only the owner can answer it: whether the songs sound good, the notes on the recordings feel right, and Smidge Power feels fun. Everything was judged by measurement only; no person had listened to it when v1.7.1 was built. The same goes for the coin prices: whether the shop fills up at a nice speed can only be felt by playing.
+### Still open: the owner's verdict
+
+Only the owner can say whether the songs sound good, the notes on the recordings feel right, Smidge Power feels fun, and coins come in at a nice speed. All of that was judged by measurement only. Do not assume that the ideas in section 8 were approved.
 
 ---
 
@@ -335,6 +346,9 @@ No confirmed bug is open. Everything found in the 2026-12-28 review was fixed in
 - **Uninstalling without disconnecting** leaves the hooks in Claude Code's settings. The README warns about this; nothing cleans up automatically.
 - **If the graphics card resets during a song**, the picture goes black and then returns by itself (tested), but the song keeps playing, so notes are missed meanwhile.
 - **Two open games do not update each other live.** Records merge safely when saved, but settings follow whichever window saved last, and a game shows records from other windows only after reopening.
+- **The shop trusts the computer's date.** Changing the clock shows another day's shop. Only an online server could prevent that, and the game stays offline.
+- **Two separate VS Code windows can't lock each other.** Saves inside one window run one after another, but two windows that save in the same instant could still overwrite one another. From code.
+- **Expert records from before v1.4.0 are kept**, although they were set on easier charts.
 - **Settings backups accumulate** beside Claude Code's `settings.json` and may contain private values. They are never removed.
 - **Token and limit figures depend on unofficial Claude Code files.** A Claude Code update could blank the card. The code is written to show nothing in that case.
 - **Terminal errors** need VS Code's shell integration, which some terminals lack.
@@ -364,6 +378,7 @@ Git history begins on 2026-12-27 with v1.3.0, so earlier work is not recorded th
 
 | Commit | Version | What changed |
 | --- | --- | --- |
+| Commit titled "Release Cursed Arcade 1.8.0" | 1.8.0 | Smidge Festival 1.4.0: daily rotating shop, harder Expert, optional fifth lane, results that explain the run (details below) |
 | Commit titled "Release Cursed Arcade 1.7.1" | 1.7.1 | Stray key presses break the combo on every difficulty (details below) |
 | `c4c0166` | 1.7.0 | Smidge Festival 1.3.0: song levels, Smidge Coins, a shop with outfits, and the daily song (details below) |
 | `dc39b60` | 1.6.0 | Smidge Festival 1.2.0: Song Select with 44 songs, famous songs, fast styles, grades, Endless options (details below) |
@@ -374,6 +389,16 @@ Git history begins on 2026-12-27 with v1.3.0, so earlier work is not recorded th
 | `f247596` | 1.4.0 | Finished the game and connected it to the dashboard: `src/festival.js`, the card, and the build into `media/festival` |
 | `623303a` | 1.3.0 | Added `.gitignore` and the unfinished game source |
 | `557845a` | 1.3.0 | First upload of the extension |
+
+Changed in 1.8.0 (game 1.4.0):
+
+1. The shop changes every day (rules in section 3). A purchase is now a request (`gain.buy`) that the storing side checks: known item, for sale that day, not owned, enough coins, price from the catalogue. It answers with the real purse. Refusals are `unknown`, `owned`, `clock`, `day`, `coins` and `storage`. A purchase for yesterday's shop still counts for 60 seconds after the reset.
+2. Expert charts are denser and more varied, its levels go up to 12, and many stray presses cost more there. Coins depend on the level, so Expert pays a little more.
+3. Optional fifth lane.
+4. Four improvements chosen after looking at osu!, DJMAX, Project SEKAI, StepMania and Guitar Hero: All Perfect with an "alive" sign, results per part with early and late, the "So close!" line, and song order. A fifth idea, practising one part slowly, was left out: it needs a big change to the music engine, and the owner did not pick a practice mode earlier.
+5. The buttons on the results screen stay in view in windows of 561 pixels or wider.
+
+Test results on 2026-12-28: 30 of 30 extension tests and 281 of 281 game tests pass, and the type check is clean. In a browser: buying, refused purchases, a full disk, the reset moment, old and broken saves, both lane counts, hammering, stray keys, Endless, endings, previews, loading and random input passed. A full run in a separate VS Code passed: old coins kept, buying, an item that is not for sale today, the fifth lane, and reopening. The fastest song on Expert ran at about 143 frames a second. Not tested: how Expert feels to a person, a screen reader in the shop, Chrome and Firefox.
 
 Changed in 1.7.1 (game 1.3.1):
 
@@ -475,6 +500,9 @@ Test results for v1.4.2 on 2026-12-28: 22 of 22 extension tests and 31 of 31 gam
 - **Smoothed audio clock.** The audio clock moves in steps, so it is compared with `performance.now()`, keeping the furthest-ahead reading from the last 0.6 seconds. Output latency is subtracted.
 - **Presses use `event.timeStamp`**, not the time of the next frame.
 - **Offset sign:** positive means the player presses late, and the offset is subtracted from song time.
+- **The shop has no server, on purpose.** Both sides work out the day's items from the date. The extension host is the authority in VS Code; in a browser it is `addToPurse()` in `coins.ts`. Changing `SEED`, a price or an item id changes everybody's shop.
+- **Coins on their way are not coins that are stored.** `Till` keeps them apart until the answer with the same number `n` arrives. Coins that could not be stored go along with the next save.
+- **The fifth lane uses its own settings fields** (`fifthLane`, `fifthKey`, `fifthColor`). `keys` and `colors` stay four long, so older versions and `festival.js` can still read them. Never convert a four-lane chart, and never place notes at random.
 - **"Finished" means nothing is left to hit.** `Game.complete` is true once the `outro` section plays and no note is waiting. It decides whether leaving saves a picked song, and it makes stray presses in the last chord harmless.
 - **After `endsAt`, a `SongSource` keeps giving empty `outro` sections**, and `Conductor.pump()` stops at the first section beyond its look-ahead. Without that check the game froze at the end of every picked song.
 - **Recordings load as scripts** with the page's nonce, because `fetch` is blocked in a double-clicked file and the webview's security policy should stay strict. `Game.request` cancels a load when the player moves on.
@@ -495,7 +523,7 @@ Test results for v1.4.2 on 2026-12-28: 22 of 22 extension tests and 31 of 31 gam
 
 ### Intentional duplicates
 
-Smidge's colours and the pixel alphabet exist in both `media/mascot.js` and the game (`BlockSmidge.ts`, `PixelText.tsx`), because the two products share no build. Key names exist in both `src/festival.js` and `settings.ts`. Change both copies together.
+Smidge's colours and the pixel alphabet exist in both `media/mascot.js` and the game (`BlockSmidge.ts`, `PixelText.tsx`), because the two products share no build. Key names exist in both `src/festival.js` and `settings.ts`. Shop rules exist in `src/shop.js` and `shop.ts`. Change both copies together.
 
 ---
 
