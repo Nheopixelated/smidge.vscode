@@ -1,7 +1,7 @@
 import { afterEach, expect, test, vi } from 'vitest';
 import { balance, EMPTY } from '../src/game/coins';
 import { bestId, lanesFor, songOf } from '../src/game/lanes';
-import { SONGS, type SongInfo } from '../src/music/songs';
+import { RETIRED, SONGS, type SongInfo } from '../src/music/songs';
 import { PRICES, shopDay, shopOn } from '../src/game/shop';
 import { DEFAULT_OUTFIT } from '../src/smidge/outfits';
 import { bindControl, bindKey, canBind, cleanBests, cleanSettings, cleanSongBests, DEFAULTS, keyName, laneColors, laneKeys, load, mergeBests, mergeSongBests, NOTE_PRESETS, FIFTH_PRESETS, save } from '../src/settings';
@@ -104,6 +104,12 @@ test('Smidge Power glow and Smidge moves: old saves get defaults, bad values too
   for (const bad of ['loud', 3, null, {}]) expect(cleanSettings({ ...old, powerGlow: bad, moves: bad })).toEqual({ ...old, powerGlow: 'full', moves: 'normal' });
   for (const powerGlow of ['off', 'soft', 'full']) expect(cleanSettings({ powerGlow }).powerGlow).toBe(powerGlow);
   for (const moves of ['gentle', 'normal', 'big']) expect(cleanSettings({ moves }).moves).toBe(moves);
+});
+
+test('results of songs that left the game still count, so earned clothes stay yours', () => {
+  for (const id of RETIRED) expect(SONGS.some((s) => s.id === id), id).toBe(false);
+  const old = { 'carefree': { easy: best(1) }, 'teacup-weather-5': { hard: best(2) }, 'no-such-song': { easy: best(3) } };
+  expect(Object.keys(cleanSongBests(old)).sort()).toEqual(['carefree', 'teacup-weather-5']);
 });
 
 const [one, two] = SONGS.map((s) => s.id);

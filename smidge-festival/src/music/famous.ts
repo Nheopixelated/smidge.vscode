@@ -11,7 +11,7 @@ const byKevin = (title: string, changes = 'shortened, faded out, volume and file
 });
 
 // Too calm for this game, so they left the list (their files are on the shelf in tools/prepare-songs): sneaky-snitch, carefree,
-// local-forecast-elevator, and the slow canon-in-d
+// local-forecast-elevator, and the slow canon-in-d. Their ids are in RETIRED (songs.ts)
 export const FAMOUS: SongInfo[] = [
   { id: 'canon-overdrive', title: 'Canon in D: Overdrive', kind: 'classic', artist: 'Johann Pachelbel', style: 'skyline', bpm: 150, seed: 5006, seconds: 124.8 },
   { id: 'william-tell', title: 'William Tell Gallop', kind: 'classic', artist: 'Gioachino Rossini', style: 'tavern', bpm: 154, seed: 5007, seconds: 127.7922078 },

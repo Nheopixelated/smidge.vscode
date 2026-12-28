@@ -4,7 +4,7 @@ import { DIFFICULTIES, type Difficulty } from './game/difficulty';
 import { addToPurse, cleanPurse, type Gain, type Purse } from './game/coins';
 import type { Answer } from './game/till';
 import { ENDLESS_5, songOf } from './game/lanes';
-import { findSong } from './music/songs';
+import { findSong, RETIRED } from './music/songs';
 import { cleanOutfit, DEFAULT_OUTFIT, type Outfit } from './smidge/outfits';
 
 export type SmidgeMode = 'runner' | 'singer';
@@ -162,9 +162,9 @@ export function cleanBests(raw: unknown): Bests {
   return out;
 }
 
-// Only for songs this game has, with four or five lanes, and for Endless with five. Broken results are left out.
+// Only for songs this game has or had, with four or five lanes, and for Endless with five. Broken results are left out.
 export const cleanSongBests = (raw: unknown): SongBests =>
-  Object.fromEntries(Object.entries(mergeSongBests(raw)).filter(([id]) => id === ENDLESS_5 || findSong(songOf(id))));
+  Object.fromEntries(Object.entries(mergeSongBests(raw)).filter(([id]) => id === ENDLESS_5 || findSong(songOf(id)) || RETIRED.has(songOf(id))));
 
 export interface Saved { settings: Settings; bests: Bests; songBests: SongBests; purse: Purse }
 export function load(): Saved {

@@ -31,8 +31,11 @@ export const playBars = (bpm: number, seed: number) => {
 const song = (id: string, title: string, style: StyleId, bpm: number, seed: number): SongInfo =>
   ({ id, title, style, bpm, seed, seconds: (playBars(bpm, seed) + ringBars(bpm)) * barTime(bpm) });
 
-// These ids belonged to slow songs that are gone. Never use them again:
-// blanket-fort-radio, teacup-weather, mosslight-village, cloud-laundry, map-of-small-dragons, vending-machine-sunset, duck-pond-parade
+// Songs that left because they were too calm. Never use these ids again. Results from them still count for
+// the clothes you earn by finishing songs, so nobody loses a hat
+export const RETIRED: ReadonlySet<string> = new Set(['blanket-fort-radio', 'teacup-weather', 'mosslight-village', 'cloud-laundry', 'map-of-small-dragons', 'vending-machine-sunset',
+  'duck-pond-parade', 'canon-in-d', 'sneaky-snitch', 'carefree', 'local-forecast-elevator']);
+
 const ORIGINALS: SongInfo[] = [
   song('penguin-in-platform-shoes', 'Penguin in Platform Shoes', 'disco', 116, 707),
   song('glitterball-detective', 'Glitterball Detective', 'disco', 119, 808),
