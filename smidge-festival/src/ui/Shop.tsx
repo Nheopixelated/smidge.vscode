@@ -164,7 +164,7 @@ export const ShopScreen = ({ game }: { game: Game }) => {
     if (item.goal) { const have = Math.min(item.goal.need, item.goal.have(feats)); return ['goal', <span className="shop-goal">{have} of {item.goal.need}<Bar have={have} need={item.goal.need} /></span>]; }
     if (back[item.id] !== 0) return ['away', <span className="shop-later">{wait(back[item.id]!)}</span>];
     const poor = coins < item.price;
-    return [poor ? 'poor' : 'sale', <><span className="shop-price"><Coins n={item.price} />{poor && <Bar have={coins} need={item.price} />}</span>{tab === 'all' && <span className="shop-here">Today</span>}</>];
+    return [poor ? 'poor' : 'sale', <><span className="shop-price"><Coins n={item.price} />{poor && <Bar have={coins} need={item.price} />}</span>{tab === 'all' && <span className="shop-here">Now</span>}</>];
   };
   const help = () => {
     if (news) return news;

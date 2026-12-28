@@ -107,6 +107,7 @@ input:focus-visible, button:focus-visible { outline: 2px solid var(--cream); out
 .fan .cover:nth-child(1) { --n: 0; z-index: 5; } .fan .cover:nth-child(2) { --n: 1; z-index: 4; top: 21px; } .fan .cover:nth-child(3) { --n: 2; z-index: 3; top: 27px; }
 .daily-scene { inset: 0 !important; background: conic-gradient(#0000 25%, #120b1b3a 0 50%, #0000 0 75%, #120b1b3a 0) 0 0 / 16px 16px, color-mix(in srgb, var(--song) 55%, #1d1330); } .daily-scene .cover { position: absolute; right: 16px; top: 11px; width: 96px; height: 96px; outline: 3px solid var(--cream); box-shadow: 0 6px var(--drop); }
 .box .card-more { position: absolute; z-index: 1; right: 8px; bottom: 5px; display: flex; gap: 5px; padding: 2px 9px 3px; background: var(--night); color: var(--cream); font-size: var(--small); font-weight: 600; } .box:focus .card-more, .box:focus .card-more .coins { color: var(--cream); } .box:focus .card-more .coins { color: var(--gold); }
+.item-note:has(~ .card-more) { max-width: calc(100% - 176px); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .best { font-size: var(--small); color: var(--muted); font-variant-numeric: tabular-nums; }
 /* The pause: the song's ticket lies on the road */
 .pause { position: absolute; left: 50%; top: 50%; translate: -50% -50%; width: min(520px, 100% - 24px); background: var(--plum); box-shadow: 3px 0 var(--plum), -3px 0 var(--plum), 3px 6px var(--drop), -3px 6px var(--drop), 0 9px var(--drop); }
@@ -228,6 +229,8 @@ button.lane-key:hover { transform: translateY(-1px); } button.lane-key:active { 
 .counts { display: grid; grid-template-columns: repeat(4, auto); justify-content: space-between; gap: var(--s2); } .counts > div { display: grid; gap: 3px; } .counts dt { font-size: var(--small); color: var(--own); } .counts dd { font-size: 25px; }
 .facts { display: flex; flex-wrap: wrap; gap: 0 18px; font-size: var(--small); } .facts > div { display: flex; gap: 6px; } .facts dt { color: var(--muted); } .facts dd { font-weight: 700; font-variant-numeric: tabular-nums; }
 /* The song as an equalizer: one bar of blocks for each part */
+.setlist { align-self: start; padding: 12px 16px 14px; background: var(--cream); color: var(--ink); box-shadow: 0 6px var(--drop); } .setlist h2 { font-size: var(--read); color: inherit; } .setlist ol { margin: 4px 0 0; padding: 0; list-style: none; } .setlist li { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 7px 0; border-top: 2px dashed #1d123033; line-height: 1.25; } .setlist i { font-style: normal; font-weight: 700; } .setlist b, .setlist small { display: block; } .setlist small, .setlist p { font-size: var(--small); color: #6a4f60; }
+.setlist li > span { min-width: 32px; padding: 6px; text-align: center; font-size: 15px; background: var(--ink); color: var(--cream); } .setlist li > .set-S { background: var(--gold); color: var(--ink); } .setlist li > .set-open { background: none; color: #6a4f60; } .setlist .pixel-shadow { display: none; }
 .journey { display: grid; align-content: start; gap: var(--s2); } .journey p { font-size: var(--small); color: var(--muted); } .journey b { color: var(--cream); }
 .journey-bars { display: flex; gap: 4px; height: 56px; } .journey-bars i { flex: 1 1 0; display: flex; align-items: flex-end; min-width: 5px; background: repeating-linear-gradient(0deg, var(--night) 0 5px, #0000 5px 7px); } .journey-bars b { --bar: #9d86c4; width: 100%; background: repeating-linear-gradient(0deg, var(--bar) 0 5px, #0000 5px 7px); } .journey-bars .worst b { --bar: var(--bad); }
 .tip { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s3); }
@@ -266,7 +269,7 @@ button.lane-key:hover { transform: translateY(-1px); } button.lane-key:active { 
 .power-empty { position: absolute; inset: 0; background: var(--night); transform-origin: right; transition: transform 0.12s linear; will-change: transform; }
 .power-bar::after { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(90deg, transparent 0 calc(5% - 2px), var(--plum) calc(5% - 2px) 5%); }
 .power-mark { position: absolute; z-index: 1; top: -4px; bottom: -4px; width: 4px; margin-left: -3px; background: var(--cream); }
-.power-ready .power-bar { --fill: var(--gold); } .power-ready .tag { display: none; } .power-ready .power-say { flex: 1; justify-content: space-between; height: 24px; padding: 0 4px 0 8px; background: var(--gold); color: var(--ink); animation: hop 0.24s steps(4); }
+.power-ready .power-bar { --fill: var(--gold); } :is(.power-ready, .power-active) .tag { display: none; } .power-ready .power-say { flex: 1; justify-content: space-between; height: 24px; padding: 0 4px 0 8px; background: var(--gold); color: var(--ink); animation: hop 0.24s steps(4); }
 .power-active .power-bar { --fill: var(--pink); } .power-active .power-say { color: var(--pink); } .power-ending .power-bar { --fill: var(--cream); } .power-ending .power-say { color: var(--cream); }
 @keyframes hop { from { transform: translateY(6px); } 50% { transform: translateY(-4px); } }
 
