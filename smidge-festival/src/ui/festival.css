@@ -122,17 +122,18 @@ input:focus-visible, button:focus-visible { outline: 2px solid var(--cream); out
 .songs-top { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); }
 
 /* ---------- Settings, customize ---------- */
-.group + .group { margin-top: var(--s5); }
-.group h2, .credits h2 { font-size: var(--lead); font-weight: 700; line-height: 1.3; }
+.settings-top { display: grid; gap: var(--s3); } .settings .body > *, .looks .body > * { margin-bottom: 14px; }
+.more, .credits h2 { font-size: var(--lead); font-weight: 700; line-height: 1.3; }
 .row { display: grid; grid-template-columns: minmax(0, 200px) minmax(0, 1fr); gap: var(--s2) var(--s4); align-items: center; padding: 9px 0; }
-.row-label span { display: block; font-weight: 600; line-height: 1.35; } .group .row-label span { font-weight: 400; }
+.row-label span { display: block; font-weight: 600; line-height: 1.35; }
 .row-label small { display: block; color: var(--muted); font-size: var(--small); line-height: 1.35; }
 .row-control { display: flex; align-items: center; gap: var(--s3); min-width: 0; }
 output { min-width: 62px; text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
 /* one hard edge between the filled and the empty part */
-input[type='range'] { --track: linear-gradient(90deg, #9d86c4 var(--fill), var(--night) var(--fill)); appearance: none; flex: 1; min-width: 0; height: 26px; background: none; cursor: pointer; margin: 0; }
-input[type='range']::-webkit-slider-runnable-track { height: 8px; background: var(--track); }
-input[type='range']::-webkit-slider-thumb { appearance: none; width: 14px; height: 24px; margin-top: -8px; background: var(--gold); box-shadow: 0 3px var(--drop); }
+input[type='range'] { --track: linear-gradient(90deg, #9d86c4 var(--fill), var(--night) var(--fill)); appearance: none; flex: 1; min-width: 0; height: 30px; background: none; cursor: pointer; margin: 0; }
+/* a row of blocks that light up */
+input[type='range']::-webkit-slider-runnable-track { height: 16px; background: repeating-linear-gradient(90deg, #0000 0 9px, var(--plum) 9px 12px), var(--track); }
+input[type='range']::-webkit-slider-thumb { appearance: none; width: 15px; height: 28px; margin-top: -6px; background: var(--gold); box-shadow: 0 3px var(--drop); }
 input[type='range']::-moz-range-track { height: 8px; background: var(--track); }
 input[type='range']::-moz-range-thumb { width: 14px; height: 24px; border: 0; border-radius: 0; background: var(--gold); }
 .choice { --face: var(--night); --sink: 0px; display: flex; flex: none; } .options .choice, .row .choice { box-shadow: 3px 0 var(--face), -3px 0 var(--face), 0 3px var(--face), 0 -3px var(--face); }
@@ -157,12 +158,22 @@ button.lane-key:hover { transform: translateY(-1px); } button.lane-key:active { 
 .swatches { display: flex; gap: var(--s2); }
 .swatches { padding: 2px; } .swatches input { width: 44px; height: 26px; padding: 0; border: 0; background: none; cursor: pointer; box-shadow: 0 0 0 2px var(--high); }
 .swatches input::-webkit-color-swatch-wrapper { padding: 0; } .swatches input::-webkit-color-swatch { border: 0; }
-.modes { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s3); }
-.mode { display: grid; gap: 2px; align-content: start; padding: 9px 11px 10px; }
-.mode span { font-size: var(--small); line-height: 1.35; color: var(--muted); } .mode[aria-pressed='true'] span { color: inherit; }
+.modes { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-inline: 3px; padding-top: 3px; }
+.mode { display: grid; gap: 5px; align-content: start; margin: 0; padding: 0 0 9px; } .mode > span, .mode strong { padding-inline: 12px; } .mode strong { margin-top: 5px; font-size: var(--px-label); }
+.mode .scene, .lesson .scene { display: block; width: 100%; height: 96px; object-fit: cover; image-rendering: pixelated; }
+.mode > span { font-size: var(--small); line-height: 1.35; color: var(--muted); } .mode[aria-pressed='true'] > span { color: inherit; } .mode[aria-pressed='true'] .pixel-shadow { display: none; }
+.two { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 12px var(--s4); } .two .row { grid-template-columns: minmax(0, 1fr); padding: 0; } .two .choice { margin-left: 3px; }
+/* Colors to choose from, each on its own piece of road */
+.wide { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 9px var(--s3); } .paints { flex: 1 0 100%; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 14px; padding: 3px; }
+.paint { --face: var(--night); background: var(--face); box-shadow: 3px 0 var(--face), -3px 0 var(--face), 0 -3px var(--face), 0 3px var(--face), 0 7px var(--drop); font-size: var(--small); font-weight: 600; text-align: center; white-space: nowrap; }
+.paint span { display: block; padding: 2px 0 1px; } .paint:hover { --face: var(--high); } .paint:active { transform: translateY(2px); } .paint[aria-pressed='true'] { --face: var(--gold); color: var(--ink); } .mini-road { display: block; width: 100%; background: #171026; }
+.swatches { align-items: center; } .swatches small { color: var(--muted); font-size: var(--small); }
 
 /* ---------- How to play, credits ---------- */
 .help .body { display: grid; align-content: start; gap: var(--s4); } .help .keys-row { padding-top: 2px; }
+.lessons { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; padding: 3px; }
+.lesson { --face: var(--raised); padding-bottom: 9px; background: var(--face); box-shadow: 3px 0 var(--face), -3px 0 var(--face), 0 -3px var(--face), 0 3px var(--face), 3px 6px var(--drop), -3px 6px var(--drop), 0 9px var(--drop); } .lesson h2 { margin: 10px 12px 6px; font-size: var(--px-label); color: var(--gold); } .lesson p { padding-inline: 12px; font-size: var(--small); line-height: 1.4; } .lesson kbd { background: var(--night); }
+.more { margin-top: var(--s2); }
 .rules { display: grid; gap: 11px; } .rules > div { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: var(--s3); } .rules dt { font-weight: 700; }
 .credits section { display: grid; gap: var(--s2); } .credit p { color: var(--muted); }
 .credit p.address { width: fit-content; max-width: 100%; overflow-wrap: anywhere; user-select: all; cursor: text; } /* one click selects the whole address */
@@ -271,7 +282,7 @@ button.lane-key:hover { transform: translateY(-1px); } button.lane-key:active { 
 @container menu (max-width: 420px) { .box.large .item-name { font-size: 20px !important; } .fan .cover:not(:first-child) { display: none !important; } .box.small .icon { width: 22px; height: 22px; left: calc(50% - 11px); } }
 @container menu (max-width: 540px) {
   .box.large .item-name { font-size: 25px; } .box.small .item-name { font-size: 10px; } .fan .cover { width: 64px; height: 64px; right: calc(14px + var(--n) * 28px); } .daily-scene .cover { width: 64px; height: 64px; } .lanterns { width: 340px; }
-  .row { grid-template-columns: minmax(0, 1fr); } .rules > div { grid-template-columns: minmax(0, 1fr); gap: 0; } .modes { grid-template-columns: minmax(0, 1fr); }
+  .row { grid-template-columns: minmax(0, 1fr); } .rules > div { grid-template-columns: minmax(0, 1fr); gap: 0; } .keys-row > .power-key { padding-left: 0; } .lessons { grid-template-columns: 1fr 1fr; } .paint { font-size: 12px; } .paints { gap: 10px; } .modes { gap: 12px; } .mode .scene, .lesson .scene { height: 72px; }
   .head { font-size: 25px; } .songs-top .head { font-size: 20px; } .small-button { white-space: nowrap; } .tabs p { display: none; } .tab { padding-inline: 8px; } .songs-tools { gap: 10px; } .songs-tools .small-button { padding-inline: 7px; }
   .option { flex-wrap: wrap; } .item { font-size: 20px; }
   .results .foot { gap: 8px; } .results .item { padding: 9px 9px; font-size: 10px; }
@@ -286,7 +297,7 @@ button.lane-key:hover { transform: translateY(-1px); } button.lane-key:active { 
   :root { --small: 16px; --read: 18px; --lead: 22px; --px-label: 20px; --px-name: 25px; --px-head: 50px; }
   .logo { font-size: 80px; } .title .logo { font-size: 120px; } .item { font-size: 30px; padding: 15px 20px 16px; margin-left: -20px; } .endless .item { font-size: 25px; padding: 15px 20px 14px; margin-left: 0; } .pause { width: 560px; } .pause .item { font-size: 25px; }
   .results { --medal: 200px; } .results header { min-height: 184px; } .played { font-size: 40px; } .results header .cover { width: 128px; height: 128px; } .final-number { font-size: 100px; } .counts dd { font-size: 35px; } .journey-bars { height: 84px; } .road-bar { height: 23px; } .results .body { gap: 30px; padding-top: 22px; } .results .item { padding: 14px 18px; margin-left: 3px; font-size: var(--px-label); } .pay strong { font-size: 34px; }
-  .rules > div { grid-template-columns: 150px minmax(0, 1fr); } .row { grid-template-columns: minmax(0, 260px) minmax(0, 1fr); }
+  .mode .scene { height: 170px; } .lesson .scene { height: 140px; } .rules > div { grid-template-columns: 150px minmax(0, 1fr); } .row { grid-template-columns: minmax(0, 260px) minmax(0, 1fr); }
   .hud-score { width: 330px; padding: 30px 24px 18px; gap: 15px; } .hud-score > .pixel { font-size: 45px; } .ticks i { width: 11px; height: 16px; } .power-bar { height: 20px; } .power-top { height: 30px; } .judge-slot { height: 80px; } .judge-perfect { font-size: 40px; } .judge-great { font-size: 30px; } .judge-good { font-size: 20px; } .judge-miss { font-size: 25px; } .judge small { height: 22px; line-height: 22px; } .combo { font-size: 75px; } .combo.hot { font-size: 90px; } .banner-place { left: 380px; right: 200px; } .banner .pixel { font-size: 35px; } .hud-combo { margin-left: max(0px, 50vw - min(31vw, 56vh) - 330px); }
 }
 /* A small window: the same things, just tighter, so nothing covers the road */
