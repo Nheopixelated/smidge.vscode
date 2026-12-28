@@ -1,7 +1,7 @@
 # Project handoff: The Cursed Arcade and Smidge Festival
 
 **Audience:** an AI assistant taking over as technical reviewer and prompt engineer.
-**Last updated:** 2026-12-29, for extension v1.14.1 and game v1.10.0.
+**Last updated:** 2026-12-29, for extension v1.14.2 and game v1.10.1.
 **State:** complete and working. Nothing is half-built. See section 4 for what comes next.
 
 This repository holds two connected products:
@@ -381,10 +381,7 @@ Mark entries **Confirmed** (reproduced) or **From code** (found by reading only)
 
 ### Bugs
 
-- **Confirmed, looks only:** in the shop, at a window width of about 790 px (the game in a VS Code tab with side panels open), the Smidgets counter covers the end of the countdown (`.shop-sign` and `.shop-purse` in `shop.css`).
-- **Confirmed, looks only:** at the same width in Customize, the "Developed by Nheopix" box covers the end of the note at the bottom (`.made-by` in `festival.css`; it is already hidden there in the shop).
-
-Everything else found in the 2026-12-28 review was fixed in v1.4.2, and the missing bonks in v1.4.3 (section 6).
+No confirmed bug is open. Everything found in the 2026-12-28 review was fixed in v1.4.2, and the missing bonks in v1.4.3 (section 6).
 
 ### Limitations
 
@@ -428,6 +425,7 @@ Git history begins on 2026-12-27 with v1.3.0, so earlier work is not recorded th
 
 | Commit | Version | What changed |
 | --- | --- | --- |
+| Commit titled "Release Cursed Arcade 1.14.2" and the commits before it | 1.14.2 | Smidge Festival 1.10.1: two layout fixes for narrow windows (details below) |
 | Commit titled "Release Cursed Arcade 1.14.1" and the commits before it | 1.14.1 | The earlier dashboard, theme and file icons are back; the new companion stays (details below) |
 | Commit titled "Release Cursed Arcade 1.14.0" and the commits before it | 1.14.0 | The panels, theme and icons in the style of the game; week chart, bottom bar, first-steps guide; Smidge Festival 1.10.0 (details below) |
 | Commit titled "Release Cursed Arcade 1.13.0" and the commits before it | 1.13.0 | Smidge Festival 1.9.0: dressing room with free paint, rebuilt worlds, lessons for the first song, notice about newer versions (details below) |
@@ -446,6 +444,12 @@ Git history begins on 2026-12-27 with v1.3.0, so earlier work is not recorded th
 | `f247596` | 1.4.0 | Finished the game and connected it to the dashboard: `src/festival.js`, the card, and the build into `media/festival` |
 | `623303a` | 1.3.0 | Added `.gitignore` and the unfinished game source |
 | `557845a` | 1.3.0 | First upload of the extension |
+
+Changed in 1.14.2 (game 1.10.1):
+
+Two fixes for windows up to 860 px wide, the usual size of the game in a VS Code tab with side panels open. In the shop the countdown stands on two short lines, so the Smidgets counter no longer covers it (`shop.css`). In Customize the "Developed by Nheopix" box is hidden, as in the shop, so it no longer covers the note (`festival.css`). Only styles changed.
+
+Checked: type check clean, 335 of 335 game tests, 35 of 35 extension tests. The overlap check at nine window sizes from 640 to 1100 px found nothing in the shop and in Customize any more. All 21 browser robot runs pass. Two of them (`again`, `endless recap`) failed at first while other browsers were running on the same computer: one ran out of time, the other read its message seven seconds late. Both passed when run again alone. Not checked again in a real VS Code window, because only two style files changed.
 
 Changed in 1.14.1:
 
