@@ -31,6 +31,12 @@ test('special items need the right feats, and can never be bought', () => {
   expect(got(feats({ 'error-four-oh-fun': { hard: { accuracy: 0.96, full: false } } }))).toEqual([]);
   // The same song on two difficulties is still one song
   expect(got(feats(Object.fromEntries(SONGS.slice(0, 3).map((s) => [s.id, { easy: { accuracy: 1, full: false }, hard: { accuracy: 1, full: false } }]))))).toEqual([]);
+  // With five lanes it is still the same song, and five-lane Endless is no song at all
+  const five = (n: number) => Object.fromEntries(Object.entries(songs(n, 0.95, true)).map(([id, x]) => [`${id}-5`, x]));
+  expect(got(feats({ ...songs(4, 0.95, true), ...five(4) }))).toEqual(['medal']);
+  expect(got(feats({ ...songs(4, 0.95, true), ...five(5) }))).toEqual(['crown', 'halo', 'medal']);
+  expect(got(feats({ 'endless-5': { expert: { accuracy: 1, full: true } } }))).toEqual([]);
+  expect(got(feats({ 'error-four-oh-fun-5': { expert: { accuracy: 0.96, full: false } } }))).toEqual(['galaxy']);
   expect(owns(findItem('crown')!, { crown: 0 }, feats())).toBe(false);
   expect([owns(findItem('clay')!, {}, feats()), owns(findItem('mint')!, {}, feats()), owns(findItem('mint')!, { mint: 60 }, feats())]).toEqual([true, false, true]);
 });

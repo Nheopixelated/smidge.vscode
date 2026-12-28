@@ -77,8 +77,8 @@ test('a broken purse is repaired, and a day from a wrong clock does not block th
 test('gains are added to what is stored, never copied over it', () => {
   const today = dayOf(), yesterday = dayAt(dayNumber(today) - 1);
   const stored = { earned: 500, bought: { mint: 60 }, daily: { day: yesterday, streak: 4, best: 6 } };
-  expect(addToPurse(stored, {})).toEqual(stored);
-  expect(addToPurse(stored, { mint: 1, sky: 60 }, { coins: 25, day: today })).toEqual({ earned: 525, bought: { mint: 60, sky: 60 }, daily: { day: today, streak: 5, best: 6 } });
-  expect(addToPurse(stored, null, { coins: -9 }).earned).toBe(500);
-  expect(addToPurse(stored, null, { coins: 1e12 }).earned).toBe(500);
+  expect(addToPurse(stored)).toEqual({ purse: stored, refused: null });
+  expect(addToPurse(stored, { coins: 25, day: today }).purse).toEqual({ earned: 525, bought: { mint: 60 }, daily: { day: today, streak: 5, best: 6 } });
+  expect(addToPurse(stored, { coins: -9 }).purse.earned).toBe(500);
+  expect(addToPurse(stored, { coins: 1e12 }).purse.earned).toBe(500);
 });

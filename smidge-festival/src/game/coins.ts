@@ -3,6 +3,7 @@
 import { SONGS, type SongInfo } from '../music/songs';
 import type { Difficulty } from './difficulty';
 import { gradeOf, type Grade } from './grade';
+import { dayCounts, forSale, PRICES, shopDay } from './shop';
 
 export interface Daily { day: string; streak: number; best: number } // day = the last daily song you finished, like 2026-12-28
 export interface Purse {
@@ -10,7 +11,8 @@ export interface Purse {
   bought: Record<string, number>; // shop item -> what you paid
   daily: Daily;
 }
-export interface Gain { coins?: number; day?: string } // what happened since the last save
+export interface Gain { coins?: number; day?: string; buy?: { id: string; day: number } } // what happened since the last save. buy.day = the shop day
+export type Refusal = 'unknown' | 'owned' | 'day' | 'clock' | 'coins' | 'storage'; // why something was not sold
 export const EMPTY: Purse = { earned: 0, bought: {}, daily: { day: '', streak: 0, best: 0 } };
 
 export const balance = (p: Purse) => Math.max(0, p.earned - Object.values(p.bought).reduce((sum, x) => sum + x, 0));
@@ -94,12 +96,23 @@ export function cleanPurse(raw: unknown, today = dayOf()): Purse {
     daily: good ? { day: d.day as string, streak: d.streak as number, best: Math.max(best, d.streak as number) } : { ...EMPTY.daily, best }
   };
 }
+// Everything new except a purchase
+export const withGain = (p: Purse, gain: Gain): Purse => ({
+  ...p, earned: Math.min(MAX, p.earned + (whole(gain.coins) ? gain.coins : 0)), daily: gain.day ? finishDaily(p.daily, gain.day) : p.daily
+});
+// Why this can't be bought now, or null when it can
+export function refusal(p: Purse, buy: unknown, now = Date.now()): Refusal | null {
+  const { id, day } = isObject(buy) ? buy : {};
+  if (typeof id !== 'string' || !Object.hasOwn(PRICES, id) || !PRICES[id]) return 'unknown';
+  if (Object.hasOwn(p.bought, id)) return 'owned';
+  if (typeof day !== 'number' || day > shopDay(now)) return 'clock';
+  if (!dayCounts(day, now) || !forSale(id, day)) return 'day';
+  return balance(p) < PRICES[id] ? 'coins' : null;
+}
 // Two windows can be open. Each one only says what is new, so coins are never lost or counted twice.
-export function addToPurse(stored: unknown, bought: unknown, gain: Gain = {}): Purse {
-  const p = cleanPurse(stored);
-  return {
-    earned: Math.min(MAX, p.earned + (whole(gain.coins) ? gain.coins : 0)),
-    bought: { ...cleanBought(bought), ...p.bought },
-    daily: gain.day ? finishDaily(p.daily, gain.day) : p.daily
-  };
+// The price always comes from the catalogue here, never from who asks.
+export function addToPurse(stored: unknown, gain: Gain = {}, now = Date.now()): { purse: Purse; refused: Refusal | null } {
+  const purse = withGain(cleanPurse(stored), gain);
+  const refused = gain.buy ? refusal(purse, gain.buy, now) : null;
+  return { purse: gain.buy && !refused ? { ...purse, bought: { ...purse.bought, [gain.buy.id]: PRICES[gain.buy.id] } } : purse, refused };
 }
