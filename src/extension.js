@@ -10,12 +10,14 @@ const { detectProject } = require('./project');
 const { ClaudeLink, describe, isInside } = require('./claude');
 const { Usage } = require('./usage');
 const { Festival } = require('./festival');
+const { findNewer } = require('./newer');
 const setup = require('./setup');
 
 const SKIP = ['node_modules', '.git', 'dist', 'build', 'out', '.next', '.venv', 'venv', '__pycache__', '.cache'];
 const SKIP_GLOB = `**/{${SKIP.join(',')}}/**`;
 const FILE_LIMIT = 500;
 const BONK_EVERY = 10 * 1000; // how often Smidge is bonked while Claude works
+const LOOK_EVERY = 3 * 60 * 1000; // how often we look for a newer version of the Arcade, at most
 const QUIET_AFTER = 5 * 60 * 1000; // no Claude signal for this long = we stop claiming it is busy
 
 const run = (command, ...args) => vscode.commands.executeCommand(command, ...args);
@@ -76,12 +78,14 @@ ${scripts}
   function host(panel, place) {
     const { webview } = panel;
     seen.set(place, () => panel.visible);
+    (panel.onDidChangeVisibility ?? panel.onDidChangeViewState)?.(lookForNewer, null, disposables);
     webview.options = { enableScripts: true, localResourceRoots: [vscode.Uri.joinPath(context.extensionUri, 'media')] };
     webview.onDidReceiveMessage(async (msg) => {
       if (msg?.type === 'ready') {
         views.set(place, webview);
         webview.postMessage({ type: 'state', state: snapshot() });
         countSoon();
+        lookForNewer();
         return;
       }
       const action = msg?.type === 'do' && Object.hasOwn(actions, msg.name) ? actions[msg.name] : null;
@@ -154,6 +158,7 @@ ${scripts}
       claude: link,
       usage: usage.summary(folders()),
       festival: festival.summary(),
+      newer: newer && newer.version,
       errors: {
         command: commandError,
         count: found.length,
@@ -354,6 +359,7 @@ ${scripts}
     openLobby: () => openLobby(),
     festival: (screen) => festival.open(screen === 'settings' ? 'settings' : undefined),
     festivalBrowser: () => festival.openInBrowser(),
+    reload: () => newer && run('workbench.action.reloadWindow'),
     hide: async () => {
       lobbyPanel?.dispose();
       await run('workbench.view.explorer');
@@ -610,6 +616,19 @@ ${scripts}
   };
   disposables.push(vscode.window.onDidChangeWindowState(noticeUse), vscode.window.onDidChangeWindowState(noticeLink), { dispose: () => clearInterval(workTimer) });
 
+  // ---------- A newer version of the Arcade ----------
+  // After an update this window keeps running the old version until it is loaded again
+  let newer = null;
+  let lookedAt = -Infinity;
+  async function lookForNewer() {
+    if (performance.now() - lookedAt < LOOK_EVERY || !canSee('dashboard', 'lobby')) return;
+    lookedAt = performance.now();
+    const found = await findNewer(context.extensionPath);
+    if (found?.version === newer?.version) return;
+    newer = found;
+    refresh();
+  }
+
   // ---------- Tokens and limits ----------
   let counting = false;
   async function countUsage() {
@@ -624,7 +643,7 @@ ${scripts}
     if (JSON.stringify(usage.summary(folders())) !== before) refresh();
   }
   const countSoon = () => { countUsage().catch((err) => console.error('Cursed Arcade (usage):', err)); };
-  const usageTimer = setInterval(countSoon, 10000); // also how soon the hammer notices Claude is working again
+  const usageTimer = setInterval(() => { countSoon(); lookForNewer(); }, 10000); // also how soon the hammer notices Claude is working again
   disposables.push({ dispose: () => clearInterval(usageTimer) });
 
   // ---------- Buttons along the bottom edge ----------

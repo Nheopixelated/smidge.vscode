@@ -375,6 +375,10 @@
     }));
   }
 
+  // An update waits until the window is loaded again, and only you decide when
+  const newVersion = (version) => el('section', { class: 'card glow newer', role: 'status' },
+    el('p', null, el('b', null, `Version ${version} is ready`)), button('Reload', 'reload', undefined, 'main', { title: 'Loads this window again with the new version' }));
+
   function level(s) {
     const { level: n, title: name, into, needed } = s.level;
     const fill = el('span');
@@ -421,6 +425,7 @@
       mascot.setMood(state.claude.status === 'coding' ? 'thinking' : state.claude.status);
     }
 
+    if (state.newer) parts.push(newVersion(state.newer));
     const tabs = Object.entries(TABS).filter(([, t]) => arcade || !t[2]);
     parts.push(el('div', { class: 'tabs', role: 'tablist' }, tabs.map(([id, t]) => el('button', {
       role: 'tab', id: `tab-${id}`, 'aria-selected': String(id === memory.tab), 'aria-controls': 'panel', onclick: () => act('tab', id)
