@@ -16,7 +16,7 @@ A cozy dark-fantasy arcade for VS Code, made for people learning to vibecode.
 | Quests | Your to-do list, with XP. *Give me 3 quests* picks some that fit your project. Tricky bugs become bosses |
 | Inventory | Your projects and achievements |
 | Help | Short answers and a guide to every panel |
-| Smidge Festival | A 3D rhythm game with 44 songs, a daily song, an endless mode and outfits for Smidge. Press **Play** on its card in the *Now* tab |
+| Smidge Festival | A 3D rhythm game with 48 songs, a daily song, an endless mode and outfits for Smidge. Press **Play** on its card in the *Now* tab |
 | Companion | Smidge, who gets bonked by a giant hammer every 10 seconds while Claude works, and whenever your own work earns XP |
 
 **Beginner Mode** shows only Now and Help. **Arcade Mode** shows everything. Switch with the button at the top of the dashboard.

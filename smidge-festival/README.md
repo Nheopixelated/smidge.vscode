@@ -1,6 +1,6 @@
 # Smidge Festival
 
-A 3D rhythm game with 44 songs, an endless mode and a shop full of hats, starring Smidge.
+A 3D rhythm game with 48 songs, an endless mode and a shop full of hats, starring Smidge.
 
 ## Play
 
@@ -15,7 +15,7 @@ Pressing a key when no note is near breaks your combo, and lots of extra presses
 
 ### Ways to play
 
-- **Song Select:** pick one of 44 songs and a difficulty, and play to the end for a grade from S to D. Rest on a song to hear a bit of it. The game keeps your best result for every song. The **level** from 1 to 12 tells you how hard it is, and you can sort the list by it. Afterwards you see how each part of the song went, and what you were close to.
+- **Song Select:** pick one of 48 songs and a difficulty, and play to the end for a grade from S to D. Rest on a song to hear a bit of it. The game keeps your best result for every song. The **level** from 1 to 12 tells you how hard it is, and you can sort the list by it. Afterwards you see how each part of the song went, and what you were close to.
 - **Daily song:** one song a day, the same for everybody. Finish it on any difficulty with at least 40% accuracy for extra Smidgets. Play every day to grow your streak and the bonus.
 - **Endless:** music that never stops. Choose a vibe (chill, mixed or fast), or turn on *Speed climb*, where every song is a little faster than the last.
 
@@ -41,13 +41,13 @@ Good hits fill the **Smidge Power** bar. At 50% or more, press **Space** for dou
 
 ## Music
 
-- **34 original songs** and the whole Endless mode are written by the game itself, in 19 styles from cozy electronic to glitch.
-- **5 classics**, played by the game's own instruments: Canon in D, Turkish March, In the Hall of the Mountain King, Für Elise and Can-Can.
-- **5 recordings by Kevin MacLeod** (incompetech.com): Monkeys Spinning Monkeys, Sneaky Snitch, Carefree, Local Forecast - Elevator and Pixelland. They are free to use under the [CC BY 4.0 license](https://creativecommons.org/licenses/by/4.0/), as long as he is named. We changed their length, volume and file type. The details are in `public/songs/LICENSE.txt` and on the *Credits* screen.
+- **39 original songs** and the whole Endless mode are written by the game itself, in 21 styles from piano house and midnight drift to glitch. Nothing is slower than 115 beats a minute.
+- **7 classics**, played loudly by the game's own instruments: Canon in D, William Tell, the Fifth Symphony, Turkish March, In the Hall of the Mountain King, Für Elise and Can-Can.
+- **2 recordings by Kevin MacLeod** (incompetech.com): Monkeys Spinning Monkeys and Pixelland. They are free to use under the [CC BY 4.0 license](https://creativecommons.org/licenses/by/4.0/), as long as he is named. We changed their length, volume and file type. The details are in `public/songs/LICENSE.txt` and on the *Credits* screen.
 
 ## Send it to a friend
 
-In the main folder, run `node tools/share-game.js`. It makes one small file that opens in a browser, without the 5 recordings. Add `--full` for a bigger file with every song.
+In the main folder, run `node tools/share-game.js`. It makes one small file that opens in a browser, without the 2 recordings. Add `--full` for a bigger file with every song.
 
 ## Use your own Smidge
 
@@ -63,7 +63,7 @@ If a model has animations with these words in their names, the game plays them: 
 
 | Folder | What it does |
 | --- | --- |
-| `src/music` | Writes the songs in all 19 styles, holds the song list and the famous songs, plays the instruments, and keeps the one shared clock |
+| `src/music` | Writes the songs in all 21 styles, holds the song list and the famous songs, plays the instruments, and keeps the one shared clock |
 | `src/game` | Turns the music into notes, judges your timing, runs Smidge Power, counts the Smidgets, picks the daily song, and reads the keyboard |
 | `src/scene` | The 3D world: highway, lights, particles, camera |
 | `src/smidge` | Smidge's body, clothes and dance moves |
