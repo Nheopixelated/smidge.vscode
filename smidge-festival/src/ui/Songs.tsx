@@ -38,7 +38,7 @@ export const SongsScreen = ({ game }: { game: Game }) => {
   const list = useRef<HTMLDivElement>(null);
   const [heard, setHeard] = useState(''); // the song you hear now: its record turns
   const [order, setOrder] = useState<Order>(lastOrder);
-  const bestOf = (s: SongInfo) => songBests[bestId(s.id, lanesFor(fifthLane, s))]?.[level];
+  const bestOf = (s: SongInfo, d = level) => songBests[bestId(s.id, lanesFor(fifthLane, s))]?.[d];
   const songs = songsAt(speed);
   if (order !== 'mixed') songs.sort((a, b) => (order === 'todo' ? Number(Boolean(bestOf(a))) - Number(Boolean(bestOf(b))) : 0) || levelOf(a.id, level) - levelOf(b.id, level));
   const daily = dailySong().id;
@@ -130,9 +130,10 @@ export const SongsScreen = ({ game }: { game: Game }) => {
       {marked && <div className="pick">
         <Marked key={marked.id} song={marked} level={levelOf(marked.id, level)} daily={marked.id === daily} five={fifthLane} best={bestOf(marked)} turning={heard === marked.id && !loading} />
         <div className="levels" role="group" aria-label="Difficulty">
-          {DIFFICULTIES.map((d) => (
-            <button key={d} className="level" aria-pressed={d === level} aria-label={`${RULES[d].name}, level ${levelOf(marked.id, d)}`} title={RULES[d].blurb} style={{ '--own': RULES[d].color } as CSSProperties} onClick={() => { game.click(); setLevel(d); goTo(at); }}>
-              <PixelText text={RULES[d].name} /><PixelText text={String(levelOf(marked.id, d))} className="level-number" /></button>
+          {DIFFICULTIES.map((d) => ({ d, best: bestOf(marked, d) })).map(({ d, best }) => (
+            <button key={d} className="level" aria-pressed={d === level} aria-label={`${RULES[d].name}, level ${levelOf(marked.id, d)}${best ? `, best grade ${gradeOf(best.accuracy)}${best.full ? ', full combo' : ''}` : ''}`} title={RULES[d].blurb} style={{ '--own': RULES[d].color } as CSSProperties} onClick={() => { game.click(); setLevel(d); goTo(at); }}>
+              <PixelText text={RULES[d].name} /><PixelText text={String(levelOf(marked.id, d))} className="level-number" />
+              {best && <i className={`won ${best.full ? 'all' : ''}`} aria-hidden="true"><PixelText text={gradeOf(best.accuracy)} /></i>}</button>
           ))}
         </div>
         <p className="level-about">{RULES[level].blurb}</p>

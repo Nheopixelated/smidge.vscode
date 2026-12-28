@@ -39,6 +39,9 @@
 .play-song { --face: var(--gold); --sink: 7px; display: flex; align-items: center; justify-content: center; gap: 14px; min-height: 52px; margin: 0 4px 10px; color: var(--ink); font-size: 25px; background: var(--face); box-shadow: 4px 0 var(--face), -4px 0 var(--face), 0 -4px var(--face), 0 4px var(--face), inset 0 -5px #d9962f, 4px var(--sink) var(--drop), -4px var(--sink) var(--drop), 0 calc(var(--sink) + 4px) var(--drop); }
 .play-song svg:first-child { height: 25px; } .play-song .pixel-shadow { display: none; } .play-song:hover { --face: #ffdc8c; } .play-song:active { transform: translateY(4px); --sink: 3px; }
 
+/* Your grade on each difficulty: a stamp on the corner of its box. Gold for a full combo */
+.level { position: relative; } .won { position: absolute; right: -9px; top: -17px; padding: 5px 5px 5px 6px; font-size: 10px; background: var(--cream); color: var(--ink); box-shadow: 0 3px var(--drop); } .won.all { background: var(--gold); } .won .pixel { display: block; } .won .pixel-shadow { display: none; }
+
 /* The wheel. Cards run out of the picture on the right. The marked one is a cream ticket that sticks out */
 .wheel { container-type: size; min-width: 0; justify-self: end; width: min(100%, clamp(430px, 43vw, 860px)); }
 .song-list { position: relative; height: 100%; overflow: hidden auto; padding: calc(50cqh - 38px) 0 calc(50cqh - 38px) 40px; display: grid; grid-auto-rows: 68px; gap: 9px; scrollbar-width: none; }
@@ -62,7 +65,7 @@
 @media (min-width: 1700px) and (min-height: 900px) {
   .songs { --cover: 320px; } .songs-bar { min-height: 86px; } .songs-bar .head { font-size: 35px; } .songs-foot { min-height: 78px; } .pick { padding-block: 28px; gap: 18px; } .marked { gap: 30px 0; }
   .song-list { grid-auto-rows: 100px; gap: 12px; padding-block: calc(50cqh - 50px); padding-left: 56px; } .song { height: 100px; } .song .cover { width: 96px; height: 96px; } .song-face { gap: 20px; } .song.on .song-face { height: 112px; margin-block: -6px; } .song-level { width: 70px; font-size: 30px; } .song-level small { font-size: 16px; } .song .grade { font-size: 30px; }
-  .best-song .grade { font-size: 55px; padding: 13px; } .level { font-size: 15px; padding-block: 14px 12px; gap: 12px; } .level-number { font-size: 35px; } .play-song { min-height: 72px; font-size: 35px; } .play-song svg:first-child { height: 35px; } .pips i { height: 14px; }
+  .best-song .grade { font-size: 55px; padding: 13px; } .level { font-size: 15px; padding-block: 14px 12px; gap: 12px; } .level-number { font-size: 35px; } .won { font-size: 15px; padding: 7px 7px 7px 8px; top: -20px; } .play-song { min-height: 72px; font-size: 35px; } .play-song svg:first-child { height: 35px; } .pips i { height: 14px; }
 }
 @media (max-height: 740px) { .songs { --cover: 128px; } .pick { gap: 9px; } .marked { gap: 13px 0; } .best-song .grade { font-size: 25px; } }
 @media (max-width: 960px) {
