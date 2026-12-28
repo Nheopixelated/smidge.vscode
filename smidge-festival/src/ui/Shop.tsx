@@ -10,6 +10,7 @@ import { bodyBlocks, DEFAULT_OUTFIT, findItem, ITEMS, skinOf, type Item, type Ou
 import { Coins, smidgets } from './Coins';
 import { useCount } from './count';
 import { PixelText } from './PixelText';
+import { Keeper, type Mood } from './shelves';
 import { Back, Head } from './Screens';
 import './shop.css';
 
@@ -193,6 +194,8 @@ export const ShopScreen = ({ game }: { game: Game }) => {
     return sure === at.id ? `Press once more to buy it for ${smidgets(at.price)}.` : `Press to buy it for ${smidgets(at.price)}.`;
   };
 
+  const mood = (): Mood => news ? 'sorry' : !at ? 'hello' : sold === at.id && soldId > seen ? 'happy' : game.owns(at) ? 'proud' : at.goal || back[at.id] !== 0 ? 'hello' : coins < at.price ? 'sorry' : sure === at.id || buying === at.id ? 'ask' : 'hello';
+
   // Every item is its own box. kind: a big one, one of today, or a small one in a list
   const card = (item: Item, kind: 'big' | 'day' | 'small', isFirst: boolean) => {
     const rarity = PRICES[item.id] ? rarityOf(item.price) : 'Special', color = rarity.toLowerCase();
@@ -236,7 +239,7 @@ export const ShopScreen = ({ game }: { game: Game }) => {
           </section>
         ))}</div>
       )}
-      <div className="shop-foot"><Back game={game} />
+      <div className="shop-foot"><Back game={game} /><Keeper mood={mood()} />
         <div className={`shop-note ${at ? 'at' : ''}`} role="status">{at && <PixelText text={at.name} />}
           {game.stage.canDress ? <p className={news ? 'shop-news' : ''}>{at && !news && <>{at.about} </>}{help()}</p> : <p>Your own Smidge can't wear these. They only fit the block Smidge.{news && ` ${news}`}</p>}</div></div>
       <p className="unseen" role="status">{day !== first && 'The shop has new items.'}</p>

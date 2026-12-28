@@ -10,6 +10,8 @@ import { PixelText } from './PixelText';
 import { Credits, Help, Main, ModeScreen, Paused, Play, ResultsScreen, SettingsScreen, Title } from './Screens';
 import { ShopScreen } from './Shop';
 import { SongsScreen } from './Songs';
+import { Town } from './shelves';
+import './boards.css';
 
 // How deep a screen lies. Going deeper comes in from the right, going back from the left
 const DEPTH: Partial<Record<Screen, number>> = { title: 0, main: 1, card: 3, songs: 3, play: 3 };
@@ -27,7 +29,7 @@ export function App({ game }: { game: Game }) {
       {inRun && <HudView game={game} />}
       {screen === 'countdown' && <div className="count" key={count} role="status"><span className="unseen">{count}</span><i aria-hidden="true"><PixelText text={String(count)} /></i></div>}
       {/* The board stays while the screens change, so only what is written on it moves */}
-      {screen !== 'playing' && screen !== 'countdown' && <div className={`place at-${screen}`}><i className="board" /><Menu key={screen} game={game} way={trail.way}>{{
+      {screen !== 'playing' && screen !== 'countdown' && <div className={`place at-${screen}`}><i className="board"><Town /></i><Menu key={screen} game={game} way={trail.way}>{{
         title: <Title game={game} />, main: <Main game={game} />, mode: <ModeScreen game={game} />, card: <CardScreen game={game} />, songs: <SongsScreen game={game} />, shop: <ShopScreen game={game} />, play: <Play game={game} />, dress: <DressScreen game={game} />, customize: <Customize game={game} />,
         settings: <SettingsScreen game={game} />, help: <Help game={game} />, credits: <Credits game={game} />, paused: <Paused game={game} />, results: <ResultsScreen game={game} />
       }[screen]}</Menu></div>}

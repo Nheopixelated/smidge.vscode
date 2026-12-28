@@ -1,0 +1,49 @@
+/* Every screen has its own board: what it is made of, and what stands at its foot. Only quiet patterns, two near shades, so
+   words stay easy to read. The colors are the ones of festival.css, a little warmer or colder */
+
+.place { color: var(--cream); } /* so words follow the colors of their own board */
+/* Menu: the town at night behind the poster */
+.town { position: absolute; left: 0; bottom: 0; width: 960px; height: 176px; image-rendering: pixelated; display: none; } .board { overflow: visible; }
+:is(.at-main, .at-mode, .at-play) .board { clip-path: inset(0 -8px 0 0); } :is(.at-main, .at-mode, .at-play) .town { display: block; }
+
+/* Settings: a workbench with a board full of holes to hang tools on */
+.at-settings { --plum: #2a1b2e; --raised: #402b40; --high: #5a3f55; --muted: #cbb8c4; }
+.at-settings .board { background: var(--plum); }
+.at-settings .board::before { content: ''; position: absolute; inset: 0; background: conic-gradient(from 90deg at 28px 28px, #1a101e 90deg, #0000 0) 0 0 / 32px 32px; }
+
+/* Customize: striped wallpaper above a wooden panel */
+:is(.at-dress, .at-customize) { --plum: #2b1836; --raised: #40264c; --high: #5c3a68; --muted: #cdb6d2; }
+:is(.at-dress, .at-customize) .board { background: linear-gradient(#0000 calc(100% - 96px), #7b4a38 calc(100% - 96px) calc(100% - 92px), #3a2230 calc(100% - 92px) calc(100% - 88px), #4a2b34 calc(100% - 88px)), repeating-linear-gradient(90deg, #2b1836 0 28px, #311c3e 28px 56px); }
+
+/* Shop: the boards of the stall */
+.at-shop { --plum: #2a1a26; --raised: #40293a; --high: #5a3c50; --muted: #cbb7c0; }
+.at-shop .board { background: repeating-linear-gradient(#0000 0 60px, #1d1119 60px 64px), repeating-linear-gradient(90deg, #0000 0 212px, #1d111980 212px 216px), var(--plum); }
+
+/* Results: the striped tent where the prizes are */
+.at-results { --plum: #241433; --raised: #38234a; --high: #503666; }
+.at-results .board { background: repeating-linear-gradient(90deg, #241433 0 48px, #2d1838 48px 96px); }
+
+/* How to play and Credits: a booklet. Dark ink on cream paper, red for headings */
+:is(.at-help, .at-credits) { --plum: #e9d5ab; --night: #cbb083; --raised: #dbc393; --high: #c9ab74; --cream: #2a1830; --muted: #573c34; --gold: #a92f33; --ink: #fff0d2; --drop: #b5966a; }
+:is(.at-help, .at-credits) .board { background: linear-gradient(90deg, #0000 14px, #d9c08f 14px 17px, #0000 17px), var(--plum); } :is(.at-help, .at-credits) .pixel-shadow { display: none; }
+:is(.at-help, .at-credits) .head { color: var(--gold); }
+
+/* ---------- The shelf at the end of a page. Where there is no room it is simply further down ---------- */
+:is(.settings, .results) .body, .dress .shop-items { display: flex; flex-direction: column; } :is(.settings, .results) .body > *, .dress .shop-items > * { flex: none; }
+.results .body { gap: 18px; } .shelf { margin-top: auto; padding-top: 26px; height: 178px; overflow: hidden; } .shelf-art { display: block; width: 600px; height: 152px; image-rendering: pixelated; }
+.settings .body > .shelf { margin-bottom: 0; }
+@media (min-width: 1700px) and (min-height: 900px) { .shelf { height: 254px; } .shelf-art { width: 900px; height: 228px; } .town { width: 1440px; height: 264px; } }
+@container menu (max-width: 600px) { .shelf { height: 134px; padding-top: 20px; } .shelf-art { width: 450px; height: 114px; } }
+@container menu (max-height: 560px) { .shelf { display: none; } }
+@media (max-width: 860px) { .dress .shelf { display: none; } }
+@media (max-height: 900px) { .results .shelf { display: none; } }
+
+/* ---------- The shopkeeper leans on the counter ---------- */
+.keeper { flex: none; align-self: end; width: 90px; height: 84px; margin: 0 -4px 3px 0; animation: keeper 0.24s steps(4); } .keeper-art { display: block; width: 90px; height: 84px; image-rendering: pixelated; }
+.shop:not(.dress) .shop-note { position: relative; } .shop:not(.dress) .shop-note::before { content: ''; position: absolute; right: 100%; top: 50%; margin: -6px 3px 0 0; width: 9px; height: 12px; background: linear-gradient(var(--face), var(--face)) 100% 50% / 3px 12px no-repeat, linear-gradient(var(--face), var(--face)) 3px 50% / 3px 6px no-repeat; }
+@keyframes keeper { from { transform: translateY(12px); } 50% { transform: translateY(-6px); } }
+@media (min-width: 1700px) and (min-height: 900px) { .keeper, .keeper-art { width: 120px; height: 112px; } }
+@media (max-width: 860px) { .keeper, .shop:not(.dress) .shop-note::before { display: none; } }
+@container menu (max-width: 540px) { .keeper { display: none; } }
+/* In a very narrow board the names of the large boxes keep clear of the covers */
+@container menu (max-width: 380px) { .box.large .item-name { font-size: 15px !important; } }

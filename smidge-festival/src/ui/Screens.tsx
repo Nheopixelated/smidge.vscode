@@ -22,6 +22,7 @@ import { drawMedal, MEDAL } from './medal';
 import { Picture } from './Picture';
 import { Lines, PixelText } from './PixelText';
 import { drawScene, SCENES } from './scenes';
+import { Shelf } from './shelves';
 
 type P = { game: Game };
 
@@ -230,6 +231,7 @@ export const ResultsScreen = ({ game }: P) => {
           <p className="tip">You press about {Math.abs(r.offset)} ms {r.offset > 0 ? 'late' : 'early'} on average.{' '}
             <button className="small-button" onClick={() => { game.change({ offset: wanted }); setFixed(true); }}>Fix my timing</button></p>
         ))}
+        <Shelf id="prizes" />
       </div>
       <nav className="items foot">
         <Item game={game} first label="Play again" onClick={() => (r.song ? game.restart() : game.play(r.difficulty))} />
@@ -291,7 +293,7 @@ export const Help = ({ game }: P) => {
         <span className="power-key"><kbd className="lane-key">{keyName(settings.boostKey)}</kbd>Smidge Power</span></div>
       <div className="lessons">{([
         ['tap', 'Tap', 'Press a key when its note reaches the pad.'], ['hold', 'Hold', 'Long tail? Keep the key down until it ends.'], ['double', 'Double', 'Joined by a white line: press both together.'],
-        ['combo', 'Combo', '10 hits in a row raise your points, up to ×4. A miss sets it back.'], ['power', 'Power', <>Bar half full? Press <kbd>{keyName(settings.boostKey)}</kbd> for double points.</>], ['calm', 'No spamming', 'A press without a note breaks your combo.']
+        ['combo', 'Combo', '10 hits in a row raise your points, up to ×4. A miss sets it back.'], ['power', 'Power', <>Five lanterns lit? Press <kbd>{keyName(settings.boostKey)}</kbd> for double points.</>], ['calm', 'No spamming', 'A press without a note breaks your combo.']
       ] as [string, string, ReactNode][]).map(([id, name, what]) => <section key={id} className="lesson"><Picture id={id} draw={drawScene} w={56} h={30} className="scene" /><h2><PixelText text={name} /></h2><p>{what}</p></section>)}</div>
       <h2 className="more"><PixelText text="Good to know" /></h2>
       <div className="tips">{([
@@ -539,6 +541,7 @@ export const SettingsScreen = ({ game }: P) => {
         </>}
         {page === 'looks' && <><Choice<Effects> label="Visual effects" hint="Choose Low if the game stutters" value={s.effects} options={[['low', 'Low'], ['medium', 'Medium'], ['high', 'High']]} onChange={(effects) => game.change({ effects })} /><Looks game={game} /></>}
         {page === 'file' && <SaveFile game={game} />}
+        {page !== 'looks' && <Shelf id="bench" />}
       </div>
       <div className="foot"><Back game={game} to="back" />{page !== 'file' && <button className="small-button" onClick={() => game.change({ ...DEFAULTS, keys: [...DEFAULTS.keys], noteColors: [...DEFAULTS.noteColors], outfit: s.outfit, looks: s.looks })}>Reset settings</button>}</div>
     </div>

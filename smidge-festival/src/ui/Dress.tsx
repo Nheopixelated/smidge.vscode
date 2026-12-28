@@ -7,6 +7,7 @@ import { useStore } from '../game/store';
 import { findItem, ITEMS, LOOKS, sameOutfit, type Item, type Outfit, type Slot } from '../smidge/outfits';
 import { Coins, smidgets } from './Coins';
 import { PixelText } from './PixelText';
+import { Shelf } from './shelves';
 import { Back, Head, Looks } from './Screens';
 import { Check, Gem, wait, Wall, Wearing } from './Shop';
 import './dress.css';
@@ -113,7 +114,7 @@ export function DressScreen({ game }: { game: Game }) {
     <div className="shop dress" data-grid="">
       <div className="shop-top"><Head title="Customize" /><button className="small-button" onClick={surprise}>Surprise me</button></div>
       <div className="shop-bar-row"><Tabs game={game} tab={tab} pick={open} /></div>
-      <div className="shop-items" key={tab}>{page()}</div>
+      <div className="shop-items" key={tab}>{page()}<Shelf id="wardrobe" /></div>
       <div className="shop-foot"><Back game={game} />
         <div className={`shop-note ${at || said ? 'at' : ''}`} role="status">{at && <PixelText text={at.name} />}
           <p>{!game.stage.canDress ? "Your own Smidge can't wear these. They only fit the block Smidge." : said || (tried ? `Only trying it on. ${how(tried)}` : at?.about) || 'Drag Smidge to turn him around.'}</p></div></div>
