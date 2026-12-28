@@ -9,6 +9,8 @@ A 3D rhythm game with 48 songs, an endless mode and a shop full of hats, starrin
 
 Press **D F J K** when the notes reach the pads. **Esc** pauses, and holding **R** starts the song over. You can change your keys in *Settings*.
 
+New here? Smidge explains everything while you play your first song.
+
 Want more? Turn on the **fifth lane** in *Settings*. It uses the **L** key, and its best results are kept apart from your normal ones.
 
 Pressing a key when no note is near breaks your combo, and lots of extra presses lower your accuracy too. So hammering all the keys doesn't work.
