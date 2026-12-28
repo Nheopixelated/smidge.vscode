@@ -1,18 +1,26 @@
 import { memo, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import type { Game, Hud } from '../game/Game';
 import { RULES } from '../game/difficulty';
-import { POWER } from '../game/judge';
+import { POWER, type Judgment } from '../game/judge';
 import { useStore } from '../game/store';
 import { keyName } from '../settings';
+import { calm } from './count';
 import { PixelText } from './PixelText';
 
 export const percent = (x: number) => `${(Math.floor(x * 1000) / 10).toFixed(1)}%`;
 
-const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
-const POP: Keyframe[] = [{ transform: 'scale(1.35)', opacity: 1 }, { transform: 'scale(1)', opacity: 1, offset: 0.22 }, { opacity: 1, offset: 0.7 }, { transform: 'scale(1)', opacity: 0 }];
-const BUMP: Keyframe[] = [{ transform: 'scale(1.16)' }, { transform: 'scale(1)' }];
-const RECAP: Keyframe[] = [{ opacity: 0, transform: 'translateX(24px)' }, { opacity: 1, transform: 'none', offset: 0.07 }, { opacity: 1, transform: 'none', offset: 0.88 }, { opacity: 0, transform: 'none' }];
-const BANNER: Keyframe[] = [{ opacity: 0, transform: 'translateY(-14px)' }, { opacity: 1, transform: 'none', offset: 0.1 }, { opacity: 1, transform: 'none', offset: 0.72 }, { opacity: 0, transform: 'none' }];
+// Every judgment moves in its own way, so you feel which one it was without reading it.
+// Perfect snaps and holds, Great slides in, Good only appears, Miss sinks
+const JUDGE: Record<Judgment, { frames: Keyframe[]; ms: number }> = {
+  perfect: { ms: 640, frames: [{ transform: 'scale(1.22)', opacity: 1 }, { transform: 'scale(1)', opacity: 1, offset: 0.13 }, { transform: 'scale(1)', opacity: 1, offset: 0.99 }, { opacity: 0 }] },
+  great: { ms: 520, frames: [{ transform: 'translateX(-9px)', opacity: 1 }, { transform: 'none', opacity: 1, offset: 0.16 }, { transform: 'none', opacity: 1, offset: 0.75 }, { opacity: 0 }] },
+  good: { ms: 400, frames: [{ opacity: 1 }, { opacity: 1, offset: 0.6 }, { opacity: 0 }] },
+  miss: { ms: 560, frames: [{ transform: 'translateY(-7px)', opacity: 1 }, { transform: 'none', opacity: 1, offset: 0.2 }, { transform: 'none', opacity: 1, offset: 0.6 }, { transform: 'translateY(8px)', opacity: 0 }] }
+};
+const BUMP: Keyframe[] = [{ transform: 'translateY(-4px)' }, { transform: 'none' }];
+const RECAP: Keyframe[] = [{ opacity: 0, transform: 'translateX(24px)' }, { opacity: 1, transform: 'none', offset: 0.05 }, { opacity: 1, transform: 'none', offset: 0.96 }, { opacity: 0, transform: 'translateX(12px)' }];
+// The banner hangs from the top edge: it drops in, stays, and is pulled up again
+const BANNER: Keyframe[] = [{ transform: 'translateY(-130%)', opacity: 1 }, { transform: 'translateY(6px)', opacity: 1, offset: 0.06 }, { transform: 'none', opacity: 1, offset: 0.09 }, { transform: 'none', opacity: 1, offset: 0.92 }, { transform: 'translateY(-130%)', opacity: 1 }];
 
 // Replays an animation on the same element each time `id` changes, instead of creating a new
 // element for every hit. With `hide`, it disappears completely when it is done.
@@ -29,20 +37,18 @@ function Replay({ id, frames, ms, hide, className, children }: { id: number; fra
   return <div ref={box} className={className}>{children}</div>;
 }
 
-// The Smidge Power meter: filling, ready (press the key) or active (double points, draining).
+// The Smidge Power meter: filling, ready (press the key), active (double points, draining) or nearly over.
 const PowerMeter = memo(function PowerMeter({ power, charge, boostKey }: Pick<Hud, 'power' | 'charge'> & { boostKey: string }) {
   const full = Math.round(charge * 100);
   const key = keyName(boostKey);
   return (
-    <div className={`power power-${power}`}>
-      <div className="power-top"><span className="tag">SMIDGE POWER</span><PixelText text={`${full}%`} /></div>
+    <div className={`power power-${power} ${power === 'active' && charge <= 0.2 ? 'power-ending' : ''}`}>
+      <div className="power-top"><span className="tag">Smidge Power</span>
+        <span className="power-say" aria-hidden="true">{power === 'ready' ? <><PixelText text="Ready" /><kbd>{key}</kbd></> : power === 'active' ? <PixelText text={`×${POWER.times} points`} /> : `${full}%`}</span></div>
       {/* Screen readers get steps of 10, and only two spoken messages: ready and started */}
       <div className="power-bar" role="meter" aria-label="Smidge Power" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.floor(full / 10) * 10}>
         <div className="power-empty" style={{ transform: `scaleX(${1 - charge})` }} />
-        <i className="power-mark" style={{ left: `${POWER.needs * 100}%` }} />
-      </div>
-      <div className="power-say" aria-hidden="true">
-        {power === 'ready' ? <><PixelText text="Ready" /><kbd>{key}</kbd></> : power === 'active' ? <PixelText text={`×${POWER.times} points`} /> : `Ready at ${POWER.needs * 100}%`}
+        {power === 'filling' && <i className="power-mark" style={{ left: `${POWER.needs * 100}%` }} />}
       </div>
       <span className="unseen" role="status">{power === 'ready' ? `Smidge Power ready. Press ${key}` : power === 'active' ? 'Double points' : ''}</span>
     </div>
@@ -59,36 +65,36 @@ export function HudView({ game }: { game: Game }) {
       {h.progress !== null && <div className="song-progress" role="progressbar" aria-label="Song progress" aria-valuenow={Math.floor(h.progress * 10) * 10}><i style={{ transform: `scaleX(${h.progress})` }} /></div>}
       <div className="hud-left">
         <div className="hud-score">
-          <span className="tag">SCORE</span>
+          <span className="unseen">Score</span>
           <PixelText text={h.score.toLocaleString('en-US')} />
           <div className={`multi multi-${h.multiplier}`}>
             <PixelText text={`×${h.multiplier}`} />
             <div className="ticks" aria-hidden="true">{Array.from({ length: 10 }, (_, i) => <i key={i} className={i < fill ? 'on' : ''} />)}</div>
-            {h.power === 'active' && <span className="extra"><PixelText text={`×${POWER.times}`} /></span>}
+          </div>
+          <PowerMeter power={h.power} charge={h.charge} boostKey={boostKey} />
+        </div>
+        {/* In one column with the score, so it can never end up under it or outside the window */}
+        <div className="hud-combo">
+          <div className="judge-slot">{h.judgment && h.hitId !== old.hitId && (
+            <Replay id={h.hitId} frames={JUDGE[h.judgment].frames} ms={JUDGE[h.judgment].ms} hide className={`judge judge-${h.judgment}`}>
+              <PixelText text={h.judgment === 'perfect' ? 'Perfect!' : h.judgment} />
+              {(h.points > 0 || h.timing) && <small>{h.points > 0 && <span className={h.power === 'active' ? 'earned double' : 'earned'}>+{h.points}</span>}{h.timing}</small>}
+            </Replay>
+          )}</div>
+          <div className={`combo ${h.combo >= 100 ? 'hot' : h.combo >= 50 ? 'warm' : h.combo < 3 ? 'none' : ''}`}>
+            <Replay id={h.combo} frames={BUMP} ms={90} className="combo-number"><PixelText text={String(h.combo)} /></Replay>
+            <span className="tag">combo</span>
           </div>
         </div>
-        <PowerMeter power={h.power} charge={h.charge} boostKey={boostKey} />
       </div>
-      <div className="hud-side"><div className="hud-right">
-        <div><span className="tag">ACCURACY</span><PixelText text={percent(h.accuracy)} /></div>
-        <div><span className="tag">DIFFICULTY</span><span className="hud-level" style={{ color: RULES[h.difficulty].color }}><PixelText text={RULES[h.difficulty].name} /></span></div>
-        {h.progress !== null && <div className={`hud-clean ${h.clean}`} aria-hidden={!h.clean}><span className="tag">SO FAR</span><b>{h.clean === 'perfect' ? 'All Perfect' : 'Full combo'}</b></div>}
-      </div>
-        {h.recap && h.recapId !== old.recapId && <Replay id={h.recapId} frames={RECAP} ms={5000} hide className="recap"><p role="status">{h.recap}</p></Replay>}</div>
-      <div className="hud-combo">
-        <div className="judge-slot">{h.judgment && h.hitId !== old.hitId && (
-          <Replay id={h.hitId} frames={POP} ms={650} hide className={`judge judge-${h.judgment}`}>
-            <PixelText text={h.judgment === 'miss' ? 'Miss' : `${h.judgment}!`} />
-            <small>{h.points > 0 && <span className={h.power === 'active' ? 'earned double' : 'earned'}><PixelText text={`+${h.points}`} /></span>}{h.timing}</small>
-          </Replay>
-        )}</div>
-        <div className={`combo ${h.combo >= 100 ? 'hot' : h.combo >= 50 ? 'warm' : ''}`}>
-          <Replay id={h.combo} frames={BUMP} ms={140} className="combo-number"><PixelText text={String(h.combo)} /></Replay>
-          <span className="tag">COMBO</span>
-        </div>
+      <div className="hud-side">
+        <p><span className="hud-quiet">Accuracy</span> <b>{percent(h.accuracy)}</b></p>
+        <p className="hud-level"><i style={{ background: RULES[h.difficulty].color }} />{RULES[h.difficulty].name}</p>
+        {h.progress !== null && h.clean && <p className={`hud-clean ${h.clean}`}><span className="hud-quiet">So far</span> <b>{h.clean === 'perfect' ? 'All Perfect' : 'Full combo'}</b></p>}
+        {h.recap && h.recapId !== old.recapId && <Replay id={h.recapId} frames={RECAP} ms={5000} hide className="recap"><p role="status">{h.recap}</p></Replay>}
       </div>
       {h.banner && h.bannerId !== old.bannerId && <div className="banner-place"><Replay id={h.bannerId} frames={BANNER} ms={2600} hide className="banner"><PixelText text={h.banner} /><p>{h.note}</p></Replay></div>}
-      <div className="hud-hint"><kbd>ESC</kbd> pause</div>
+      <div className="hud-hint"><kbd>Esc</kbd> pause</div>
     </div>
   );
 }

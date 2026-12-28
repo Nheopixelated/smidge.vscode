@@ -1,29 +1,38 @@
-import { useEffect, useRef, type ReactNode } from 'react';
-import type { Game } from '../game/Game';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import type { Game, Screen } from '../game/Game';
 import { useStore } from '../game/store';
 import { HudView } from './Hud';
+import { PixelText } from './PixelText';
 import { Credits, Customize, Help, Main, ModeScreen, Paused, Play, ResultsScreen, SettingsScreen, Title } from './Screens';
 import { ShopScreen } from './Shop';
 import { SongsScreen } from './Songs';
 
+// How deep a screen lies. Going deeper comes in from the right, going back from the left
+const DEPTH: Partial<Record<Screen, number>> = { title: 0, main: 1, songs: 3, play: 3 };
+const depth = (screen: Screen) => DEPTH[screen] ?? 2;
+const wayTo = (from: Screen, to: Screen) => (to === 'paused' && from !== 'settings' ? 'drop' : to === 'results' ? 'end' : from === 'paused' || depth(to) >= depth(from) ? 'deeper' : 'back');
+
 export function App({ game }: { game: Game }) {
   const { screen, count } = useStore(game.ui);
+  const [trail, setTrail] = useState({ screen, way: 'still' });
+  if (trail.screen !== screen) setTrail({ screen, way: wayTo(trail.screen, screen) });
   const inRun = screen === 'playing' || screen === 'paused' || screen === 'countdown';
   return (
     <>
       {inRun && <HudView game={game} />}
-      {screen === 'countdown' && <div className="count" key={count} role="status">{count}</div>}
-      {screen !== 'playing' && screen !== 'countdown' && <Menu key={screen} game={game}>{{
+      {screen === 'countdown' && <div className="count" key={count} role="status"><span className="unseen">{count}</span><i aria-hidden="true"><PixelText text={String(count)} /></i></div>}
+      {/* The board stays while the screens change, so only what is written on it moves */}
+      {screen !== 'playing' && screen !== 'countdown' && <div className={`place at-${screen}`}><i className="board" /><Menu key={screen} game={game} way={trail.way}>{{
         title: <Title game={game} />, main: <Main game={game} />, mode: <ModeScreen game={game} />, songs: <SongsScreen game={game} />, shop: <ShopScreen game={game} />, play: <Play game={game} />, customize: <Customize game={game} />,
         settings: <SettingsScreen game={game} />, help: <Help game={game} />, credits: <Credits game={game} />, paused: <Paused game={game} />, results: <ResultsScreen game={game} />
-      }[screen]}</Menu>}
+      }[screen]}</Menu></div>}
       <EscapeKey game={game} />
     </>
   );
 }
 
 // Arrow keys move between buttons, so you never need the mouse.
-function Menu({ game, children }: { game: Game; children: ReactNode }) {
+function Menu({ game, way, children }: { game: Game; way: string; children: ReactNode }) {
   const box = useRef<HTMLDivElement>(null);
   const screen = game.screen;
   useEffect(() => {
@@ -37,7 +46,7 @@ function Menu({ game, children }: { game: Game; children: ReactNode }) {
       if (!by) return;
       e.preventDefault();
       const all = items();
-      if (all.length < 2) return box.current!.scrollBy(0, by * 90); // nothing but a Back button here, so scroll instead
+      if (all.length < 2) return (box.current!.querySelector('.body') ?? box.current!).scrollBy(0, by * 90); // nothing but a Back button here, so scroll instead
       const i = all.indexOf(here);
       all[(i + by + all.length) % all.length]?.focus();
       game.click();
@@ -45,7 +54,7 @@ function Menu({ game, children }: { game: Game; children: ReactNode }) {
     window.addEventListener('keydown', move);
     return () => window.removeEventListener('keydown', move);
   }, [game]);
-  return <div ref={box} className={`menu menu-${screen}`}>{children}</div>;
+  return <div ref={box} className={`menu menu-${screen} way-${way}`}>{children}</div>;
 }
 
 function EscapeKey({ game }: { game: Game }) {

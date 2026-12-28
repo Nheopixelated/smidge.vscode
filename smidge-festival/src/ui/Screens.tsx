@@ -3,7 +3,6 @@ import { DIFFICULTIES, RULES } from '../game/difficulty';
 import { balance, dailyBonus, dailySong, dayOf, finishDaily, streakNow } from '../game/coins';
 import type { Game, Screen } from '../game/Game';
 import { bestId } from '../game/lanes';
-import { gradeOf } from '../game/grade';
 import { levelOf } from '../game/levels';
 import { allPerfect, hardest, partName, type Part, type Timing } from '../game/review';
 import { useStore } from '../game/store';
@@ -11,16 +10,18 @@ import { STYLES } from '../music/song';
 import { SONGS } from '../music/songs';
 import { bindControl, canBind, DEFAULTS, FIFTH_PRESETS, HIGHWAY_PRESETS, keyName, laneColors, laneKeys, NOTE_PRESETS, type Effects, type EndlessVibe, type Moves, type PowerGlow, type SmidgeMode } from '../settings';
 import { Coins } from './Coins';
+import { calm, useCount } from './count';
 import { percent } from './Hud';
 import { PixelText } from './PixelText';
 
 type P = { game: Game };
 
+// color: a small mark in front of the name, for the difficulties
 function Item({ game, label, note, onClick, first, color, card, children }: P & { label: string; note?: string; onClick: () => void; first?: boolean; color?: string; card?: boolean; children?: ReactNode }) {
   return (
-    <button className={card ? 'item card' : 'item'} data-first={first || undefined} style={color ? { ['--tint' as string]: color } : undefined}
+    <button className={card ? 'item card' : 'item'} data-first={first || undefined}
       onClick={() => { game.click(); onClick(); }} onMouseEnter={(e) => e.currentTarget.focus({ preventScroll: true })}>
-      <PixelText text={label} />
+      <span className="item-name">{color && <i className="mark" style={{ background: color }} />}<PixelText text={label} /></span>
       {note && <span className="item-note">{note}</span>}
       {children}
     </button>
@@ -44,7 +45,7 @@ export const Title = ({ game }: P) => {
 };
 
 export const Main = ({ game }: P) => (
-  <div className="column">
+  <div className="sheet front">
     <Logo />
     <nav className="items">
       <Item game={game} first label="Play" onClick={() => game.go('mode')} />
@@ -70,7 +71,7 @@ function DailyCard({ game }: P) {
   const done = daily.day === day;
   const days = `${streak} day${streak === 1 ? '' : 's'}`;
   return (
-    <Item game={game} card color="#ffb84f" label="Daily song" note={done ? `Done for today! Your streak is ${days}. A new song comes tomorrow` : `Today: ${song.title}`} onClick={() => { game.change({ lastSong: song.id }); game.go('songs'); }}>
+    <Item game={game} card label="Daily song" note={done ? `Done for today! Your streak is ${days}. A new song comes tomorrow` : `Today: ${song.title}`} onClick={() => { game.change({ lastSong: song.id }); game.go('songs'); }}>
       <svg className="card-art" viewBox="0 0 12 11" aria-hidden="true" shapeRendering="crispEdges"><path d={SUN} fill="currentColor" /></svg>
       {!done && <span className="card-more"><Coins plus n={dailyBonus(finishDaily(daily, day).streak)} /> bonus{streak > 0 && <b> · Streak: {days}</b>}</span>}
     </Item>
@@ -78,13 +79,13 @@ function DailyCard({ game }: P) {
 }
 
 export const ModeScreen = ({ game }: P) => (
-  <div className="column">
+  <div className="sheet front">
     <Head title="Play" />
     <nav className="items cards">
       <Item game={game} card first label="Song Select" note="Pick a song and play it to the end" onClick={() => game.go('songs')}>
-        <svg className="card-art" viewBox="0 0 13 10" aria-hidden="true" shapeRendering="crispEdges"><path d={LIST} fill="#7d6aa8" /><path d={MARKED} fill="currentColor" /></svg></Item>
+        <svg className="card-art" viewBox="0 0 13 10" aria-hidden="true" shapeRendering="crispEdges"><path d={LIST} fill="currentColor" opacity="0.45" /><path d={MARKED} fill="currentColor" /></svg></Item>
       <DailyCard game={game} />
-      <Item game={game} card color="var(--cyan)" label="Endless" note="Songs that never stop" onClick={() => game.go('play')}>
+      <Item game={game} card label="Endless" note="Songs that never stop" onClick={() => game.go('play')}>
         <svg className="card-art" viewBox="0 0 13 11" aria-hidden="true" shapeRendering="crispEdges"><path d={LOOP} fill="currentColor" /></svg></Item>
     </nav>
     <Back game={game} />
@@ -98,9 +99,9 @@ export const Play = ({ game }: P) => {
   const { bests: usual, songBests, settings: { vibe, climb, fifthLane } } = useStore(game.ui);
   const bests = fifthLane ? songBests[bestId(null, 5)] ?? {} : usual;
   return (
-    <div className="column endless">
+    <div className="sheet front endless">
       <Head title="Endless" />
-      <div className="panel options">
+      <div className="options">
         <div className="option"><div className="row-label"><span>Vibe</span><small>{VIBES[vibe][1]}</small></div>
           <div className="choice" role="group" aria-label="Vibe">{(Object.keys(VIBES) as EndlessVibe[]).map((id) => (
             <button key={id} aria-pressed={vibe === id} onClick={() => { game.click(); game.change({ vibe: id }); }}>{VIBES[id][0]}</button>))}</div></div>
@@ -110,7 +111,7 @@ export const Play = ({ game }: P) => {
       <nav className="items">
         {DIFFICULTIES.map((d, i) => (
           <Item key={d} game={game} first={i === 0} label={RULES[d].name} note={RULES[d].blurb} color={RULES[d].color} onClick={() => game.play(d)}>
-            <span className="best">{bests[d] ? `Best ${fifthLane ? 'with 5 lanes ' : ''}${bests[d].score.toLocaleString('en-US')} · ${percent(bests[d].accuracy)}` : fifthLane ? 'Not played with 5 lanes yet' : 'Not played yet'}</span>
+            <span className="best">{bests[d] ? `Best ${fifthLane ? 'with 5 lanes ' : ''}${bests[d].score.toLocaleString('en-US')} · ${percent(bests[d].accuracy)}` : ''}</span>
           </Item>
         ))}
       </nav>
@@ -124,7 +125,7 @@ export const Back = ({ game, to = 'main', first }: P & { to?: Screen | 'back'; f
 );
 
 export const Paused = ({ game }: P) => (
-  <div className="column center">
+  <div className="pause">
     <Head title="Paused" />
     <nav className="items">
       <Item game={game} first label="Resume" onClick={() => game.resume()} />
@@ -140,39 +141,68 @@ export const Paused = ({ game }: P) => (
 export const ResultsScreen = ({ game }: P) => {
   const { results: r, settings } = useStore(game.ui);
   const [fixed, setFixed] = useState(false);
+  // One thing after another, for less than two seconds. Any key or click shows the rest at once, and still does what it always does
+  const [all, setAll] = useState(calm.matches);
+  useEffect(() => {
+    if (all) return;
+    const show = () => setAll(true);
+    const timer = window.setTimeout(show, 1900);
+    window.addEventListener('keydown', show, true);
+    window.addEventListener('pointerdown', show, true);
+    return () => { clearTimeout(timer); window.removeEventListener('keydown', show, true); window.removeEventListener('pointerdown', show, true); };
+  }, [all]);
+  const score = useCount(r?.score ?? 0, 600, { from: 0, wait: 120, now: all });
+  const coins = useCount(r?.pay?.total ?? 0, 300, { from: 0, wait: 1080, now: all });
   if (!r) return null;
   const hits = r.counts.perfect + r.counts.great + r.counts.good;
   const wanted = Math.max(-250, Math.min(250, settings.offset + r.offset));
+  const paid = r.pay && r.pay.total > 0 ? r.pay : null;
   return (
-    <div className={`column results ${r.song ? 'one-song' : ''}`}>
-      <Head title={!r.finished ? 'Not finished' : r.newBest ? 'New best!' : r.song ? 'Song complete!' : 'Nice run!'} />
-      {r.song && <div className="played"><PixelText text={r.song.title} /><p>{r.song.artist ?? STYLES[r.song.style].name} · {r.song.bpm} BPM · Level {levelOf(r.song.id, r.difficulty)}{r.lanes === 5 && ' · 5 lanes'}</p></div>}
-      {!r.finished && <p className="tip">You stopped early, so this score was not saved. Play to the end to get a grade and Smidge Coins.</p>}
-      <div className="final">{r.song && r.finished && <span className={`grade grade-${r.grade}`}><PixelText text={r.grade} /></span>}<div className="final-score"><PixelText text={r.score.toLocaleString('en-US')} /><span className="final-level" style={{ color: RULES[r.difficulty].color }}>{RULES[r.difficulty].name}</span>
-        {r.song && r.finished && r.full && <strong className={allPerfect(r) ? 'full all-perfect' : 'full'}>{allPerfect(r) ? 'All Perfect!' : 'Full combo!'}</strong>}</div></div>
-      {r.close && <p className="tip close"><b>So close!</b> {r.close}</p>}
-      {r.pay && r.pay.total > 0 && <div className="pay"><strong><Coins plus n={r.pay.total} /></strong><p>{r.pay.parts.map(([what, coins]) => <span key={what}>{what} {coins}</span>)}</p>
-        <button className="small-button" onClick={() => { game.click(); game.go('shop'); }}>Shop</button></div>}
-      {r.dailyMissed && <p className="tip">Get at least 40% accuracy to finish the daily song. You can try again as often as you like.</p>}
-      {r.unlocked.length > 0 && <p className="tip new-item"><b>New for Smidge:</b> {r.unlocked.map((i) => i.name).join(', ')}! Put it on in the shop.</p>}
-      <dl className="facts">
-        <div><dt>Accuracy</dt><dd>{percent(r.accuracy)}</dd></div>
-        <div><dt>Best combo</dt><dd>{r.combo}</dd></div>
-        {!r.song && <div><dt>Songs cleared</dt><dd>{r.songs}</dd></div>}
-        {!r.song && r.topBpm > 0 && <div><dt>Top speed</dt><dd>{r.topBpm} BPM</dd></div>}
-        <div className="j-perfect"><dt>Perfect</dt><dd>{r.counts.perfect}</dd></div>
-        <div className="j-great"><dt>Great</dt><dd>{r.counts.great}</dd></div>
-        <div className="j-good"><dt>Good</dt><dd>{r.counts.good}</dd></div>
-        <div className="j-miss"><dt>Miss</dt><dd>{r.counts.miss}</dd></div>
-        {r.strays > 0 && <div className="j-stray"><dt>Extra presses</dt><dd>{r.strays}</dd></div>}
-        {r.boosts > 0 && <div className="j-power"><dt>Smidge Power</dt><dd>+{r.boostPoints.toLocaleString('en-US')} points, used {r.boosts === 1 ? 'once' : `${r.boosts} times`}</dd></div>}
-      </dl>
-      {r.parts.length > 1 && hits + r.counts.miss >= 25 && <Journey parts={r.parts} accuracy={r.accuracy} timing={r.timing} steady={r.strays < hits / 2} />}
-      {hits >= 25 && r.strays < hits / 2 && Math.abs(r.offset) >= 12 && (fixed ? <p className="tip">Timing fixed. The next run will feel closer to the music.</p> : (
-        <p className="tip">You press about {Math.abs(r.offset)} ms {r.offset > 0 ? 'late' : 'early'} on average.{' '}
-          <button className="small-button" onClick={() => { game.change({ offset: wanted }); setFixed(true); }}>Fix my timing</button></p>
-      ))}
-      <nav className="items">
+    <div className={`sheet results ${r.song ? 'one-song' : ''} ${all ? '' : 'reveal'}`}>
+      <header>
+        <Head title={!r.finished ? 'Not finished' : r.song ? 'Song complete!' : 'Nice run!'} />
+        {r.song && <div className="played"><PixelText text={r.song.title} /><p>{r.song.artist ?? STYLES[r.song.style].name} · {r.song.bpm} BPM · Level {levelOf(r.song.id, r.difficulty)}{r.lanes === 5 && ' · 5 lanes'}</p></div>}
+      </header>
+      <div className="body">
+        <div className="final">
+          {r.song && r.finished && <span className={`grade grade-${r.grade}`}><PixelText text={r.grade} /></span>}
+          <div className="final-score">
+            <span className="unseen">Score {r.score.toLocaleString('en-US')}</span>
+            <span className="final-number" aria-hidden="true"><PixelText text={score.toLocaleString('en-US')} /></span>
+            <p><span className="final-level"><i className="mark" style={{ background: RULES[r.difficulty].color }} />{RULES[r.difficulty].name}</span>
+              {r.song && r.finished && r.full && <strong className="full">{allPerfect(r) ? 'All Perfect!' : 'Full combo!'}</strong>}
+              {r.newBest && <strong className="new-best">New best!</strong>}</p>
+          </div>
+        </div>
+        {(paid || r.close || r.dailyMissed || r.unlocked.length > 0 || !r.finished) && <div className="receipt">
+          {!r.finished && <p>You stopped early, so this score was not saved. Play to the end to get a grade and Smidge Coins.</p>}
+          {paid && <div className="pay"><span className="unseen">Earned {paid.total} Smidge Coins</span><strong aria-hidden="true"><Coins plus n={coins} /></strong><p>{paid.parts.map(([what, n]) => <span key={what}>{what} <b>{n}</b></span>)}</p>
+            <button className="small-button" onClick={() => { game.click(); game.go('shop'); }}>Shop</button></div>}
+          {r.unlocked.length > 0 && <p><b>New for Smidge:</b> {r.unlocked.map((i) => i.name).join(', ')}! Put it on in the shop.</p>}
+          {r.dailyMissed && <p>Get at least 40% accuracy to finish the daily song. You can try again as often as you like.</p>}
+          {r.close && <p><b>So close!</b> {r.close}</p>}
+        </div>}
+        <div className="breakdown">
+          <dl className="facts">
+            <div className="j-perfect"><dt>Perfect</dt><dd>{r.counts.perfect}</dd></div>
+            <div><dt>Accuracy</dt><dd>{percent(r.accuracy)}</dd></div>
+            <div className="j-great"><dt>Great</dt><dd>{r.counts.great}</dd></div>
+            <div><dt>Best combo</dt><dd>{r.combo}</dd></div>
+            <div className="j-good"><dt>Good</dt><dd>{r.counts.good}</dd></div>
+            {r.song ? r.strays > 0 && <div><dt>Extra presses</dt><dd>{r.strays}</dd></div> : <div><dt>Songs cleared</dt><dd>{r.songs}</dd></div>}
+            <div className="j-miss"><dt>Miss</dt><dd>{r.counts.miss}</dd></div>
+            {!r.song && r.topBpm > 0 && <div><dt>Top speed</dt><dd>{r.topBpm} BPM</dd></div>}
+            {!r.song && r.strays > 0 && <div><dt>Extra presses</dt><dd>{r.strays}</dd></div>}
+            {r.boosts > 0 && <div className="j-power"><dt>Smidge Power</dt><dd>+{r.boostPoints.toLocaleString('en-US')} points, used {r.boosts === 1 ? 'once' : `${r.boosts} times`}</dd></div>}
+          </dl>
+          {r.parts.length > 1 && hits + r.counts.miss >= 25 && <Journey parts={r.parts} accuracy={r.accuracy} timing={r.timing} steady={r.strays < hits / 2} />}
+          {hits >= 25 && r.strays < hits / 2 && Math.abs(r.offset) >= 12 && (fixed ? <p className="tip">Timing fixed. The next run will feel closer to the music.</p> : (
+            <p className="tip">You press about {Math.abs(r.offset)} ms {r.offset > 0 ? 'late' : 'early'} on average.{' '}
+              <button className="small-button" onClick={() => { game.change({ offset: wanted }); setFixed(true); }}>Fix my timing</button></p>
+          ))}
+        </div>
+      </div>
+      <nav className="items foot">
         <Item game={game} first label="Play again" onClick={() => (r.song ? game.restart() : game.play(r.difficulty))} />
         {r.song && <Item game={game} label="Other song" onClick={() => game.go('songs')} />}
         <Item game={game} label="Main menu" onClick={() => game.go('main')} />
@@ -188,7 +218,7 @@ const Journey = ({ parts, accuracy, timing, steady }: { parts: Part[]; accuracy:
   return (
     <div className="journey">
       <div className="journey-bars" aria-hidden="true">{parts.map((p, i) => (
-        <i key={i} className={p.accuracy === null ? 'quiet' : `grade-${gradeOf(p.accuracy)}`} style={{ flexGrow: p.end - p.start }} title={`${partName(parts, i)}: ${p.accuracy === null ? 'no notes' : percent(p.accuracy)}`}>
+        <i key={i} className={p.accuracy === null ? 'quiet' : i === worst ? 'worst' : undefined} style={{ flexGrow: p.end - p.start }} title={`${partName(parts, i)}: ${p.accuracy === null ? 'no notes' : percent(p.accuracy)}`}>
           <b style={{ height: `${p.accuracy === null ? 0 : Math.max(8, (p.accuracy - 0.4) / 0.6 * 100)}%` }} /></i>))}</div>
       <p>{worst >= 0 ? <>Hardest for you: the <b>{partName(parts, worst)}</b> ({percent(parts[worst].accuracy!)}{parts[worst].missed > 0 && `, ${parts[worst].missed} missed`}).</> : 'You played every part about equally well.'}
         {steady && off >= 5 && <span className="journey-time"> Not perfect: {timing.early} early, {timing.late} late.</span>}</p>
@@ -201,8 +231,9 @@ export const Help = ({ game }: P) => {
   const lanes = settings.fifthLane ? 5 : 4;
   const colors = laneColors(settings, lanes);
   return (
-    <div className="column wide help">
+    <div className="sheet help">
       <Head title="How to play" />
+      <div className="body">
       <div className="keys-row">{laneKeys(settings, lanes).map((k, i) => <kbd key={k} className="lane-key" style={{ ['--tint' as string]: colors[i] }}>{keyName(k)}</kbd>)}
         <span className="power-key"><kbd className="lane-key">{keyName(settings.boostKey)}</kbd>Smidge Power</span></div>
       <dl className="rules">
@@ -221,7 +252,7 @@ export const Help = ({ game }: P) => {
         <div><dt>Daily song</dt><dd>One song a day, the same for everybody. Finish it on any difficulty with at least 40% accuracy for bonus coins. Play every day and the bonus grows.</dd></div>
         <div><dt>No game over</dt><dd>You can't fail. Miss as many notes as you like.</dd></div>
         <div><dt>No spamming</dt><dd>Pressing a key when no note is near breaks your combo. A few slips don't change your accuracy, but many extra presses do.</dd></div>
-      </dl>
+      </dl></div>
       <div className="foot"><Back game={game} first /></div>
     </div>
   );
@@ -234,8 +265,9 @@ export const Credits = ({ game }: P) => {
   const recordings = SONGS.filter((s) => s.kind === 'recording');
   const classics = SONGS.filter((s) => s.kind === 'classic');
   return (
-    <div className="column wide help credits">
+    <div className="sheet help credits">
       <Head title="Credits" />
+      <div className="body">
       {recordings.length > 0 && <section><h2>Recordings</h2>{recordings.map(({ id, title, artist, credit }) => (
         <div key={id} className="credit"><b>{title}{artist && ` by ${artist}`}</b>
           {credit && <><p>{credit.text}</p><p>License: {credit.license}</p><p className="address">{credit.url}</p>{credit.changes && <p>Changes: {credit.changes}</p>}</>}</div>
@@ -246,13 +278,14 @@ export const Credits = ({ game }: P) => {
       <section><h2>{recordings.length + classics.length ? 'All other songs' : 'Songs'}</h2><p>Written by the game itself.</p></section>
       <section><h2>Open source libraries</h2>{LIBRARIES.map(([name, by, url]) => (
         <div key={name} className="credit"><b>{name}</b><p>{by}, MIT License</p><p className="address">{url}</p></div>
-      ))}</section>
+      ))}</section></div>
       <div className="foot"><Back game={game} first /></div>
     </div>
   );
 };
 
 // ---------- Settings ----------
+const Group = ({ title, children }: { title: string; children: ReactNode }) => <section className="group"><h2>{title}</h2>{children}</section>;
 const Row = ({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) => (
   <div className="row"><div className="row-label"><span>{label}</span>{hint && <small>{hint}</small>}</div><div className="row-control">{children}</div></div>
 );
@@ -364,21 +397,29 @@ function HighwayColors({ game }: P) {
 export const SettingsScreen = ({ game }: P) => {
   const { settings: s } = useStore(game.ui);
   return (
-    <div className="column wide">
+    <div className="sheet">
       <Head title="Settings" />
-      <div className="panel">
-        <KeyRow game={game} />
-        <FifthRow game={game} />
-        <Slider label="Note speed" hint="Faster notes are more spread out" min={1} max={10} step={0.5} value={s.noteSpeed} show={String(s.noteSpeed)} onChange={(noteSpeed) => game.change({ noteSpeed })} />
-        <Slider label="Music volume" min={0} max={1} step={0.05} value={s.music} show={`${Math.round(s.music * 100)}%`} onChange={(music) => game.change({ music })} />
-        <Slider label="Sound effects volume" min={0} max={1} step={0.05} value={s.sfx} show={`${Math.round(s.sfx * 100)}%`} onChange={(sfx) => { game.change({ sfx }); game.click(); }} />
-        <Slider label="Hit timing offset" hint="Raise it if you keep getting LATE" min={-250} max={250} step={1} value={s.offset} show={`${s.offset > 0 ? '+' : ''}${s.offset} ms`} onChange={(offset) => game.change({ offset })} />
-        <Choice<SmidgeMode> label="Smidge" value={s.smidge} options={MODES} onChange={(smidge) => game.change({ smidge })} />
-        <MovesRow game={game} />
-        <Choice<Effects> label="Visual effects" hint="Choose Low if the game stutters" value={s.effects} options={[['low', 'Low'], ['medium', 'Medium'], ['high', 'High']]} onChange={(effects) => game.change({ effects })} />
-        <GlowRow game={game} />
-        <NoteColors game={game} />
-        <HighwayColors game={game} />
+      <div className="body">
+        <Group title="Playing">
+          <KeyRow game={game} />
+          <FifthRow game={game} />
+          <Slider label="Note speed" hint="Faster notes are more spread out" min={1} max={10} step={0.5} value={s.noteSpeed} show={String(s.noteSpeed)} onChange={(noteSpeed) => game.change({ noteSpeed })} />
+          <Slider label="Hit timing offset" hint="Raise it if you keep getting LATE" min={-250} max={250} step={1} value={s.offset} show={`${s.offset > 0 ? '+' : ''}${s.offset} ms`} onChange={(offset) => game.change({ offset })} />
+        </Group>
+        <Group title="Sound">
+          <Slider label="Music volume" min={0} max={1} step={0.05} value={s.music} show={`${Math.round(s.music * 100)}%`} onChange={(music) => game.change({ music })} />
+          <Slider label="Sound effects volume" min={0} max={1} step={0.05} value={s.sfx} show={`${Math.round(s.sfx * 100)}%`} onChange={(sfx) => { game.change({ sfx }); game.click(); }} />
+        </Group>
+        <Group title="Smidge">
+          <Choice<SmidgeMode> label="Smidge" hint="Where Smidge performs" value={s.smidge} options={MODES} onChange={(smidge) => game.change({ smidge })} />
+          <MovesRow game={game} />
+          <GlowRow game={game} />
+        </Group>
+        <Group title="Looks">
+          <Choice<Effects> label="Visual effects" hint="Choose Low if the game stutters" value={s.effects} options={[['low', 'Low'], ['medium', 'Medium'], ['high', 'High']]} onChange={(effects) => game.change({ effects })} />
+          <NoteColors game={game} />
+          <HighwayColors game={game} />
+        </Group>
       </div>
       <div className="foot"><Back game={game} to="back" /><button className="small-button" onClick={() => game.change({ ...DEFAULTS, keys: [...DEFAULTS.keys], noteColors: [...DEFAULTS.noteColors], outfit: s.outfit })}>Reset everything</button></div>
     </div>
@@ -388,9 +429,9 @@ export const SettingsScreen = ({ game }: P) => {
 export const Customize = ({ game }: P) => {
   const { settings: s } = useStore(game.ui);
   return (
-    <div className="column wide">
+    <div className="sheet">
       <Head title="Customize" />
-      <div className="panel">
+      <div className="body">
         <Row label="Smidge" hint="Where Smidge performs">
           <div className="modes">{MODES.map(([id, name], i) => (
             <button key={id} data-first={i === 0 || undefined} className="mode" aria-pressed={s.smidge === id} onClick={() => { game.click(); game.change({ smidge: id }); }}>
@@ -402,7 +443,7 @@ export const Customize = ({ game }: P) => {
         <HighwayColors game={game} />
         <NoteColors game={game} />
       </div>
-      <Back game={game} />
+      <div className="foot"><Back game={game} /></div>
     </div>
   );
 };
