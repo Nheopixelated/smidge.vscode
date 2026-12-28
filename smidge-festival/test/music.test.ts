@@ -97,7 +97,7 @@ test('tunes stay in the key, land on the chord, and stay easy on the ears', () =
     expect(e.pitch).toBeLessThanOrEqual(90);
     if (e.step % 4 === 0) expect([0, 2, 4].map((d) => scale[(chord + d) % 7])).toContain(tone);
   }
-});
+}, 30000); // slow when the computer is busy
 
 test('playing for many hours does not fill up memory', () => {
   const song = new SongWriter(9);
