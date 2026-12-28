@@ -5,6 +5,7 @@ const crypto = require('crypto');
 const os = require('os');
 const path = require('path');
 const shop = require('./shop');
+const { findNewer } = require('./newer');
 
 const PLACE = 'festival';
 const NAMES = {
@@ -270,8 +271,11 @@ window.__FESTIVAL_BASE__ = ${safe(`${file('')}`.replace(/\/?$/, '/'))};
 </html>`;
   }
 
-  openInBrowser() {
-    return vscode.env.openExternal(vscode.Uri.joinPath(this.context.extensionUri, 'media', 'festival', 'index.html'));
+  // The newest version on this computer, also when this window still runs an older one
+  async openInBrowser() {
+    const newer = await findNewer(this.context.extensionPath);
+    const home = newer ? vscode.Uri.file(newer.folder) : this.context.extensionUri;
+    return vscode.env.openExternal(vscode.Uri.joinPath(home, 'media', 'festival', 'index.html'));
   }
 }
 
