@@ -10,6 +10,7 @@ const { IDEAS, pickQuests } = require('../src/ideas');
 const { explain, plainText } = require('../src/explain');
 const { detectProject } = require('../src/project');
 const { Usage, readLimits } = require('../src/usage');
+const { findNewer } = require('../src/newer');
 const { ClaudeLink, addHooks, removeHooks, isConnected, describe, isInside } = require('../src/claude');
 
 const temp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'cursed arcade '));
@@ -245,7 +246,9 @@ test('the Arcade starts even when old Claude signals are waiting', async () => {
   const values = { mode: 'arcade', animations: true, openLobbyOnStartup: false, statusBarButtons: true };
   const providers = {};
   const windowListeners = [];
+  const ran = []; // commands VS Code was asked to run
   const vscode = having({
+    commands: having({ executeCommand: async (name) => { ran.push(name); } }),
     workspace: having({
       workspaceFolders: [{ name: 'game', uri: { scheme: 'file', fsPath: project } }], isTrusted: true, findFiles: async () => [],
       getConfiguration: () => ({ get: (k) => values[k], inspect: () => undefined, update: async () => {} })
@@ -263,12 +266,30 @@ test('the Arcade starts even when old Claude signals are waiting', async () => {
   const load = Module._load;
   Module._load = (name, ...rest) => (name === 'vscode' ? vscode : load(name, ...rest));
   for (const file of ['extension', 'setup']) delete require.cache[require.resolve(`../src/${file}`)];
+  const old = path.join(installed({ [`${A}1.2.0`]: '1.2.0', [`${A}1.10.0`]: '1.10.0' }), `${A}1.2.0`);
   const context = { subscriptions: [], extensionPath: path.join(__dirname, '..'), extensionUri: {}, globalStorageUri: { fsPath: storage }, globalState: { get: (k, d) => d, update: async () => {} } };
   try {
     const arcade = require('../src/extension').activate(context);
     await new Promise((r) => setTimeout(r, 100));
     assert.match(arcade.snapshot().claude.activity[0].text, /finished/);
     assert.equal(arcade.snapshot().errors.count, 1); // not the one from the folder next door
+
+    // A newer version was installed: the open dashboard says so, and only the button loads the window again.
+    context.extensionPath = old;
+    arcade.actions.reload();
+    assert.equal(arcade.snapshot().newer, null);
+    let hello;
+    const states = [];
+    const board = { visible: true, onDidDispose() {}, webview: { asWebviewUri: () => '', postMessage: (m) => states.push(m), onDidReceiveMessage: (f) => { hello = f; } } };
+    providers['cursedArcade.dashboard'].resolveWebviewView(board);
+    await hello({ type: 'ready' });
+    for (let i = 0; i < 60 && !arcade.snapshot().newer; i++) await new Promise((r) => setTimeout(r, 50));
+    assert.equal(arcade.snapshot().newer, '1.10.0');
+    assert.equal(states.at(-1).state.newer, '1.10.0');
+    assert.ok(!ran.includes('workbench.action.reloadWindow'));
+    await hello({ type: 'do', name: 'reload' });
+    assert.ok(ran.includes('workbench.action.reloadWindow'));
+    board.visible = false;
 
     // Claude is busy: Smidge is bonked (and earns XP) only while you can see the panel.
     let ready;
@@ -348,11 +369,56 @@ test('the Arcade starts even when old Claude signals are waiting', async () => {
   }
 });
 
+// A pretend extensions folder. Each entry is a folder name and the version written inside it
+const installed = (folders) => {
+  const all = temp();
+  for (const [name, version] of Object.entries(folders)) {
+    fs.mkdirSync(path.join(all, name));
+    if (version) fs.writeFileSync(path.join(all, name, 'package.json'), JSON.stringify({ publisher: 'cursed-arcade', name: 'cursed-arcade', version }));
+  }
+  return all;
+};
+const A = 'cursed-arcade.cursed-arcade-';
+
+test('a newer version next to this one is found, compared as numbers', async () => {
+  const all = installed({ [`${A}1.9.0`]: '1.9.0', [`${A}1.10.0`]: '1.10.0', [`${A}1.10.2`]: '1.10.2', [`${A}1.8.5`]: '1.8.5', 'cursed-arcade.cursed-arcade-tools-9.0.0': '9.0.0', 'someone.else-7.0.0': '7.0.0' });
+  const from = async (version) => (await findNewer(path.join(all, A + version)))?.version ?? null;
+  assert.equal(await from('1.9.0'), '1.10.2');
+  assert.equal(await from('1.10.0'), '1.10.2');
+  assert.equal(await from('1.10.2'), null);
+  assert.equal((await findNewer(path.join(all, `${A}1.9.0`))).folder, path.join(all, `${A}1.10.2`));
+});
+
+test('broken, half unpacked and removed versions do not count as newer', async () => {
+  const all = installed({ [`${A}1.9.0`]: '1.9.0', [`${A}1.11.0`]: '1.11.0', [`${A}1.12.0`]: '1.12.0', [`${A}1.13.0`]: '', [`${A}1.14.0`]: '1.9.0', [`${A}1.x.0`]: '1.x.0', [`${A}2`]: '2' });
+  const home = path.join(all, `${A}1.9.0`);
+  assert.equal((await findNewer(home)).version, '1.12.0');
+  fs.writeFileSync(path.join(all, `${A}1.13.0`, 'package.json'), '{oops');
+  fs.writeFileSync(path.join(all, `${A}1.15.0`), 'a file, not a folder');
+  fs.writeFileSync(path.join(all, '.obsolete'), JSON.stringify({ [`${A}1.12.0`]: true })); // you went back to an older version
+  assert.equal((await findNewer(home)).version, '1.11.0');
+  fs.writeFileSync(path.join(all, '.obsolete'), 'null');
+  assert.equal((await findNewer(home)).version, '1.12.0');
+  assert.equal(await findNewer(path.join(all, 'nowhere')), null);
+  assert.equal(await findNewer(undefined), null);
+});
+
+test('Open in browser opens the newest version', () => withFestival(async ({ newGame, opened }) => {
+  const all = installed({ [`${A}1.9.0`]: '1.9.0', [`${A}1.10.0`]: '1.10.0' });
+  const game = newGame();
+  for (const version of ['1.9.0', '1.10.0']) {
+    game.context.extensionPath = game.context.extensionUri = path.join(all, A + version);
+    await game.openInBrowser();
+  }
+  assert.deepEqual(opened, Array(2).fill([path.join(all, `${A}1.10.0`), 'media', 'festival', 'index.html'].join('/')));
+}));
+
 // Loads src/festival.js with a pretend VS Code. Every game made by newGame() is its own window, sharing one memory.
 async function withFestival(run) {
   const Module = require('module');
   const load = Module._load;
   const posted = [];
+  const opened = []; // what the browser was asked to show
   const kept = {};
   let receive;
   const count = { panels: 0, changes: 0 };
@@ -362,14 +428,14 @@ async function withFestival(run) {
     iconPath: null, visible: true, reveal() {}, onDidDispose() {}, onDidChangeViewState() {},
     webview: { cspSource: 'https://safe.example', asWebviewUri: (u) => u, postMessage: (m) => posted.push(m), onDidReceiveMessage: (f) => { receive = f; }, html: '' }
   };
-  const vscode = { ViewColumn: { Active: 1 }, Uri: { joinPath: (...parts) => parts.join('/'), file: (p) => p }, window: { createWebviewPanel: () => { count.panels++; return panel; }, showSaveDialog: async () => files.pick, showOpenDialog: async () => files.pick && [files.pick] },
+  const vscode = { ViewColumn: { Active: 1 }, env: { openExternal: async (uri) => { opened.push(uri); return true; } }, Uri: { joinPath: (...parts) => parts.join('/'), file: (p) => p }, window: { createWebviewPanel: () => { count.panels++; return panel; }, showSaveDialog: async () => files.pick, showOpenDialog: async () => files.pick && [files.pick] },
     workspace: { fs: { stat: async (p) => ({ size: files[p].length }), readFile: async (p) => Buffer.from(files[p]), writeFile: async (p, x) => { files[p] = x.toString(); } } } };
   Module._load = (name, ...rest) => (name === 'vscode' ? vscode : load(name, ...rest));
   delete require.cache[require.resolve('../src/festival')];
   try {
     const { Festival } = require('../src/festival');
     const newGame = () => new Festival({ extensionUri: 'ext', globalState: { get: (k) => kept[k], update: async (k, v) => { if (store.broken) throw new Error('disk full'); if (store.slow) await new Promise((f) => setTimeout(f, 5)); kept[k] = JSON.parse(JSON.stringify(v)); } } }, () => count.changes++);
-    await run({ newGame, panel, posted, kept, count, store, files, receive: (m) => receive(m), save: (data) => receive({ type: 'festival-save', data }) });
+    await run({ newGame, panel, posted, opened, kept, count, store, files, receive: (m) => receive(m), save: (data) => receive({ type: 'festival-save', data }) });
   } finally {
     Module._load = load;
     delete require.cache[require.resolve('../src/festival')];
