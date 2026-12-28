@@ -183,8 +183,9 @@ export class Stage {
   }
   holdEnd(lane: number, full: boolean) { this.highway.holdEnd(lane, full); if (full) this.sparks.knot(lane, this.colors[lane]); }
   // The last note is hit and none was missed. perfect: every single one was Perfect
-  finale(perfect: boolean) { this.sparks.finale(this.settings.noteColors, perfect); this.backdrop.finale(perfect); }
-  celebrate(size: number) { this.sparks.celebrate(this.settings.noteColors, size); this.backdrop.celebrate(size); }
+  finale(perfect: boolean) { this.sparks.finale(this.laneColors, perfect); this.backdrop.finale(perfect); }
+  private get laneColors() { return this.colors.slice(0, this.sparks.lanes); }
+  celebrate(size: number) { this.sparks.celebrate(this.laneColors, size); this.backdrop.celebrate(size); }
 
   powerUp() { this.push = 0; this.backdrop.power(); if (this.settings.powerGlow !== 'off') this.aura.burst(); }
   powerDown() {
@@ -223,6 +224,7 @@ export class Stage {
     this.aura.update({ boost: v.boost, charge: v.charge, beat: v.beat, energy: v.energy, calm: v.pose.calm, dt: v.dt });
 
     this.moveCamera(v);
+    this.sparks.beat = v.beatLen; this.sparks.calm = v.pose.calm; this.sparks.starry = v.mode === 'runner';
     this.sparks.update(v.dt, (this.canvas.height / 2) / Math.tan((this.camera.fov * Math.PI) / 360));
     if (v.effects === 'low') this.renderer.render(this.scene, this.camera);
     else this.composer.render(v.dt);
