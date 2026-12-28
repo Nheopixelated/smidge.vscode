@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { blocks, disposeTree, type Block } from '../scene/blocks';
 import { floorLift, motion, newMotion, pace, Settle, stepsAt } from './motion';
-import { bodyBlocks, DEFAULT_OUTFIT, findItem, type Outfit } from './outfits';
+import { bodyBlocks, DEFAULT_OUTFIT, findItem, skinOf, type Outfit } from './outfits';
 import type { Performer, Pose } from './types';
 
 // His own colors, hats and accessories are in outfits.ts
@@ -113,7 +113,7 @@ export class BlockSmidge implements Performer {
       this.dressed.push(mesh);
       place.add(mesh);
     };
-    const skin = (findItem(outfit.color) ?? findItem(DEFAULT_OUTFIT.color)!).skin!;
+    const skin = skinOf(outfit);
     put(this.body, bodyBlocks(skin));
     // The upper half hides in the body, and shows as a leg when he leans or jumps
     for (const foot of this.feet) put(foot, [[0, 0, 0, 4.4, 7.5, 4.4, skin.shade]]);

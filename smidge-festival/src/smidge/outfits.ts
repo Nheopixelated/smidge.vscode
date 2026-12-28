@@ -8,7 +8,7 @@ import { gradeOf } from '../game/grade';
 import type { Block } from '../scene/blocks';
 
 export type Slot = 'color' | 'hat' | 'face' | 'body';
-export type Outfit = Record<Slot, string>; // '' = nothing there
+export type Outfit = Record<Slot, string> & { paint?: string }; // '' = nothing there. paint: a color of your own, below the pattern
 
 export interface Skin { body: string; shade: string; light: string; cheek: string; marks?: Block[] }
 export interface Hat {
@@ -213,6 +213,17 @@ export const bodyBlocks = (skin: Skin): Block[] => {
   ];
 };
 
+// Very dark paint would hide his eyes, and white would glare in the stage light
+const brightness = (c: string) => (parseInt(c.slice(1, 3), 16) * 0.3 + parseInt(c.slice(3, 5), 16) * 0.59 + parseInt(c.slice(5, 7), 16) * 0.11) / 255;
+const tame = (c: string) => { const l = brightness(c); return l < 0.3 ? mix(c, '#9a90b0', (0.3 - l) / (brightness('#9a90b0') - l)) : l > 0.86 ? mix(c, '#cdc7dc', Math.min(1, (l - 0.86) * 7)) : c; };
+// The colors he has now. Paint changes the clay and everything made of it, like a tail, but not the pattern
+export function skinOf(o: Outfit): Skin {
+  const own = (findItem(o.color) ?? findItem(DEFAULT_OUTFIT.color)!).skin!;
+  if (!o.paint) return own;
+  const body = tame(o.paint), skin = { body, shade: mix(body, '#23123a', 0.32), light: mix(body, '#fff6ea', 0.45), cheek: mix(body, '#ff6a94', 0.6) };
+  return { ...skin, marks: own.marks?.map(([x, y, z, w, h, d, c]): Block => [x, y, z, w, h, d, c === own.body ? skin.body : c]) };
+}
+
 export const ITEMS: Item[] = [...hats, ...colors, ...accessories];
 export const findItem = (id: string) => ITEMS.find((i) => i.id === id);
 export const DEFAULT_OUTFIT: Outfit = { color: 'clay', hat: 'wizard', face: '', body: '' };
@@ -225,8 +236,13 @@ export function cleanOutfit(raw: unknown): Outfit {
     if (id === '' && slot !== 'color') return ''; // he always has a color, but a hat can come off
     return typeof id === 'string' && findItem(id)?.slot === slot ? id : DEFAULT_OUTFIT[slot];
   };
-  return { color: pick('color'), hat: pick('hat'), face: pick('face'), body: pick('body') };
+  const paint = typeof r.paint === 'string' && /^#[0-9a-f]{6}$/i.test(r.paint) ? { paint: r.paint.toLowerCase() } : {};
+  return { color: pick('color'), hat: pick('hat'), face: pick('face'), body: pick('body'), ...paint };
 }
+export const LOOKS = 6; // how many outfits you can keep
+export type Kept = (Outfit | null)[];
+export const cleanLooks = (raw: unknown): Kept => { const all = Array.isArray(raw) ? raw.slice(0, LOOKS).map((x) => (isObject(x) ? cleanOutfit(x) : null)) : []; while (all.length && !all[all.length - 1]) all.pop(); return all; };
+export const sameOutfit = (a: Outfit, b: Outfit) => (['color', 'hat', 'face', 'body', 'paint'] as const).every((k) => (a[k] ?? '') === (b[k] ?? ''));
 
 export const reached = (item: Item, r: Feats) => !item.goal || item.goal.have(r) >= item.goal.need;
 // Yours: free, bought, or earned
