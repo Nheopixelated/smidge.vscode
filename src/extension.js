@@ -57,7 +57,7 @@ function activate(context) {
   function html(webview, place) {
     const nonce = crypto.randomBytes(16).toString('base64');
     const media = (name) => webview.asWebviewUri(vscode.Uri.joinPath(context.extensionUri, 'media', name));
-    const scripts = ['font.js', 'mascot.js', place === 'mascot' ? 'companion.js' : 'dashboard.js']
+    const scripts = (place === 'mascot' ? ['font.js', 'mascot.js', 'companion.js'] : ['mascot.js', 'dashboard.js'])
       .map((s) => `<script nonce="${nonce}" src="${media(s)}"></script>`).join('\n');
     return `<!DOCTYPE html>
 <html lang="en">
@@ -65,8 +65,7 @@ function activate(context) {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src ${webview.cspSource}; script-src 'nonce-${nonce}'">
-<link rel="stylesheet" href="${media('look.css')}">
-<link rel="stylesheet" href="${media(place === 'mascot' ? 'companion.css' : 'arcade.css')}">
+${(place === 'mascot' ? ['look.css', 'companion.css'] : ['arcade.css']).map((s) => `<link rel="stylesheet" href="${media(s)}">`).join('\n')}
 <title>The Cursed Arcade</title>
 </head>
 <body data-place="${place}">
