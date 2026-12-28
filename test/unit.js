@@ -5,7 +5,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { spawnSync } = require('child_process');
-const { SaveFile, levelFor, samePath } = require('../src/save');
+const { SaveFile, levelFor, weekOf, EARN_EVERY, samePath } = require('../src/save');
 const { IDEAS, pickQuests } = require('../src/ideas');
 const { explain, plainText } = require('../src/explain');
 const { detectProject } = require('../src/project');
@@ -51,6 +51,20 @@ test('work and bonks each give 1 XP, at most every 2 minutes', () => {
   assert.equal(a.earn('bonk', t + 120000).state.xp, 3);
   assert.equal(a.earn('bonk', t - 9e9).state.xp, 4); // a clock that moved back can't lock you out
   assert.equal(a.read().stats.bonkXp, 3);
+});
+
+test('work is written down per day, for the week and the streak', () => {
+  const file = new SaveFile(temp());
+  const noon = (n) => new Date(2026, 2, 10 + n, 12).getTime();
+  assert.equal(weekOf(file.read(), noon(0)).streak, 0);
+  for (const [day, times] of [[0, 1], [2, 2], [3, 1], [4, 3]]) for (let i = 0; i < times; i++) file.earn('work', noon(day) + i * EARN_EVERY);
+  file.earn('bonk', noon(5)); // a bonk is no work
+  const week = weekOf(file.read(), noon(5)); // nothing yet today, so yesterday still counts
+  assert.deepEqual(week.days.map((d) => d.minutes), [0, 2, 0, 4, 2, 6, 0]);
+  assert.deepEqual([week.days.at(-1).today, week.days.at(-1).day, week.streak], [true, 'Sun', 3]);
+  assert.equal(weekOf(file.read(), noon(6)).streak, 0);
+  fs.writeFileSync(file.file, JSON.stringify({ days: { '2026-03-10': 4, nonsense: 5, '2026-03-11': 'x' } }));
+  assert.deepEqual(file.read().days, { '2026-03-10': 4, '2026-03-11': 0 });
 });
 
 test('given quests fit the project and never repeat', () => {

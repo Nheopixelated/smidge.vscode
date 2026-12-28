@@ -48,12 +48,29 @@ function levelFor(xp) {
   };
 }
 
+// ---------- The last seven days ----------
+// Every 2 minutes of work are written down under the day they happened, by the clock of this computer
+const dayKey = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const daysBack = (now, n) => { const d = new Date(now); return new Date(d.getFullYear(), d.getMonth(), d.getDate() - n, 12); }; // noon, so a change of summer time can't skip a day
+const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const KEEP_DAYS = 400;
+
+function weekOf(state, now = Date.now()) {
+  const minutes = (n) => state.days[dayKey(daysBack(now, n))] || 0;
+  const days = [6, 5, 4, 3, 2, 1, 0].map((n) => ({ day: DAY_NAMES[daysBack(now, n).getDay()], minutes: minutes(n), today: n === 0 }));
+  // The streak is still alive when you haven't worked yet today
+  let streak = 0;
+  for (let n = minutes(0) ? 0 : 1; n < KEEP_DAYS && minutes(n); n++) streak++;
+  return { days, streak };
+}
+
 function blank() {
   return {
     version: 1,
     xp: 0,
     stats: { quests: 0, bosses: 0, hits: 0, plays: 0, smashes: 0, connected: 0, workXp: 0, bonkXp: 0 },
     earned: {},
+    days: {},
     achievements: {},
     quests: [],
     bosses: [],
@@ -83,6 +100,7 @@ function tidy(data) {
     stats: { ...base.stats, ...numbers(data.stats) },
     achievements: numbers(data.achievements),
     earned: numbers(data.earned),
+    days: Object.fromEntries(Object.entries(numbers(data.days)).filter(([day]) => /^\d{4}-\d\d-\d\d$/.test(day))),
     quests: list(data.quests, (q) => isText(q.id, q.project, q.title))
       .map((q) => ({ ...q, size: Object.hasOwn(QUEST_SIZES, q.size) ? q.size : 'small', done: number(q.done) })),
     bosses: list(data.bosses, (b) => isText(b.id, b.project, b.name, b.bug))
@@ -163,6 +181,10 @@ class SaveFile {
       s.earned[kind] = now;
       s.stats[`${kind}Xp`]++;
       s.xp++;
+      if (kind !== 'work') return;
+      const today = dayKey(new Date(now));
+      s.days[today] = (s.days[today] || 0) + EARN_EVERY / 60000;
+      for (const old of Object.keys(s.days).sort().slice(0, -KEEP_DAYS)) delete s.days[old];
     });
   }
 
@@ -261,4 +283,4 @@ class SaveFile {
   }
 }
 
-module.exports = { samePath, EARN_EVERY, SaveFile, levelFor, ACHIEVEMENTS, QUEST_SIZES, BOSS_XP, BOSS_HEARTS };
+module.exports = { samePath, EARN_EVERY, SaveFile, levelFor, weekOf, ACHIEVEMENTS, QUEST_SIZES, BOSS_XP, BOSS_HEARTS };
