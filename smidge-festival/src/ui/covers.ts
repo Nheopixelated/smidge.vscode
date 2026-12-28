@@ -5,9 +5,9 @@ export const SIZE = 32;
 type C = CanvasRenderingContext2D;
 
 // A pencil for pixels. Every shape is whole pixels, so nothing gets blurry
-class Pencil {
-  private c: C;
-  constructor(c: C) { this.c = c; }
+export class Pencil {
+  private c: C; private w: number; private h: number;
+  constructor(c: C, w = SIZE, h = SIZE) { this.c = c; this.w = w; this.h = h; }
   r(color: string, x: number, y: number, w: number, h = w) { this.c.fillStyle = color; this.c.fillRect(x, y, w, h); } // rectangle
   o(color: string, cx: number, cy: number, r: number, ry = r) { // disc or oval
     for (let y = Math.ceil(-ry); y <= ry; y++) { const half = Math.round(r * Math.sqrt(Math.max(0, 1 - (y / (ry + 0.4)) ** 2))); if (half > 0 || Math.abs(y) < ry) this.r(color, Math.round(cx) - half, Math.round(cy) + y, half * 2 + 1, 1); }
@@ -19,10 +19,10 @@ class Pencil {
   }
   s(color: string, x: number, y: number, rows: string) { rows.split('/').forEach((row, j) => { for (let i = 0; i < row.length; i++) if (row[i] === '#') this.r(color, x + i, y + j, 1); }); } // small shape
   sky(...colors: string[]) { // bands, with a row of checks between two colors
-    const h = SIZE / colors.length;
-    colors.forEach((color, i) => { const y = Math.round(i * h); this.r(color, 0, y, SIZE, SIZE - y); if (i) for (let x = 0; x < SIZE; x += 2) { this.r(color, x, y - 1, 1); this.r(colors[i - 1], x, y, 1); } });
+    const h = this.h / colors.length;
+    colors.forEach((color, i) => { const y = Math.round(i * h); this.r(color, 0, y, this.w, this.h - y); if (i) for (let x = 0; x < this.w; x += 2) { this.r(color, x, y - 1, 1); this.r(colors[i - 1], x, y, 1); } });
   }
-  dots(color: string, n: number, seed: number, from = 0, to = SIZE) { for (let i = 0; i < n; i++) { seed = (seed * 73 + 41) % 1009; const x = seed % SIZE; seed = (seed * 73 + 41) % 1009; this.r(color, x, from + (seed % (to - from)), 1); } }
+  dots(color: string, n: number, seed: number, from = 0, to = this.h) { for (let i = 0; i < n; i++) { seed = (seed * 73 + 41) % 1009; const x = seed % this.w; seed = (seed * 73 + 41) % 1009; this.r(color, x, from + (seed % (to - from)), 1); } }
   face(color: string, x: number, y: number, gap = 5) { this.r(color, x, y, 1, 2); this.r(color, x + gap, y, 1, 2); this.r(color, x + 2, y + 2, gap - 3, 1); } // two eyes and a small smile
 }
 

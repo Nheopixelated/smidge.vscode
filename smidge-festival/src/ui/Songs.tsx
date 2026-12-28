@@ -13,7 +13,8 @@ import { STYLES } from '../music/song';
 import { findSong, SONGS, vibeOf, type SongInfo, type Vibe } from '../music/songs';
 import type { SongBest } from '../settings';
 import { calm } from './count';
-import { coverColor, drawCover, drawDisc, SIZE } from './covers';
+import { coverColor, drawCover, drawDisc } from './covers';
+import { Picture } from './Picture';
 import { PixelText } from './PixelText';
 import { Back, Head } from './Screens';
 import './songs.css';
@@ -189,12 +190,6 @@ function bend(box: HTMLElement) {
     if (c.style.marginLeft !== x) c.style.marginLeft = x;
   });
 }
-
-const Picture = ({ id, draw, className }: { id: string; draw: (c: CanvasRenderingContext2D, id: string) => void; className: string }) => {
-  const canvas = useRef<HTMLCanvasElement>(null);
-  useLayoutEffect(() => { const c = canvas.current!.getContext('2d'); if (c) draw(c, id); }, [id, draw]);
-  return <canvas ref={canvas} className={className} width={SIZE} height={SIZE} aria-hidden="true" />;
-};
 
 // A long title goes on two or three lines that are about equally long
 function Lines({ text, most }: { text: string; most: number }) {
