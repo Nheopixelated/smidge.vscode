@@ -73,6 +73,7 @@ If a model has animations with these words in their names, the game plays them: 
 | `src/smidge` | Smidge's body, clothes and dance moves |
 | `src/ui` | Menus, score display and settings, the game's own font, and all covers and small pictures |
 | `test` | Automatic checks |
+| `robots` | Programs that play the finished game in a hidden browser and look for mistakes |
 
 Good places to start changing things: timing and difficulty names in `src/game/difficulty.ts`, note patterns in `src/game/chart.ts`, music styles at the top of `src/music/song.ts`, and the song list in `src/music/songs.ts`.
 

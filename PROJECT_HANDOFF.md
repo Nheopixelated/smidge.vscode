@@ -42,7 +42,7 @@ A good task prompt for this repository includes:
 2. **The files involved**, taken from section 2.
 3. **The design rules at risk**, taken from section 7. The one-clock rule and the honesty rules are the easiest to break by accident.
 4. **What finished means**, using this checklist:
-   - Game changes: `npm test` and `npm run build` pass in `smidge-festival`.
+   - Game changes: `npm test`, `npm run build` and `npm run robots` pass in `smidge-festival`.
    - Any change: `tools\build.ps1` passes and produces a new `cursed-arcade.vsix`.
    - User-visible changes: `version` in `package.json` is raised and the READMEs match.
    - This file is updated (see the last section).
@@ -57,6 +57,8 @@ A good task prompt for this repository includes:
 | Install the result | `code --install-extension cursed-arcade.vsix --force`, then reload the VS Code window | root |
 | Try the extension without installing | F5 (`.vscode/launch.json`) | root |
 | Test the game | `npm test` | `smidge-festival` |
+| Let robots play the built game | `npm run robots`, or with a name such as `npm run robots -- saves` | `smidge-festival` |
+| Play the packed game in a throwaway VS Code | `powershell -ExecutionPolicy Bypass -File robots\vscode.ps1` | `smidge-festival` |
 | Type check the game | `npm run check` | `smidge-festival` |
 | Build the game into the extension | `npm run build` | `smidge-festival` |
 | Pack the game into one file for friends | `node tools/share-game.js`, or with `--full` to include the recordings | root |
@@ -266,6 +268,7 @@ Game.pose() ──> Pose ──> motion() ──> block, .glb or .png Smidge
 | `public/smidge/` | Where a custom character file goes |
 | `public/songs/` | The two recordings as scripts holding base64 MP3 sound, and `LICENSE.txt` |
 | `test/` | 308 tests: music, songs, classics, recordings, charts, levels, judging and Smidge Power, coins and the daily song, the shop, looking back at a run, outfits, movement, settings, grades, the font, the seven places, random play |
+| `robots/` | Programs that play the built game in a hidden Edge window: frame rate, random input, saves, endings, previews, hammering, Endless, five lanes, pictures of every screen, and a run in a separate VS Code. See its README |
 | `vite.config.ts` | Builds into `../media/festival` as a plain script |
 
 ---
@@ -381,7 +384,7 @@ No confirmed bug is open. Everything found in the 2026-12-28 review was fixed in
 
 ### Gaps in testing and upkeep
 
-- **Browser and VS Code test scripts are not in the repository.** The robot player, the random-input test, the dashboard test, the sound measurements and the full VS Code test were written in a temporary folder that can be cleared at any time.
+- **The robots need Windows, Microsoft Edge and a graphics card**, and take about 5 minutes. They do not run on GitHub. The sound measurements (loudness, stereo width) are still not in the repository.
 - **No automated checks run on GitHub**, and there is no linter or type check for the extension's JavaScript.
 - **Nothing detects an outdated game build.** A test checks that the files exist, not that they match the source. Always run both builds in order after a game change.
 - **Licensing is incomplete.** `package.json` says MIT but there is no `LICENSE` file, and the built game contains no licence notices for the libraries bundled into it, such as React and Three.js. Resolve this before publishing.
@@ -526,7 +529,7 @@ Smidge's colours and the pixel alphabet exist in both `media/mascot.js` and the 
 These are recommendations, not approved work. Confirm with the owner before starting.
 
 1. **Get the owner's verdict on sound and timing.** Ask for a few songs on two difficulties. Tune styles in `song.ts`, instruments in `synth.ts` and windows in `difficulty.ts`.
-2. **Move the useful temporary test scripts into the repository**, for example `smidge-festival/test/browser/`, before they are cleared. The most valuable are the headless Edge driver, the robot player, the random-input test and the VS Code test.
+2. **Let the owner take their scores to another computer**: a save file to export and import. The storing side must check an imported purse, because purchases depend on it.
 3. **Make one command build everything**: game tests, game build, extension tests, packing. This removes the risk of shipping an outdated game.
 4. **Add a GitHub check** that runs both test suites on Windows for each push.
 5. **Sort out licences** if the project will be shared: add a `LICENSE` file and notices for bundled libraries.
