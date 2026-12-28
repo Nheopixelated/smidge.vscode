@@ -17,6 +17,7 @@ npm run robots -- saves     only one
 | `five` | The fifth lane, and that its records stay apart |
 | `saves` | Old, broken and new saves, and two tabs |
 | `savefile` | Saving your game to a file and loading it on an empty computer |
+| `taptest` | The tap test finds a delay of 70 ms |
 | `endless` | The note after each song, and Speed climb |
 | `preview` | Previews in the song list |
 | `end` | Awkward moments in the last seconds of a song |
