@@ -1,7 +1,7 @@
 # Project handoff: The Cursed Arcade and Smidge Festival
 
 **Audience:** an AI assistant taking over as technical reviewer and prompt engineer.
-**Last updated:** 2026-12-29, for extension v1.14.2 and game v1.10.1.
+**Last updated:** 2026-12-29, for extension v1.15.0 and game v2.0.0.
 **State:** complete and working. Nothing is half-built. See section 4 for what comes next.
 
 This repository holds two connected products:
@@ -254,13 +254,14 @@ Game.pose() ──> Pose ──> motion() ──> block, .glb or .png Smidge
 | `src/game/difficulty.ts` | Names, colours, timing windows, `charge` (the Smidge Power fill rate) and `strayCost` (the price of many stray presses) |
 | `src/game/input.ts` | Keyboard to lanes and the Smidge Power key, with exact press times |
 | `src/game/store.ts` | Small observable store and React hook |
-| `src/scene/Stage.ts` | Renderer, camera, bloom, automatic sharpness reduction |
-| `src/scene/highway.ts` | Road shader, notes (instanced), pads, key letters in the game's pixels, and a road border per place (`BORDERS`) |
+| `src/scene/Stage.ts` | Renderer, camera (low at READY, rises into place, a small lift at a high combo), bloom, automatic sharpness reduction |
+| `src/scene/highway.ts`, `drums.ts` | The road (a material and a border per place), notes, ribbons, pads and key tags, all instanced. `drums.ts` holds only shapes and paint: drums, the sign of each lane (`SIGNS`), ribbon, end cap, pad frame |
 | `src/scene/backdrop.ts` | Loads a place in small steps, moves the roadside, singer stage and landmarks, and wakes the world up as the combo grows (`wake`, `party`) |
-| `src/scene/places/` | One file per place: `market`, `forest`, `neon`, `toys`, `castle`, `sky`, `street`. `index.ts` says which style is played where, `place.ts` describes what a place is made of, `build.ts` turns boxes into one mesh, `kit.ts` holds shared props, `square.ts` is the square before the singer's stage |
+| `src/scene/places/` | (`people.ts`: bystanders with jobs, `party.ts`: the bunting.) One file per place: `market`, `forest`, `neon`, `toys`, `castle`, `sky`, `street`. `index.ts` says which style is played where, `place.ts` describes what a place is made of, `build.ts` turns boxes into one mesh, `kit.ts` holds shared props, `square.ts` is the square before the singer's stage |
 | `src/scene/paint.ts` | The shaders for everything solid and for the ground, shared by all places, with one light and one fog |
 | `src/scene/folk.ts`, `air.ts` | The people (they wave, clap, dance and gasp at a broken combo); fireflies, rain, birds, rising lanterns and fireworks |
-| `src/scene/effects.ts` | Reused pool of 1,400 sparks and 20 rings |
+| `src/scene/effects.ts` | `Sparks`: what a hit looks like (a mark on the pad per judgment, chips), paper poppers at combo milestones, and the ending of a song without a miss. One reused pool of bits |
+| `src/scene/force.ts` | `FORCE`: how hard each style pushes lights, camera and sparks, 0 to 1 |
 | `src/scene/aura.ts` | `Aura`: the glow, floating squares and ground ring around Smidge during Smidge Power |
 | `src/scene/blocks.ts`, `view.ts` | Coloured-box geometry helper; the per-frame `View` type and lane sizes |
 | `src/smidge/config.ts` | `MY_SMIDGE`: the one line to change for a custom character |
@@ -274,13 +275,16 @@ Game.pose() ──> Pose ──> motion() ──> block, .glb or .png Smidge
 | `src/ui/Card.tsx`, `card.css` | The stamp card screen (`Screen` `card`, opened from the Play screen) |
 | `src/ui/Dress.tsx`, `dress.css` | The dressing room: paint, everything the player owns, kept looks, and the *Road* tab. It borrows the boxes of the shop |
 | `src/ui/Shop.tsx`, `Coins.tsx` | The shop, whose pictures are drawn from the same blocks Smidge wears, each in a box in the color of its rarity; a number with a Smidget |
-| `src/ui/Hud.tsx`, `PixelText.tsx`, `festival.css` | Score board, song ticket and ribbons while playing; pixel lettering for titles; styling (`songs.css` and `shop.css` belong to their screens)
+| `src/ui/Hud.tsx`, `hud.css` | Everything on the screen while playing: wooden score sign, song ticket, judgment, combo with its pennant, the ten lanterns of Smidge Power, tips, the words at the end |
+| `src/ui/boards.css`, `shelves.tsx` | The own look of every menu (workbench, wardrobe, prize table, paper booklet, stall): colors are overridden per screen through the variables of `.place`. `Shelf`, `Town` and the shop's `Keeper` are drawn by code |
+| `src/ui/PixelText.tsx`, `festival.css` | Pixel lettering; styling shared by all menus (`songs.css`, `shop.css`, `dress.css`, `card.css` belong to their screens) |
+| `src/comfort.ts` | `calm.matches`: fewer movements, asked for in Windows or in VS Code. Always read it, never cache it |
 | `src/ui/font.ts` | "Smidge", the game's own font. The letters are drawn in code and turned into a real font when the game starts, because the security policy allows no font files. Sharp only at 16, 24 and 32 pixels |
 | `src/ui/covers.ts`, `scenes.ts`, `medal.ts`, `Picture.tsx` | Pixel pictures drawn by code: a 32 × 32 cover for every song and for Endless, the pictures on menu boxes and help cards, the ribbon for each grade; the component that shows them |
 | `src/ui/Intro.tsx`, `MadeBy.tsx`, `count.ts` | The short intro, the "Developed by Nheopix" box, a number that counts up |
 | `public/smidge/` | Where a custom character file goes |
 | `public/songs/` | The two recordings as scripts holding base64 MP3 sound, and `LICENSE.txt` |
-| `test/` | 335 tests: music, songs, classics, recordings, charts, levels, judging and Smidge Power, coins and the daily song, the shop, looking back at a run, the race against your best, the stamp card, outfits, movement, settings, grades, the font, the seven places, random play |
+| `test/` | 364 tests: music, songs, classics, recordings, charts, levels, judging and Smidge Power, coins and the daily song, the shop, looking back at a run, the race against your best, the stamp card, outfits, movement, settings, grades, the font, the seven places, the road (nothing leaves its lane, notes stay readable on every road), random play |
 | `robots/` | Programs that play the built game in a hidden Edge window: frame rate, random input, saves, endings, previews, hammering, Endless, five lanes, the stamp card, the restart key, the first song, pictures of every screen, and a run in a separate VS Code. See its README |
 | `vite.config.ts` | Builds into `../media/festival` as a plain script |
 
@@ -340,7 +344,12 @@ Game.pose() ──> Pose ──> motion() ──> block, .glb or .png Smidge
 - **Race against your best** (v1.12.0): the song ticket shows how far you are ahead or behind. Only the final score of a best run is saved, not its course, so `paceOf()` assumes it earned points in the same rhythm as a run without a slip and without Smidge Power. It is therefore a fair guide and not a recording. In Endless the line counts down to the best score. Passing the best shows a ribbon and from then on the real lead.
 - **Smidge teaches the first song** (v1.13.0): while a save has no best score at all, each run gets a `Coach`. It shows one tip at a time in a speech bubble (`Hud.tip`, `.says`): the key of the next note until three are hit, then long notes, doubles, Smidge Power and extra presses, each when it first matters. A tip ends when the player has done it, or after four tries. Nothing is stored for this. New players also start on Easy in Song Select.
 - **Hold R to restart** (v1.13.0): 0.45 seconds, only in a picked song while playing or counting down (`Game.canRetry`, `Retry` in `Hud.tsx`). It is off when R is one of the player's own keys, in Endless, and once the last note is judged, so nobody loses a finished run.
-- **Judgment and combo stand beside the road** (v1.13.0), right-aligned to its left edge (`--edge` in `festival.css`). In windows narrower than 700 px or taller than 6:5 there is no room, so they go under the score.
+- **Judgment, combo and Smidge Power stand beside the road** (v1.13.0, lanterns since v1.15.0), right-aligned to its left edge (`--edge` in `hud.css`). In windows narrower than 700 px or taller than 6:5 there is no room, so they go under the score. The judgment is loud only when it changes or for a Miss, and points show only during Smidge Power, so that ordinary hits stay quiet.
+- **Festival drums** (v1.15.0, the owner's choice): a note is a drum in the color of its lane with a sign of its own (star, spark, moon, wave, sun), so lanes differ without color too. Long notes are woven ribbons with a real end; doubles are tied by a rope; missed drums turn grey. The held drum stays on its pad.
+- **Big moments in four steps**: note, Perfect, combo milestone (`MILESTONE` in `Game.ts`: a pennant at the combo, poppers beside the road), and a song without a miss (`Hud.finale`, `Stage.finale()`: a drum roll down the road, words, gold paper; for All Perfect in Runner mode also a star built from stones out of the lanes).
+- **The drums reach the world** (v1.15.0): `kick` and `snare` of the music are in `View`; lamps, bunting, crowd and camera answer them, as strongly as `FORCE` allows for the style.
+- **`phew`** (v1.15.0): after more than three seconds of a dense passage without a miss, Smidge looks round, wipes his forehead and raises a fist, at most every 20 seconds.
+- **VS Code's own wishes count** (v1.15.0): *Reduce Motion* and the high contrast themes work in the game too.
 - **Stamp card** (v1.12.0): all songs as covers on one sheet of paper, one sheet per difficulty. A finished song carries its grade, a full combo is gold. Pressing a cover opens it in the song list. The first finish of a song says "New stamp" in the results instead of "New best!".
 - **Song order**: usual, easiest first, or not finished first.
 - **Scoring**: Perfect 100, Great 75, Good 50. The multiplier rises every 10 notes to ×4. Holds pay 120 points a second before the multiplier. Releasing a hold early only stops the pay.
@@ -365,9 +374,20 @@ Game.pose() ──> Pose ──> motion() ──> block, .glb or .png Smidge
 
 ## 4. Features currently being developed
 
-None half-built. The owner gave a standing order on 2026-12-28: keep improving the game (looks first), test, commit and push each piece. Finished from that list: the save file, the browser robots, a new Endless screen, the tap test, the race against your best, the stamp card, the poster on the dashboard, the dressing room, the rebuilt worlds and the new companion.
+None half-built. The owner gave a standing order on 2026-12-28: keep improving the game (looks first), test, commit and push each piece. Finished from that list: the save file, the browser robots, a new Endless screen, the tap test, the race against your best, the stamp card, the poster on the dashboard, the dressing room, the rebuilt worlds the new companion, and the visual overhaul of v1.15.0.
 
 **Not now: publishing the extension.** The owner said on 2026-12-28 that it is too unpolished to publish as a plugin and that they still want to do a lot in the game. Do not prepare a store listing until they ask.
+
+### Later, only as an idea: online features
+
+The owner mentioned profiles, leaderboards, a website and friends for some later day and asked for **no backend now**. A sensible order, when they ask for it:
+
+1. **A website with the browser build**, read-only and without accounts. The game already runs from one folder.
+2. **Sharing without a server**: a result as a picture or a short code that a friend can paste to race against (`paceOf()` already races against a number).
+3. **Accounts** only when there is something to keep online. Use a ready-made login, store no passwords. The save file format (`backup.ts`) with its "best of both" rule is the merge rule to reuse.
+4. **Leaderboards** last: scores are worked out on the player's computer and can be faked. They need the song's seed, the key presses and a server that replays them through `Judge`, which has no graphics and can run in Node.
+
+The security policy of the webview blocks all network requests today. That is a promise to the player, so opening it needs the owner's clear yes.
 
 ### Still open: the owner's verdict
 
@@ -425,6 +445,7 @@ Git history begins on 2026-12-27 with v1.3.0, so earlier work is not recorded th
 
 | Commit | Version | What changed |
 | --- | --- | --- |
+| Commit titled "Release Cursed Arcade 1.15.0" and the commits before it | 1.15.0 | Smidge Festival 2.0.0: visual overhaul of road, notes, hits, places, display, menus (details below) |
 | Commit titled "Release Cursed Arcade 1.14.2" and the commits before it | 1.14.2 | Smidge Festival 1.10.1: two layout fixes for narrow windows (details below) |
 | Commit titled "Release Cursed Arcade 1.14.1" and the commits before it | 1.14.1 | The earlier dashboard, theme and file icons are back; the new companion stays (details below) |
 | Commit titled "Release Cursed Arcade 1.14.0" and the commits before it | 1.14.0 | The panels, theme and icons in the style of the game; week chart, bottom bar, first-steps guide; Smidge Festival 1.10.0 (details below) |
@@ -444,6 +465,21 @@ Git history begins on 2026-12-27 with v1.3.0, so earlier work is not recorded th
 | `f247596` | 1.4.0 | Finished the game and connected it to the dashboard: `src/festival.js`, the card, and the build into `media/festival` |
 | `623303a` | 1.3.0 | Added `.gitignore` and the unfinished game source |
 | `557845a` | 1.3.0 | First upload of the extension |
+
+Changed in 1.15.0 (game 2.0.0):
+
+The owner asked for a visual overhaul: the game should look handmade instead of generated, gameplay first. The direction is "a night market built by hand": wood, paper, cloth, paint and lantern light. **Light is a reward**: nothing glows by itself, only pads being hit, held ribbons, lanterns and Smidge Power. Note timing, charts, points, prices, ids, saves and settings did not change.
+
+- **Road and hits**: drums, ribbons, wooden pads that really dip, a road material and border per place, marks per judgment that stay inside their lane, a new ending for songs without a miss.
+- **World**: each of the seven places has its own light, sky, haze and neutral colors, where purple used to be everywhere. Things keep time with the drums (`paint.ts`, `air.ts`): signs, mill wheels, wind-up keys, flames, steam. Bystanders have jobs (`places/people.ts`). At combo 25 light runs along the lamps, at 50 bunting unfolds (`places/party.ts`), at every 100 there are fireworks. `world.test.ts` limits lamps to three gentle rises a second.
+- **Display**: a wooden score sign, ten lanterns for Smidge Power beside the road, a pennant for combo milestones instead of a big box, quieter ordinary hits.
+- **Menus**: every screen has its own material, a shopkeeper who reacts, a prize table in the results. Shop logic is untouched.
+- **Smidge**: his steps carry weight, and he looks round after a hard passage.
+- **Fixed on the way**: with reduced motion the 3-2-1, GO! and the ending words vanished at once; the arrow keys on the road were hard to tell apart; the shop tabs slid under the Smidgets counter at 480 px.
+
+Checked: type check clean, 364 of 364 game tests, 35 of 35 extension tests. All 21 browser robot runs passed at the first try on the final build, one at a time. The run in a real, separate VS Code (`robots/vscode.ps1`) passed all 17 checks. The speed robot measured 143.4 frames a second before and 143.6 after for the road, 143.1 with the places; the 144 Hz screen caps this, so it shows no visible slowdown rather than no extra cost. Looked at in pictures: all seven places in both modes with four and five lanes, menus at 480 to 1920 px, all endings, reduced motion, high contrast, low effects, note speed 1 and 10, black notes, a white road, arrow keys and long key names.
+
+Known and small: at 480 by 640 px the combo pennant can touch the title cloth for a moment. When Endless changes to a bright place, the haze is quite light for a moment. Not checked: a screen reader, a slower computer, and by anybody's eyes in motion (flicker of ribbons at high note speed). The owner has not given a verdict on the new look yet.
 
 Changed in 1.14.2 (game 1.10.1):
 
@@ -613,6 +649,8 @@ Notes for 1.5.0 and older are in this file's Git history (last included in the c
 - **Separate CSS file and classic script.** The webview's security policy blocks styles injected by JavaScript, hence `cssCodeSplit: false`. Browsers refuse module scripts opened from a folder, hence the IIFE format.
 - **Saved data is always cleaned on load** by `cleanSettings()` and `cleanBests()`. A new setting needs a default, a cleaning rule and a control.
 - **Reused objects.** Notes and particles are instanced or pooled, and HUD animations replay on the same element, to avoid creating objects during play.
+- **Nothing glows by itself.** `matte()` in `drums.ts` keeps every note color below the bloom limit of `Stage.ts`. `highway.test.ts` checks that, that nothing leaves its lane, and a contrast of at least 3:1 between every note color preset and every road preset in all seven places. A new road or color preset has to pass it.
+- **An animation that hides something needs a rule for reduced motion.** `festival.css` ends every animation at once there, so a sign that fades out with a delay would never be seen (see `.finale, .count`).
 - **Comfort.** Lights change slowly and never flash quickly. Reduced motion limits camera movement and character spins.
 
 ### Intentional duplicates
