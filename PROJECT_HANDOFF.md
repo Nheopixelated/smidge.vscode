@@ -417,6 +417,8 @@ Git history begins on 2026-12-27 with v1.3.0, so earlier work is not recorded th
 | `623303a` | 1.3.0 | Added `.gitignore` and the unfinished game source |
 | `557845a` | 1.3.0 | First upload of the extension |
 
+Changed since 1.10.0, not released yet: the results of Endless show a setlist (`Results.setlist`, written by `Game.note()`), every song with its grade and the one you stopped in. The label "Smidge Power" is hidden while it runs, and the tag of the Daily song no longer covers the title.
+
 Changed in 1.10.0 (game 1.6.0):
 
 1. Save file and tap test (rules in section 3). `mergePurses` exists twice, in `coins.ts` and `festival.js`. Change both together.
