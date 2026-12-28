@@ -44,6 +44,7 @@
 /* From this lantern on you may use them: a red pennant hangs on the rope before it */
 .lamp.from-here { margin-left: calc(var(--lamp) * 0.45); } .lamp.from-here::before { left: calc(var(--lamp) * -0.8); } .power-filling .from-here i { position: absolute; left: calc(var(--lamp) * -0.8); top: calc(var(--px) * -2); width: calc(var(--px) * 2); height: calc(var(--px) * 4); background: var(--cream); box-shadow: 0 0 0 2px var(--drop); }
 .power-say { display: flex; align-items: center; gap: 9px; height: 24px; font-size: var(--small); font-weight: 700; } .power-say span { color: var(--cream); } .power-say .pixel { font-size: var(--px-label); } .power-say kbd { max-width: 110px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; background: var(--ink); color: var(--cream); box-shadow: none; }
+.power-filling .power-say { width: 100%; justify-content: center; } /* the road is wider down here, so away from its edge */
 .power-ready { --fill: var(--gold); } .power-ready .power-say { height: 30px; padding: 0 10px 0 5px; background: var(--gold); color: var(--ink); box-shadow: 0 4px var(--drop); animation: hop 0.24s steps(4); } .power-ready .pixel-shadow { display: none; }
 .power-ready .lit { animation: sway 0.9s calc(var(--n) * 0.07s) steps(4) infinite alternate; }
 .power-active { --fill: var(--pink); } .power-active .power-say { color: var(--pink); } .power-active .power-say .pixel { font-size: var(--px-name); } .power-ending { --fill: var(--cream); } .power-ending .power-say { color: var(--cream); }
@@ -76,6 +77,7 @@
 /* ---------- A whole song without a miss ---------- */
 .finale { position: absolute; inset: 0; display: grid; align-content: center; justify-items: center; gap: 0.28em; padding-top: 12vh; font-size: min(120px, 10vw); color: var(--cream); animation: leave 0.25s 3s steps(4) forwards; }
 .finale p { display: flex; gap: 0.2em; } .finale span { animation: stamp-in 0.2s calc(0.25s + var(--n) * 0.06s) steps(4) backwards; } .finale-perfect { color: var(--gold); } .finale-perfect p:first-child { color: var(--cream); }
+.with-singer .finale { align-content: end; padding: 0 0 9vh; } /* he is in the middle there, and it is his moment too */
 @keyframes stamp-in { from { transform: scale(2.4); opacity: 0; } 60% { transform: scale(0.9); opacity: 1; } } @keyframes leave { to { transform: translateY(-3vh); opacity: 0; } }
 
 /* The key fills with gold while you hold it */
