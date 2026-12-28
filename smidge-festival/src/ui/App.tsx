@@ -2,11 +2,12 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Game, Screen } from '../game/Game';
 import { useStore } from '../game/store';
 import { CardScreen } from './Card';
+import { Customize, DressScreen } from './Dress';
 import { HudView } from './Hud';
 import { Intro } from './Intro';
 import { MadeBy } from './MadeBy';
 import { PixelText } from './PixelText';
-import { Credits, Customize, Help, Main, ModeScreen, Paused, Play, ResultsScreen, SettingsScreen, Title } from './Screens';
+import { Credits, Help, Main, ModeScreen, Paused, Play, ResultsScreen, SettingsScreen, Title } from './Screens';
 import { ShopScreen } from './Shop';
 import { SongsScreen } from './Songs';
 
@@ -27,7 +28,7 @@ export function App({ game }: { game: Game }) {
       {screen === 'countdown' && <div className="count" key={count} role="status"><span className="unseen">{count}</span><i aria-hidden="true"><PixelText text={String(count)} /></i></div>}
       {/* The board stays while the screens change, so only what is written on it moves */}
       {screen !== 'playing' && screen !== 'countdown' && <div className={`place at-${screen}`}><i className="board" /><Menu key={screen} game={game} way={trail.way}>{{
-        title: <Title game={game} />, main: <Main game={game} />, mode: <ModeScreen game={game} />, card: <CardScreen game={game} />, songs: <SongsScreen game={game} />, shop: <ShopScreen game={game} />, play: <Play game={game} />, customize: <Customize game={game} />,
+        title: <Title game={game} />, main: <Main game={game} />, mode: <ModeScreen game={game} />, card: <CardScreen game={game} />, songs: <SongsScreen game={game} />, shop: <ShopScreen game={game} />, play: <Play game={game} />, dress: <DressScreen game={game} />, customize: <Customize game={game} />,
         settings: <SettingsScreen game={game} />, help: <Help game={game} />, credits: <Credits game={game} />, paused: <Paused game={game} />, results: <ResultsScreen game={game} />
       }[screen]}</Menu></div>}
       {!inRun && <MadeBy on={screen} />}
@@ -83,7 +84,7 @@ function EscapeKey({ game }: { game: Game }) {
         case 'songs': return game.go(game.ui.get().loading ? 'songs' : 'mode'); // the first Esc only stops loading
         case 'play': case 'card': return game.go('mode');
         case 'results': return game.go(game.ui.get().results?.song ? 'songs' : 'main');
-        case 'mode': case 'shop': case 'customize': case 'help': case 'credits': return game.go('main');
+        case 'mode': case 'shop': case 'dress': case 'customize': case 'help': case 'credits': return game.go('main');
         case 'settings': return game.go(game.ui.get().back);
       }
     };

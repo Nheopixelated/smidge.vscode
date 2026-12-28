@@ -61,7 +61,7 @@ export const Main = ({ game }: P) => (
     <nav className="boxes" data-grid>
       <Item game={game} box="large" first label="Play" note={`${SONGS.length} songs and Endless`} onClick={() => game.go('mode')}><Scene id="play" /></Item>
       <Item game={game} box="half" label="Shop" onClick={() => game.go('shop')}><Scene id="shop" /><Coins n={balance(useStore(game.ui).purse)} /></Item>
-      <Item game={game} box="half" label="Customize" onClick={() => game.go('customize')}><Scene id="customize" /></Item>
+      <Item game={game} box="half" label="Customize" onClick={() => game.go('dress')}><Scene id="customize" /></Item>
       <Item game={game} box="small" label="Settings" onClick={() => game.go('settings', 'main')}><Icon d={KNOBS} /></Item>
       <Item game={game} box="small" label="How to play" onClick={() => game.go('help')}><Icon d={ASK} /></Item>
       <Item game={game} box="small" label="Credits" onClick={() => game.go('credits')}><Icon d={LOVE} /></Item>
@@ -458,8 +458,8 @@ const ModePick = ({ game }: P) => {
   ))}</div>;
 };
 
-// Everything about looks. Customize is this, and so is a page of the settings
-const Looks = ({ game }: P) => <><ModePick game={game} /><div className="two"><MovesRow game={game} /><GlowRow game={game} /></div><HighwayColors game={game} /><NoteColors game={game} /></>;
+// The road, and how he moves. A tab of Customize is this, and so is a page of the settings
+export const Looks = ({ game }: P) => <><ModePick game={game} /><div className="two"><MovesRow game={game} /><GlowRow game={game} /></div><HighwayColors game={game} /><NoteColors game={game} /></>;
 
 // Press along with a steady tick. Every press leaves a mark, and the middle one is your timing
 function TapPage({ game, close }: P & { close: () => void }) {
@@ -539,15 +539,8 @@ export const SettingsScreen = ({ game }: P) => {
         {page === 'looks' && <><Choice<Effects> label="Visual effects" hint="Choose Low if the game stutters" value={s.effects} options={[['low', 'Low'], ['medium', 'Medium'], ['high', 'High']]} onChange={(effects) => game.change({ effects })} /><Looks game={game} /></>}
         {page === 'file' && <SaveFile game={game} />}
       </div>
-      <div className="foot"><Back game={game} to="back" />{page !== 'file' && <button className="small-button" onClick={() => game.change({ ...DEFAULTS, keys: [...DEFAULTS.keys], noteColors: [...DEFAULTS.noteColors], outfit: s.outfit })}>Reset settings</button>}</div>
+      <div className="foot"><Back game={game} to="back" />{page !== 'file' && <button className="small-button" onClick={() => game.change({ ...DEFAULTS, keys: [...DEFAULTS.keys], noteColors: [...DEFAULTS.noteColors], outfit: s.outfit, looks: s.looks })}>Reset settings</button>}</div>
     </div>
   );
 };
 
-export const Customize = ({ game }: P) => (
-  <div className="sheet looks">
-    <Head title="Customize" />
-    <div className="body" data-grid=""><Looks game={game} /></div>
-    <div className="foot"><Back game={game} /></div>
-  </div>
-);

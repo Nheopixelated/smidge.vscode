@@ -1,4 +1,4 @@
-// The shop: other hats, colors and accessories every day, and the closet with everything you own.
+// The shop: other hats, colors and accessories every day. What you own hangs in the dressing room (Dress.tsx).
 // Rest on something to see it on Smidge.
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { balance } from '../game/coins';
@@ -6,15 +6,15 @@ import type { Game } from '../game/Game';
 import { countdown, daysUntil, PRICES, rarityOf, shopOn } from '../game/shop';
 import { useStore } from '../game/store';
 import type { Block } from '../scene/blocks';
-import { bodyBlocks, DEFAULT_OUTFIT, findItem, ITEMS, type Item, type Skin, type Slot } from '../smidge/outfits';
+import { bodyBlocks, DEFAULT_OUTFIT, findItem, ITEMS, skinOf, type Item, type Outfit, type Skin, type Slot } from '../smidge/outfits';
 import { Coins, smidgets } from './Coins';
 import { useCount } from './count';
 import { PixelText } from './PixelText';
 import { Back, Head } from './Screens';
 import './shop.css';
 
-type Tab = 'today' | 'mine' | 'all';
-const TABS: [Tab, string][] = [['today', 'Today'], ['mine', 'My closet'], ['all', 'Everything']];
+type Tab = 'today' | 'all';
+const TABS: [Tab, string][] = [['today', 'Today'], ['all', 'Everything']];
 const KINDS: [Slot, string][] = [['hat', 'Hats'], ['color', 'Colors'], ['face', 'For his face'], ['body', 'For his body']];
 const PAID = [0, 1, 2, 3]; // the coins that drop on what you buy
 const GEM = 'M2 0h3v1h1v1h1v1h-1v1h-1v1h-1v1h-1v-1h-1v-1h-1v-1h-1v-1h1v-1h1z';
@@ -39,10 +39,10 @@ const WALLS: Record<string, string> = {
   legendary: wall((x, y) => Math.floor((Math.atan2(19 - y, x) / Math.PI) * 13) % 2 === 0),
   special: wall((x, y) => Math.hypot(x, y - 11) < 8 || STARS.some(([sx, sy]) => Math.abs(x - sx - 0.5) + Math.abs(y - sy - 0.5) < 1.5))
 };
-const Wall = ({ rarity }: { rarity: string }) => <svg className="shop-wall" viewBox={`0 0 ${WALL_W} ${WALL_H}`} preserveAspectRatio="xMidYMax slice" aria-hidden="true" shapeRendering="crispEdges"><path d={WALLS[rarity]} fill="currentColor" /></svg>;
+export const Wall = ({ rarity }: { rarity: string }) => <svg className="shop-wall" viewBox={`0 0 ${WALL_W} ${WALL_H}`} preserveAspectRatio="xMidYMax slice" aria-hidden="true" shapeRendering="crispEdges"><path d={WALLS[rarity]} fill="currentColor" /></svg>;
 const Flag = () => <svg className="shop-flag" viewBox="0 0 11 15" aria-hidden="true" shapeRendering="crispEdges"><path d="M0 0h11v15h-2v-1h-2v-1h-3v1h-2v1h-2z" fill="var(--stamp)" /><path d="M5 3h1v2h3v1h-1v1h-1v1h1v2h-1v-1h-3v1h-1v-2h1v-1h-1v-1h-1v-1h3z" fill="var(--cream)" /></svg>; // the two big ones are the stars of the day
-const Check = () => <svg viewBox="0 0 8 7" aria-hidden="true" shapeRendering="crispEdges"><path d="M7 0h1v2h-1v1h-1v1h-1v1h-1v1h-1v1h-1v-1h-1v-1h-1v-2h1v1h1v1h1v-1h1v-1h1v-1h1v-1h1z" fill="currentColor" /></svg>;
-const Gem = () => <svg viewBox="0 0 7 6" aria-hidden="true" shapeRendering="crispEdges"><path d={GEM} fill="currentColor" /></svg>;
+export const Check = () => <svg viewBox="0 0 8 7" aria-hidden="true" shapeRendering="crispEdges"><path d="M7 0h1v2h-1v1h-1v1h-1v1h-1v1h-1v1h-1v-1h-1v-1h-1v-2h1v1h1v1h1v-1h1v-1h1v-1h1v-1h1z" fill="currentColor" /></svg>;
+export const Gem = () => <svg viewBox="0 0 7 6" aria-hidden="true" shapeRendering="crispEdges"><path d={GEM} fill="currentColor" /></svg>;
 const Bar = ({ have, need }: { have: number; need: number }) => <i className="shop-bar" aria-hidden="true"><i style={{ width: `${Math.min(100, (have / need) * 100)}%` }} /></i>;
 
 // A flat picture made from the very same blocks he wears, so it always matches
@@ -56,6 +56,19 @@ function Picture({ item }: { item: Item }) {
   const top = Math.max(...list.map(([, y, , , h]) => y + h)) + 1, wide = Math.max(...list.map(([x, , , w]) => Math.abs(x) + w / 2)) + 1, high = Math.max(17, top - FROM[item.slot]);
   return (
     <svg className="shop-picture" viewBox={`${-wide} ${-FROM[item.slot] - high} ${wide * 2} ${high}`} preserveAspectRatio="xMidYMax" aria-hidden="true">
+      {list.sort((a, b) => near(a) - near(b)).map(([x, y, , w, h, , color], i) => <rect key={i} x={x * side - w / 2} y={-y - h} width={w} height={h} fill={color} />)}
+    </svg>
+  );
+}
+
+// Smidge in a whole outfit, out of the same blocks. `close`: the part that matters, so it can be big
+export function Wearing({ outfit, close }: { outfit: Outfit; close?: Slot }) {
+  const hat = findItem(outfit.hat)?.hat, body = findItem(outfit.body)?.extra, face = findItem(outfit.face)?.extra, side = close === 'body' && body?.behind ? -1 : 1;
+  const list = [...bodyBlocks(skinOf(outfit)), ...FACE, ...lift(hat?.base ?? [], 18.4), ...lift(hat?.tip ?? [], 18.4 + (hat?.bend ?? 0)), ...[face, body].flatMap((e) => [...(e?.blocks ?? []), ...lift(e?.flap ?? [], e?.from?.[1] ?? 0, e?.from?.[2])])];
+  const near = ([, , z, , , d]: Block) => z * side + d / 2, low = close === 'hat' ? 9 : close === 'face' ? 1.5 : -3, top = close === 'color' || close === 'face' || close === 'body' ? 23 : 37;
+  const wide = Math.max(17, ...(close === 'body' ? list.map(([x, , , w]) => Math.abs(x) + w / 2 + 1) : []));
+  return (
+    <svg className="shop-picture" viewBox={`${-wide} ${-top} ${wide * 2} ${top - low}`} preserveAspectRatio="xMidYMax" aria-hidden="true">
       {list.sort((a, b) => near(a) - near(b)).map(([x, y, , w, h, , color], i) => <rect key={i} x={x * side - w / 2} y={-y - h} width={w} height={h} fill={color} />)}
     </svg>
   );
@@ -169,7 +182,7 @@ export const ShopScreen = ({ game }: { game: Game }) => {
   };
   const help = () => {
     if (news) return news;
-    if (!at) return tab === 'today' ? 'Rest on something to see it on Smidge.' : tab === 'mine' ? 'Everything here is yours. Press something to wear it.' : 'Everything there is, and when you can get it.';
+    if (!at) return tab === 'today' ? 'Rest on something to see it on Smidge.' : 'Everything there is, and when you can get it.';
     if (worn(at)) return at.id === DEFAULT_OUTFIT.color ? 'Smidge wears this now.' : 'Press again to take it off.';
     if (game.owns(at)) return 'This is yours. Press to wear it.';
     if (at.goal) return `Can't be bought. ${at.goal.text} to get it (${Math.min(at.goal.need, at.goal.have(feats))} of ${at.goal.need}).`;
@@ -196,8 +209,8 @@ export const ShopScreen = ({ game }: { game: Game }) => {
       </button>
     );
   };
-  const lists = KINDS.map(([slot, name]) => { const all = ITEMS.filter((i) => i.slot === slot), yours = all.filter((i) => game.owns(i)); return { name, items: tab === 'all' ? all : yours, count: `${yours.length} of ${all.length} yours` }; });
-  const top = lists.find((l) => l.items.length)?.items[0];
+  const lists = KINDS.map(([slot, name]) => { const all = ITEMS.filter((i) => i.slot === slot), yours = all.filter((i) => game.owns(i)); return { name, items: all, count: `${yours.length} of ${all.length} yours` }; });
+  const top = lists[0].items[0];
 
   return (
     <div className="shop" ref={box}>
@@ -205,7 +218,7 @@ export const ShopScreen = ({ game }: { game: Game }) => {
       <div className="shop-bar-row">
         <div className="tabs" role="group" aria-label="What to look at">{TABS.map(([id, name]) => (
           <button key={id} className="tab shop-tab" aria-pressed={tab === id} onClick={() => { game.click(); setWay(TABS.findIndex(([t]) => t === id) < TABS.findIndex(([t]) => t === tab) ? 'walk-left' : 'walk-right'); setTab(id); setSeen(soldId); look(null); }}>{name}</button>
-        ))}</div>
+        ))}<button className="tab shop-tab" onClick={() => { game.click(); game.go('dress'); }}>My closet</button></div>
         {tab === 'today' && <Sign game={game} />}
       </div>
       {tab === 'today' ? (
@@ -218,7 +231,7 @@ export const ShopScreen = ({ game }: { game: Game }) => {
       ) : (
         <div className={`shop-items ${way}`} key={tab}>{lists.map(({ name, items, count }) => (
           <section key={name}><div className="shop-kind"><h2>{name}</h2><small>{count}</small></div>
-            {items.length ? <div className="shop-list" role="group" aria-label={name}>{items.map((item) => card(item, 'small', item === top))}</div> : <p className="shop-none">Nothing here yet.</p>}
+            <div className="shop-list" role="group" aria-label={name}>{items.map((item) => card(item, 'small', item === top))}</div>
           </section>
         ))}</div>
       )}
