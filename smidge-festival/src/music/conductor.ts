@@ -51,6 +51,11 @@ export class Conductor {
     void this.ctx.resume();
   }
 
+  // One beat at the start of the song, in seconds
+  get firstBeat() { return this.song.section(0).step * 4; }
+  // A drummer counts you in: four sticks in the speed of the song
+  countIn() { for (let k = 4; k > 0; k--) this.band.stick(this.origin - k * this.firstBeat, k === 4); }
+
   // Freezing the audio clock freezes everything that reads it.
   pause() {
     this.turn++;

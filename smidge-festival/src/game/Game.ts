@@ -54,6 +54,7 @@ export interface Hud {
   power: 'filling' | 'ready' | 'active'; charge: number; // Smidge Power meter. charge is 0 to 1, in steps of 0.01
   progress: number | null; // 0 to 1 through a picked song, null in Endless
   recap: string; recapId: number; // Endless: a short message after each song
+  call: '' | 'ready' | 'go'; // on the road, just before the first note
   clean: '' | 'full' | 'perfect'; // a picked song without a slip so far
   song: string; title: string; about: string; seconds: number; // what is playing. Endless songs have no id and no length
 }
@@ -86,7 +87,7 @@ const fade = (now: number, since: number, lasts: number) => Math.max(0, 1 - (now
 
 export class Game {
   readonly ui: Store<Ui>;
-  readonly hud = new Store<Hud>({ score: 0, combo: 0, multiplier: 1, accuracy: 1, difficulty: 'easy', judgment: null, timing: '', hitId: 0, banner: '', note: '', bannerId: 0, points: 0, power: 'filling', charge: 0, progress: null, recap: '', recapId: 0, clean: '', song: '', title: '', about: '', seconds: 0 });
+  readonly hud = new Store<Hud>({ score: 0, combo: 0, multiplier: 1, accuracy: 1, difficulty: 'easy', judgment: null, timing: '', hitId: 0, banner: '', note: '', bannerId: 0, points: 0, power: 'filling', charge: 0, progress: null, recap: '', recapId: 0, call: '', clean: '', song: '', title: '', about: '', seconds: 0 });
   readonly shop = new Store<ShopState>({ day: shopDay(Date.now()), buying: '', sold: '', soldId: 0, news: '' });
   private till: Till;
   readonly stage: Stage;
@@ -258,7 +259,7 @@ export class Game {
     // Written right away, because the music forgets parts that are already over
     this.writeNotes(from + 12, from);
     this.mixVolumes();
-    this.updateHud({ judgment: null, timing: '', difficulty, banner: '', points: 0, power: 'filling', charge: 0, progress: plan.song && this.live ? 0 : null, recap: '',
+    this.updateHud({ judgment: null, timing: '', difficulty, banner: '', points: 0, power: 'filling', charge: 0, progress: plan.song && this.live ? 0 : null, recap: '', call: '',
       song: plan.song?.id ?? '', title: plan.song?.title ?? 'Endless', about: plan.song ? plan.song.artist ?? STYLES[plan.song.style].name : '', seconds: plan.song?.seconds ?? 0 });
   }
 
@@ -309,6 +310,7 @@ export class Game {
     this.ui.set({ screen: 'playing', results: null, loading: null, problem: '' });
     this.bestBefore = this.savedBest(difficulty, plan)?.score ?? 0;
     this.begin(difficulty, seed, LEAD_IN, plan, 0, track);
+    if (!track) this.conductor!.countIn(); // a recording has a beginning of its own
   }
   private savedBest(difficulty: Difficulty, plan: Plan): Best | undefined {
     const { bests, songBests } = this.ui.get();
@@ -627,7 +629,9 @@ export class Game {
           this.bowed = true;
           this.perform(this.judge.judged && this.judge.bestCombo === this.judge.judged ? 'party' : 'bow');
         }
-        if (t >= 0 && section.song !== this.songShown) {
+        const call = t >= 0 || screen !== 'playing' ? '' : t >= -2 * c.firstBeat ? 'go' : t >= -2.9 ? 'ready' : '';
+        if (call !== this.hud.get().call) this.hud.set({ call });
+        if (t >= (this.songShown < 0 ? -3 : 0) && section.song !== this.songShown) { // the first title comes before the first note
           this.topBpm = Math.max(this.topBpm, section.bpm);
           this.songShown = section.song;
           if (!this.plan.song) this.hud.set({ title: section.title, about: STYLES[section.style].name });

@@ -101,6 +101,7 @@ export function HudView({ game }: { game: Game }) {
         </div>
         {h.recap && h.recapId !== old.recapId && <Replay id={h.recapId} frames={RECAP} ms={5000} hide className="recap"><p role="status">{h.recap}</p></Replay>}
       </div>
+      {h.call && <div className={`count call-${h.call}`} key={h.call}><PixelText text={h.call === 'go' ? 'Go!' : 'Ready'} /></div>}
       {h.banner && h.bannerId !== old.bannerId && <div className="banner-place"><Replay id={h.bannerId} frames={BANNER} ms={2600} hide className="banner"><PixelText text={h.banner} /><p>{h.note}</p></Replay></div>}
       <div className="hud-hint"><kbd>Esc</kbd> pause</div>
     </div>

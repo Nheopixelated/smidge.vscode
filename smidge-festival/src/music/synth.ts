@@ -671,6 +671,11 @@ export class Band {
     this.hiss(at, at + 0.5).connect(f).connect(this.shape(at, 0.4, 0.18, 0.24, 0.02)).connect(this.sfx);
   }
 
+  // Two drumsticks against each other, before the song begins. Part of the song, so it stops when you leave
+  stick(at: number, strong: boolean) {
+    for (const [tone, loud] of [[strong ? 2350 : 1980, 0.5], [strong ? 3700 : 3120, 0.22]]) this.osc('pulse', tone, at, at + 0.06).connect(this.strike(at, loud, 0.045)).connect(this.drums);
+  }
+
   click(up = true) {
     const at = this.ctx.currentTime;
     this.osc('pulse', up ? 880 : 520, at, at + 0.1).connect(this.shape(at, 0.06, 0.02, 0.05)).connect(this.sfx);
