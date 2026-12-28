@@ -29,6 +29,7 @@ const PORTRAITS: Partial<Record<Screen, Portrait>> & { other: Portrait } = {
   main: { around: 0.3, up: 0.07, away: 6.5, aim: 0.95, slide: 0.45, yaw: 0.25 },
   songs: { around: 0.12, up: 0.14, away: 9.6, aim: 0.95, slide: -0.11, yaw: 0.05 }, // between the marked song and the wheel, with room to dance
   shop: { around: 0.2, up: 0.1, away: 7.7, aim: 0.95, slide: 0.6, yaw: 0.1 }, // like a mirror
+  dress: { around: 0.12, up: 0.08, away: 6.9, aim: 1, slide: 0.58, yaw: 0.1 },
   results: { around: 0.24, up: 0.05, away: 7.6, aim: 1.08, slide: 0.6, yaw: 0.2 }, // low, so he is the star, but the kerb must not hide his feet
   mode: { around: 0.22, up: 0.12, away: 6.5, aim: 1, slide: 0.45, yaw: 0.3 },
   play: { around: 0.1, up: 0.15, away: 6.9, aim: 1, slide: 0.45, yaw: 0.35 },
@@ -94,6 +95,7 @@ export class Stage {
   private outfit: Outfit | null = null;
   private turned = 0; // the shop turns him around to show a cape or a backpack. 0 = facing you, 1 = his back
   turnAround = false;
+  twist = 0; // how far you turned him yourself, in the dressing room
 
   constructor(readonly canvas: HTMLCanvasElement) {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
@@ -204,7 +206,8 @@ export class Stage {
     this.smidge.update(v.pose);
     const turn = this.turnAround ? 1 : 0;
     this.turned = v.pose.calm ? turn : this.turned + (turn - this.turned) * Math.min(1, v.dt * 7);
-    body.rotation.y = this.turned * 2.75 + this.now.yaw;
+    if (v.screen !== 'dress' && this.twist) { this.twist = Math.atan2(Math.sin(this.twist), Math.cos(this.twist)) * Math.max(0, 1 - v.dt * 8); if (Math.abs(this.twist) < 0.01 || v.pose.calm) this.twist = 0; }
+    body.rotation.y = this.turned * 2.75 + this.now.yaw + this.twist;
     // The shadow stays on the floor and gets smaller as he jumps
     const inside = body.children[0]?.position, high = inside?.y ?? 0;
     this.shadow.position.set(body.position.x + (inside?.x ?? 0) * body.scale.x, body.position.y + 0.012, body.position.z);

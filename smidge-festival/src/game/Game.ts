@@ -1,6 +1,6 @@
 // The boss: connects the music, the notes, your keys, the 3D stage and the screens.
 import { Conductor } from '../music/conductor';
-import { DEFAULT_OUTFIT, findItem, ITEMS, owns, reached, type Feats, type Item, type Slot } from '../smidge/outfits';
+import { DEFAULT_OUTFIT, findItem, ITEMS, owns, reached, type Feats, type Item, type Outfit, type Slot } from '../smidge/outfits';
 import { loadRecording } from '../music/recordings';
 import { ACT_TIME } from '../smidge/motion';
 import type { Act } from '../smidge/types';
@@ -27,7 +27,7 @@ import { accuracyOf, Judge, POINTS, POWER, type GameEvent, type Judgment } from 
 import { Store } from './store';
 
 // mode: Song Select or Endless. card: the stamp card. play: Endless difficulties. songs: the song list
-export type Screen = 'title' | 'main' | 'mode' | 'card' | 'play' | 'songs' | 'shop' | 'customize' | 'settings' | 'help' | 'credits' | 'playing' | 'paused' | 'countdown' | 'results';
+export type Screen = 'title' | 'main' | 'mode' | 'card' | 'play' | 'songs' | 'shop' | 'dress' | 'customize' | 'settings' | 'help' | 'credits' | 'playing' | 'paused' | 'countdown' | 'results';
 // One song of an Endless run. over: false for the song you stopped in
 export interface Heard { nr: number; title: string; style: string; bpm: number; accuracy: number; clean: boolean; over: boolean }
 export interface Results extends Best { difficulty: Difficulty; counts: Record<Judgment, number>; offset: number; newBest: boolean; boosts: number; boostPoints: number;
@@ -85,7 +85,7 @@ const LEAD_IN = 3.2;
 const MILESTONE = (combo: number) => combo === 25 || combo === 50 || (combo > 0 && combo % 100 === 0);
 const NOTHING = [false, false, false, false, false]; // no key is down
 const CHEERS: Record<Grade, Act> = { S: 'hooray', A: 'wave', B: 'wave', C: 'shrug', D: 'encourage' }; // how Smidge takes your results
-const MENUS: Screen[] = ['title', 'main', 'mode', 'card', 'play', 'songs', 'shop', 'customize', 'settings', 'help', 'credits', 'results'];
+const MENUS: Screen[] = ['title', 'main', 'mode', 'card', 'play', 'songs', 'shop', 'dress', 'customize', 'settings', 'help', 'credits', 'results'];
 const calmQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
 // How lively Smidge dances in each part of a song
 const LIVELY: Record<SectionKind, number> = { intro: 0.3, verse: 0.5, build: 0.65, chorus: 1, break: 0.1, breakdown: 0.15, climax: 1, outro: 0.2 };
@@ -423,8 +423,17 @@ export class Game {
     if (!this.owns(item)) return;
     const { outfit } = this.settings;
     const off = outfit[item.slot] === item.id;
-    this.change({ outfit: { ...outfit, [item.slot]: off ? (item.slot === 'color' ? DEFAULT_OUTFIT.color : '') : item.id } });
+    this.change({ outfit: { ...outfit, [item.slot]: off ? (item.slot === 'color' ? DEFAULT_OUTFIT.color : '') : item.id, ...(item.slot === 'color' ? { paint: '' } : {}) } });
   }
+  // The dressing room: only things you own, and any paint
+  closet: Slot | 'looks' = 'color'; // the tab you were at
+  dressUp(change: Partial<Outfit>) {
+    const next = { ...this.settings.outfit, ...change };
+    for (const slot of ['color', 'hat', 'face', 'body'] as const) { const item = findItem(next[slot]); if (next[slot] && !(item && this.owns(item))) next[slot] = slot === 'color' ? DEFAULT_OUTFIT.color : ''; }
+    this.change({ outfit: next });
+  }
+  keepLook(i: number) { const looks = [...this.settings.looks]; while (looks.length < i) looks.push(null); looks[i] = { ...this.settings.outfit }; this.change({ looks }); }
+  twirl() { this.perform('twirl'); }
   // Looks at the clock. The shop screen does this a few times a second
   tickShop(now = Date.now()) {
     this.till.tick(now);
@@ -451,7 +460,7 @@ export class Game {
     const item = findItem(id)!;
     if (refused) {
       this.shop.set({ buying: '', news: NOT_SOLD[refused] });
-      const bad = (Object.keys(outfit) as Slot[]).filter((slot) => outfit[slot] && !this.owns(findItem(outfit[slot])!));
+      const bad = (['color', 'hat', 'face', 'body'] as const).filter((slot) => outfit[slot] && !this.owns(findItem(outfit[slot])!));
       if (bad.length) this.change({ outfit: { ...outfit, ...Object.fromEntries(bad.map((slot) => [slot, slot === 'color' ? DEFAULT_OUTFIT.color : ''])) } });
       return;
     }
@@ -463,7 +472,7 @@ export class Game {
   // The shop shows an item on Smidge before you buy it. null puts his own clothes back on
   tryOn(item: Item | null) {
     const { outfit } = this.settings;
-    this.stage.dress(item ? { ...outfit, [item.slot]: item.id } : outfit);
+    this.stage.dress(item ? { ...outfit, [item.slot]: item.id, ...(item.slot === 'color' ? { paint: '' } : {}) } : outfit);
     this.stage.turnAround = Boolean(item && findItem(item.id)?.extra?.behind);
   }
 
@@ -703,7 +712,7 @@ export class Game {
       multiplier: this.live ? this.judge.multiplier : 1,
       boost: this.boost * GLOW[settings.powerGlow], charge: this.live ? this.judge.chargeAt(t - settings.offset / 1000) : 0,
       mode: settings.smidge, effects: settings.effects,
-      shop: screen === 'shop', screen, section: section?.kind ?? null,
+      shop: screen === 'shop' || screen === 'dress', screen, section: section?.kind ?? null,
       // The world only changes for a song you play or listen to, not for the music behind a menu
       style: section && (this.live || (screen === 'songs' && this.plan.song)) ? section.style : null, nextStyle: this.live ? next?.style ?? null : null,
       menu, ending: section?.kind === 'outro' && this.complete,
