@@ -159,8 +159,10 @@ const hats: Item[] = [
       [0, 1.9, 7.1, 3, 2.8, 0.7, '#c23c4a'], [-0.7, 3.4, 7.4, 0.9, 0.9, 0.5, '#ffb0a8'], [0, 2, -7.1, 2.6, 2.4, 0.6, '#5aa8b8']] } },
   { id: 'halo', name: 'Halo', about: 'Not a single note was hurt.', slot: 'hat', price: 0, goal: { text: 'Get a full combo on 5 songs', need: 5, have: fullCombos }, hat: {
     // Clearly home-made: it sits on a bent wire
-    base: [inside('#b9a5cf'), [0, 0, 0, 20, 0.9, 1.6, '#c9b27a'], [0, 0.9, -1.4, 0.8, 3.2, 0.8, '#c9b27a'], [0, 3.4, -3.4, 0.8, 0.8, 4, '#c9b27a'], [0, 3.8, -5.4, 0.8, 2.6, 0.8, '#c9b27a']],
-    bend: 6.4, glow: true, tip: [...both((s): Block[] => [[0, 0, s * 6, 10, 1.6, 2, '#f7cf7a'], [s * 8, 0, 0, 2, 1.6, 7, '#f7cf7a'], [s * 6, 0, s * 4.6, 3, 1.6, 2.4, '#f7cf7a'], [s * 6, 0, s * -4.6, 3, 1.6, 2.4, '#f7cf7a']]), [-3, 1.6, 6, 3.4, 0.4, 1, PALE], [7.8, 1.6, 0.6, 1, 0.4, 3, PALE]] } },
+    base: [inside('#b9a5cf'), [0, 0, 0, 20, 0.9, 1.6, '#c9b27a'], [0, 0.9, -1.4, 0.8, 3.2, 0.8, '#c9b27a'], [0, 3.4, -3.4, 0.8, 0.8, 4, '#c9b27a'], [0, 3.8, -5.4, 0.8, 5.4, 0.8, '#c9b27a']],
+    // The back is higher than the front, so you look into the ring and see that it is one
+    bend: 5, glow: true, tip: [[0, 0, 6, 10, 1.6, 2, '#f7cf7a'], [0, 4, -6, 10, 1.6, 2, '#f7cf7a'],
+      ...both((s): Block[] => [[s * 6, 0.7, 4.6, 3, 1.7, 2.4, '#f7cf7a'], [s * 8, 1.4, 2, 2, 1.8, 3.4, '#f7cf7a'], [s * 8, 2.6, -1.6, 2, 1.8, 4, '#f7cf7a'], [s * 6, 3.4, -4.6, 3, 1.7, 2.4, '#f7cf7a']]), [-3, 1.6, 6, 3.4, 0.4, 1, PALE], [2, 5.6, -6, 4, 0.4, 1, PALE], [7.8, 3.2, 2, 1, 0.4, 2, PALE]] } },
   { id: 'flame', name: 'Hot streak', about: 'Seven days in a row. So hot!', slot: 'hat', price: 0, goal: { text: 'Play the daily song 7 days in a row', need: 7, have: (r) => r.streak }, hat: {
     base: [inside('#7a2a1a'), ...round(0, 19, 1, 12.6, '#5a2a20', 1.6), [-7, 0.6, 5.2, 3, 1, 2, '#c4482a'], [6, 0.6, -4.6, 3.4, 1, 2.2, '#c4482a']], bend: 1, glow: true,
     tip: [...round(0, 15.6, 3, 9.6, '#d9421f', 1.6), ...round(3, 12.6, 2.6, 8, '#e85a26', 1.4, -0.8), ...round(5.6, 9, 2.6, 6, '#f07a30', 1.2, 0.8), [2.4, 8.2, 0, 5.4, 2.6, 4, '#f6993a'], [3.4, 10.8, 0, 3, 2.4, 2.6, '#ffbe55'], [4, 13.2, 0, 1.4, 1.6, 1.4, '#ffdf8a'],
