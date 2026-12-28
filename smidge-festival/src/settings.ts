@@ -63,7 +63,7 @@ export const DEFAULTS: Settings = {
   moves: 'normal',
   vibe: 'mixed',
   climb: false,
-  songLevel: 'normal',
+  songLevel: 'easy', // for your first look at the song list
   lastSong: '',
   outfit: DEFAULT_OUTFIT
 };
