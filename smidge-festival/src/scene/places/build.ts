@@ -20,6 +20,8 @@ export const cloudy = (u: number, v: number, size: number, seed = 0) => {
 
 const known = new Map<string, number>();
 export const rgb = (color: string) => { let c = known.get(color); if (c === undefined) known.set(color, (c = parseInt(color.slice(1), 16))); return c; };
+// A shade can only make things darker, so a brighter one goes into the color itself
+const brighter = (c: number, shade: number) => { const k = shade ** (1 / 2.2), up = (v: number) => Math.min(255, Math.round(v * k)); return (up(c >> 16) << 16) | (up((c >> 8) & 255) << 8) | up(c & 255); };
 
 const SIZE = 15; // numbers per box: x y z w h d color cos sin glow strength sway hidden shade still
 interface Lamp { x: number; y: number; z: number; r: number; color: number; power: number }
@@ -65,7 +67,7 @@ export class Builder {
 
   private add(x: number, y: number, z: number, w: number, h: number, d: number, color: string, glow: number, strength: number, shade: number) {
     const s = this.scale, [px, pz] = this.spin(x * s, z * s);
-    this.boxes.push(this.ox + px, this.oy + y * s, this.oz + pz, w * s, h * s, d * s, rgb(color), this.cos, this.sin, glow, strength, this.sway, 0, shade, this.star ? 0.8 : this.fixed ? 1 : 0);
+    this.boxes.push(this.ox + px, this.oy + y * s, this.oz + pz, w * s, h * s, d * s, shade > 1 ? brighter(rgb(color), shade) : rgb(color), this.cos, this.sin, glow, strength, this.sway, 0, Math.min(1, shade), this.star ? 0.8 : this.fixed ? 1 : 0);
   }
   get count() { return this.boxes.length / SIZE; }
 
