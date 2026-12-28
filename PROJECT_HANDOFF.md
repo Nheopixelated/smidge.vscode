@@ -433,6 +433,13 @@ Git history begins on 2026-12-27 with v1.3.0, so earlier work is not recorded th
 | `623303a` | 1.3.0 | Added `.gitignore` and the unfinished game source |
 | `557845a` | 1.3.0 | First upload of the extension |
 
+On `main` after 1.13.0, not released yet (an installed 1.13.0 does not have these):
+
+1. The menus open in the place of today's daily song: `Game.home` holds its style until the first song or song preview; after that the last place stays, as before. The market is still built first, the other place follows behind the intro.
+2. Singer mode: the three dancers on each front corner stand in a circle around the picture in the paving (`RING` in `scene/folk.ts`) instead of behind each other. All seven places were looked at in Singer mode, no other problems found.
+
+Checks: 335 of 335 game tests, 34 of 34 extension tests, robots `first`, `loading`, `again`, `dress`, `stray`, `random 44` and `endless recap` on this build, `random 33` and `five` on the build before it (with only the second change). The full robot set has not run on it.
+
 Changed in 1.13.0 (game 1.9.0):
 
 1. The dressing room (rules in section 3). It replaces the *My closet* tab of the shop. Old saves need no change: `paint` and `looks` are optional.
