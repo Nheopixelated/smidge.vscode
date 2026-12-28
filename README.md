@@ -34,7 +34,7 @@ Work only counts while you are using VS Code or Claude is busy. To add your own 
 
 ## Smidge Festival
 
-Press **Play** on the Smidge Festival card, or **Change keys** to pick your own keys. When the Smidge Power bar is half full, press **Space** for double points. Finishing songs earns Smidgets, play money for hats, colors and accessories in the game's shop, which has new things every day. The game saves your settings, best scores and Smidgets by itself. Five of the songs are recordings by Kevin MacLeod (incompetech.com), used under the CC BY 4.0 license. The *Credits* screen in the game has the details.
+Press **Play** on the Smidge Festival card, or **Change keys** to pick your own keys. When the Smidge Power bar is half full, press **Space** for double points. Finishing songs earns Smidgets, play money for hats, colors and accessories in the game's shop, which has new things every day. The game saves your settings, best scores and Smidgets by itself. Two of the songs are recordings by Kevin MacLeod (incompetech.com), used under the CC BY 4.0 license. The *Credits* screen in the game has the details.
 
 *Open in browser* starts the same game outside VS Code. That copy keeps its own keys and scores.
 

@@ -17,7 +17,11 @@ Pressing a key when no note is near breaks your combo, and lots of extra presses
 
 - **Song Select:** pick one of 48 songs and a difficulty, and play to the end for a grade from S to D. Rest on a song to hear a bit of it. The game keeps your best result for every song. The **level** from 1 to 12 tells you how hard it is, and you can sort the list by it. Afterwards you see how each part of the song went, and what you were close to.
 - **Daily song:** one song a day, the same for everybody. Finish it on any difficulty with at least 40% accuracy for extra Smidgets. Play every day to grow your streak and the bonus.
-- **Endless:** music that never stops. Choose a vibe (chill, mixed or fast), or turn on *Speed climb*, where every song is a little faster than the last.
+- **Endless:** music that never stops. Choose a vibe (groovy, mixed or wild), or turn on *Speed climb*, where every song is a little faster than the last.
+
+### Seven places
+
+Every kind of music has its own place: a night market, a mushroom forest, a rainy neon city, a toy town, a dragon's castle, islands in the clouds and a back street. Play well and the place wakes up: lights go on, people come out to dance, and something big wakes up behind the houses.
 
 ### Smidgets and the shop
 
@@ -65,9 +69,9 @@ If a model has animations with these words in their names, the game plays them: 
 | --- | --- |
 | `src/music` | Writes the songs in all 21 styles, holds the song list and the famous songs, plays the instruments, and keeps the one shared clock |
 | `src/game` | Turns the music into notes, judges your timing, runs Smidge Power, counts the Smidgets, picks the daily song, and reads the keyboard |
-| `src/scene` | The 3D world: highway, lights, particles, camera |
+| `src/scene` | The 3D world: highway, the seven places and their people, particles, camera |
 | `src/smidge` | Smidge's body, clothes and dance moves |
-| `src/ui` | Menus, score display and settings |
+| `src/ui` | Menus, score display and settings, the game's own font, and all covers and small pictures |
 | `test` | Automatic checks |
 
 Good places to start changing things: timing and difficulty names in `src/game/difficulty.ts`, note patterns in `src/game/chart.ts`, music styles at the top of `src/music/song.ts`, and the song list in `src/music/songs.ts`.
