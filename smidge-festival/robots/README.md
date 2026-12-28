@@ -23,6 +23,7 @@ npm run robots -- saves     only one
 | `end` | Awkward moments in the last seconds of a song |
 | `card` | The stamp card, and racing your best score |
 | `again` | Holding R starts a song over, and only when it should |
+| `first` | Smidge explains the game in your first song, and only there |
 | `loading` | Recordings that load slowly or not at all |
 | `mash`, `stray` | Hammering all keys must not pay, and a late extra press must not hurt |
 | `arrows` | Walking through the shop with the arrow keys |

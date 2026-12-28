@@ -1,6 +1,6 @@
 // node robots/all.cjs [name...]   Runs the robots, two at a time, and ends with a short list. The speed test and the tap test measure time, so they run first and alone.
 const { spawn } = require('child_process'); const path = require('path');
-const ALL = [['speed', '15'], ['taptest'], ['random', String(Date.now() % 1000)], ['random', '7'], ['five'], ['saves'], ['savefile'], ['endless', 'recap'], ['endless', 'climb'], ['preview', 'game'], ['preview', 'menu'], ['end', 'a'], ['end', 'b'], ['card'], ['again'], ['loading'], ['mash'], ['stray'], ['arrows']];
+const ALL = [['speed', '15'], ['taptest'], ['random', String(Date.now() % 1000)], ['random', '7'], ['five'], ['saves'], ['savefile'], ['endless', 'recap'], ['endless', 'climb'], ['preview', 'game'], ['preview', 'menu'], ['end', 'a'], ['end', 'b'], ['card'], ['again'], ['first'], ['loading'], ['mash'], ['stray'], ['arrows']];
 const wanted = process.argv.slice(2), list = ALL.filter(([name]) => !wanted.length || wanted.includes(name)); const bad = [];
 const run = ([name, ...args]) => new Promise((next) => {
   let text = ''; const child = spawn(process.execPath, [path.join(__dirname, name + '.cjs'), ...args]); child.stdout.on('data', (d) => (text += d)); child.stderr.on('data', (d) => (text += d));
