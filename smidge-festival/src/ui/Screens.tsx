@@ -190,7 +190,7 @@ export const ResultsScreen = ({ game }: P) => {
         <div className={graded ? 'final beside' : 'final'}>
           <p><span className="final-level"><i className="mark" style={{ background: RULES[r.difficulty].color }} />{RULES[r.difficulty].name}</span>
             {r.song && r.finished && r.full && <strong className="full">{allPerfect(r) ? 'All Perfect!' : 'Full combo!'}</strong>}
-            {r.newBest && <strong className="new-best">New best!</strong>}</p>
+            {r.newBest && <strong className="new-best">New best!{r.ahead > 0 && ` +${r.ahead.toLocaleString('en-US')}`}</strong>}</p>
           <span className="unseen">Score {r.score.toLocaleString('en-US')}</span>
           <span className="final-number" aria-hidden="true"><PixelText text={score.toLocaleString('en-US')} /></span>
         </div>

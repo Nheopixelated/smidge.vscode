@@ -98,6 +98,7 @@ export function HudView({ game }: { game: Game }) {
           <div className={`hud-grade ${h.score ? `grade-${gradeOf(h.accuracy)}` : 'waiting'}`}><span><PixelText text={h.score ? gradeOf(h.accuracy) : '-'} /></span>
             <div><p><span className="unseen">Accuracy</span><b>{percent(h.accuracy)}</b></p>
               <p className={`hud-clean ${h.clean}`}>{h.clean === 'perfect' ? 'All Perfect' : h.clean ? 'Full combo' : 'accuracy'}</p></div></div>
+          {h.best > 0 && <p className={`hud-race ${h.beaten || (h.song && h.race >= 0) ? 'ahead' : ''}`}><span>{h.beaten ? 'New best!' : h.song ? 'Your best' : 'To your best'}</span><b>{h.song || h.beaten ? `${h.race < 0 ? '-' : '+'}${Math.abs(h.race).toLocaleString('en-US')}` : Math.abs(h.race).toLocaleString('en-US')}</b></p>}
         </div>
         {h.recap && h.recapId !== old.recapId && <Replay id={h.recapId} frames={RECAP} ms={5000} hide className="recap"><p role="status">{h.recap}</p></Replay>}
       </div>

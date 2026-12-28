@@ -14,7 +14,8 @@ export const accuracyOf = (worth: number, judged: number, strays: number, cost =
 export const POWER = { needs: 0.5, lasts: 15, times: 2 }; // charge to start, seconds for a full meter, points multiplier
 const CHARGE: Record<Judgment, number> = { perfect: 0.02, great: 0.015, good: 0.01, miss: 0 }; // each times rules.charge
 const HOLD_CHARGE = 0.01; // for a long note held to the end
-const HOLD_POINTS = 120; // per second, before the multiplier
+export const HOLD_POINTS = 120; // per second, before the multiplier
+export const multiplierAt = (combo: number) => Math.min(4, 1 + Math.floor(combo / 10));
 
 export interface LiveNote extends Note {
   state: 'waiting' | 'holding' | 'done' | 'missed' | 'dropped';
@@ -53,7 +54,7 @@ export class Judge {
     for (const n of notes) this.notes.push({ ...n, state: 'waiting', paid: 0 });
   }
 
-  get multiplier() { return Math.min(4, 1 + Math.floor(this.combo / 10)); }
+  get multiplier() { return multiplierAt(this.combo); }
   get judged() { return this.counts.perfect + this.counts.great + this.counts.good + this.counts.miss; }
   get accuracy() {
     let sum = 0;

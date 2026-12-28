@@ -10,7 +10,7 @@ import { openSong } from '../music/source';
 import { Stage } from '../scene/Stage';
 import type { View } from '../scene/view';
 import { cleanSaved, laneKeys, load, pickFile, save, saveFile, type Best, type FileAnswer, type Saved, type Settings, type SongBest } from '../settings';
-import { ChartWriter } from './chart';
+import { ChartWriter, type Note } from './chart';
 import { FILE_NEWS } from './backup';
 import { DAILY_NEEDS, dailySong, dayNumber, dayOf, endlessPay, finishDaily, payFor, refusal, type Gain, type Pay, type Refusal } from './coins';
 import { DAY, resetsAt, shopDay } from './shop';
@@ -20,6 +20,7 @@ import { levelOf } from './levels';
 import { RULES, type Difficulty } from './difficulty';
 import { Input } from './input';
 import { gradeOf, type Grade } from './grade';
+import { paceOf } from './pace';
 import { Review, soClose, type Part, type Timing } from './review';
 import { accuracyOf, Judge, POINTS, POWER, type GameEvent, type Judgment } from './judge';
 import { Store } from './store';
@@ -36,6 +37,7 @@ export interface Results extends Best { difficulty: Difficulty; counts: Record<J
   strays: number; // presses with no note near
   parts: Part[]; timing: Timing; // how each part of the song went
   close: string; // something you nearly reached
+  ahead: number; // points more than your best score before this run, 0 when there was none
   dailyMissed: boolean; // it was the daily song, but not accurate enough to count
   songs: number; topBpm: number; setlist: Heard[]; // Endless: songs completed, the fastest speed reached, and how each song went
   pay: Pay | null; // Smidge Coins earned, or null when there were none
@@ -56,6 +58,10 @@ export interface Hud {
   recap: string; recapId: number; // Endless: a short message after each song
   call: '' | 'ready' | 'go'; // on the road, just before the first note
   clean: '' | 'full' | 'perfect'; // a picked song without a slip so far
+  // Your best score, 0 when there is none yet. race: how far ahead of it you are, below 0 when behind.
+  // In a picked song it is compared with where your best run would be after the same notes. Once your best
+  // is beaten, and always in Endless, with the whole score
+  best: number; race: number; beaten: boolean;
   song: string; title: string; about: string; seconds: number; // what is playing. Endless songs have no id and no length
 }
 export interface ShopState {
@@ -87,7 +93,7 @@ const fade = (now: number, since: number, lasts: number) => Math.max(0, 1 - (now
 
 export class Game {
   readonly ui: Store<Ui>;
-  readonly hud = new Store<Hud>({ score: 0, combo: 0, multiplier: 1, accuracy: 1, difficulty: 'easy', judgment: null, timing: '', hitId: 0, banner: '', note: '', bannerId: 0, points: 0, power: 'filling', charge: 0, progress: null, recap: '', recapId: 0, call: '', clean: '', song: '', title: '', about: '', seconds: 0 });
+  readonly hud = new Store<Hud>({ score: 0, combo: 0, multiplier: 1, accuracy: 1, difficulty: 'easy', judgment: null, timing: '', hitId: 0, banner: '', note: '', bannerId: 0, points: 0, power: 'filling', charge: 0, progress: null, recap: '', recapId: 0, call: '', clean: '', best: 0, race: 0, beaten: false, song: '', title: '', about: '', seconds: 0 });
   readonly shop = new Store<ShopState>({ day: shopDay(Date.now()), buying: '', sold: '', soldId: 0, news: '' });
   private till: Till;
   readonly stage: Stage;
@@ -109,6 +115,8 @@ export class Game {
   private review = new Review();
   private topBpm = 0;
   private bestBefore = 0; // best score when this run began
+  private pace: (judged: number) => number = () => 0; // where that run would be after so many notes
+  private beaten = false; // the old best score is behind you
   private live = false; // true in a real run, false in the menu's self-playing show
   private pay: Pay | null = null; // what this run has earned so far
   private unlocked: Item[] = [];
@@ -309,8 +317,16 @@ export class Game {
     this.last = [difficulty, seed, plan, track];
     this.ui.set({ screen: 'playing', results: null, loading: null, problem: '' });
     this.bestBefore = this.savedBest(difficulty, plan)?.score ?? 0;
+    this.pace = this.bestBefore && plan.song ? paceOf(this.wholeSong(difficulty, seed, plan), this.bestBefore) : () => this.bestBefore;
     this.begin(difficulty, seed, LEAD_IN, plan, 0, track);
     if (!track) this.conductor!.countIn(); // a recording has a beginning of its own
+  }
+  // Every note of a picked song
+  private wholeSong(difficulty: Difficulty, seed: number, plan: Plan) {
+    const source = openSong(seed, plan), chart = new ChartWriter(difficulty, seed, lanesFor(this.settings.fifthLane, plan.song));
+    const notes: Note[] = [];
+    for (let i = 0; source.section(i).start < source.endsAt - 1e-6; i++) notes.push(...chart.write(source.section(i)));
+    return notes;
   }
   private savedBest(difficulty: Difficulty, plan: Plan): Best | undefined {
     const { bests, songBests } = this.ui.get();
@@ -459,7 +475,7 @@ export class Game {
         score, accuracy: j.accuracy, combo: j.bestCombo, difficulty, counts: { ...j.counts },
         offset: Math.round(j.averageOffset * 1000), newBest: finished && score > this.bestBefore,
         song: plan.song ?? null, lanes, finished, grade: gradeOf(j.accuracy), full: j.bestCombo === j.judged, pay: this.pay, unlocked: this.unlocked, strays: j.strays, parts: plan.song ? this.review.list : [], timing: this.review.timing,
-        close: plan.song && finished ? soClose({ accuracy: j.accuracy, full: j.bestCombo === j.judged, counts: j.counts, strays: j.strays, score, difficulty }, this.bestBefore) : '', dailyMissed: this.dailyMissed, songs: songsDone, topBpm, setlist: this.setlist, boosts: j.boosts, boostPoints: Math.round(j.boostPoints)
+        close: plan.song && finished ? soClose({ accuracy: j.accuracy, full: j.bestCombo === j.judged, counts: j.counts, strays: j.strays, score, difficulty }, this.bestBefore) : '', ahead: finished && this.bestBefore ? Math.max(0, score - this.bestBefore) : 0, dailyMissed: this.dailyMissed, songs: songsDone, topBpm, setlist: this.setlist, boosts: j.boosts, boostPoints: Math.round(j.boostPoints)
       } });
       // Smidge has seen it too. He waits until the camera is with him
       this.perform(!finished ? 'encourage' : j.bestCombo === j.judged ? 'hooray' : CHEERS[gradeOf(j.accuracy)], 0.7);
@@ -592,8 +608,11 @@ export class Game {
   }
 
   private updateHud(change: Partial<Hud> = {}) {
-    const j = this.judge;
-    this.hud.set({ score: Math.round(j.score), combo: j.combo, multiplier: j.multiplier, accuracy: j.accuracy, clean: this.plan.song && j.judged >= 10 && j.bestCombo === j.judged && j.combo ? (j.counts.perfect === j.judged ? 'perfect' : 'full') : '', ...change });
+    const j = this.judge, best = this.live ? this.bestBefore : 0;
+    const beaten = best > 0 && j.score > best;
+    this.hud.set({ best, race: best ? Math.round(j.score - (beaten ? best : this.pace(j.judged))) : 0, beaten, score: Math.round(j.score), combo: j.combo, multiplier: j.multiplier, accuracy: j.accuracy, clean: this.plan.song && j.judged >= 10 && j.bestCombo === j.judged && j.combo ? (j.counts.perfect === j.judged ? 'perfect' : 'full') : '', ...change });
+    if (beaten && !this.beaten) this.banner('NEW BEST!', `Your old best was ${best.toLocaleString('en-US')}`);
+    this.beaten = beaten;
   }
   private banner(banner: string, note: string) { this.hud.set({ banner, note, bannerId: this.hud.get().bannerId + 1 }); }
 
