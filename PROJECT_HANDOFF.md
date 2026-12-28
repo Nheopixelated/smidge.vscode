@@ -275,7 +275,7 @@ Game.pose() ──> Pose ──> motion() ──> block, .glb or .png Smidge
 | `public/smidge/` | Where a custom character file goes |
 | `public/songs/` | The two recordings as scripts holding base64 MP3 sound, and `LICENSE.txt` |
 | `test/` | 321 tests: music, songs, classics, recordings, charts, levels, judging and Smidge Power, coins and the daily song, the shop, looking back at a run, the race against your best, the stamp card, outfits, movement, settings, grades, the font, the seven places, random play |
-| `robots/` | Programs that play the built game in a hidden Edge window: frame rate, random input, saves, endings, previews, hammering, Endless, five lanes, the stamp card, pictures of every screen, and a run in a separate VS Code. See its README |
+| `robots/` | Programs that play the built game in a hidden Edge window: frame rate, random input, saves, endings, previews, hammering, Endless, five lanes, the stamp card, the restart key, pictures of every screen, and a run in a separate VS Code. See its README |
 | `vite.config.ts` | Builds into `../media/festival` as a plain script |
 
 ---
@@ -327,6 +327,8 @@ Game.pose() ──> Pose ──> motion() ──> block, .glb or .png Smidge
 - **Optional fifth lane** (*Settings*, off by default): a lane on the far right, on `L` unless changed. Charts are written for five lanes, with the same rhythm and their own shapes; the new lane gets 17 to 20% of the notes. Results are stored under `<songId>-5` and `endless-5`, never mixed with four-lane records, and goals count a song once. A song marked `fourLanes: true` would play with four lanes and say so; none needs it now.
 - **Results that explain the run**: a bar per part of the song, how many presses were early or late, and one "So close!" line such as how much accuracy was missing for the next grade. **All Perfect** is an award above Full combo. During a song, a small sign shows while either is still possible.
 - **Race against your best** (v1.12.0): the song ticket shows how far you are ahead or behind. Only the final score of a best run is saved, not its course, so `paceOf()` assumes it earned points in the same rhythm as a run without a slip and without Smidge Power. It is therefore a fair guide and not a recording. In Endless the line counts down to the best score. Passing the best shows a ribbon and from then on the real lead.
+- **Hold R to restart** (after v1.12.0): 0.45 seconds, only in a picked song while playing or counting down (`Game.canRetry`, `Retry` in `Hud.tsx`). It is off when R is one of the player's own keys, in Endless, and once the last note is judged, so nobody loses a finished run.
+- **Judgment and combo stand beside the road** (after v1.12.0), right-aligned to its left edge (`--edge` in `festival.css`). In windows narrower than 700 px or taller than 6:5 there is no room, so they go under the score.
 - **Stamp card** (v1.12.0): all songs as covers on one sheet of paper, one sheet per difficulty. A finished song carries its grade, a full combo is gold. Pressing a cover opens it in the song list. The first finish of a song says "New stamp" in the results instead of "New best!".
 - **Song order**: usual, easiest first, or not finished first.
 - **Scoring**: Perfect 100, Great 75, Good 50. The multiplier rises every 10 notes to ×4. Holds pay 120 points a second before the multiplier. Releasing a hold early only stops the pay.

@@ -7,7 +7,7 @@ A 3D rhythm game with 48 songs, an endless mode and a shop full of hats, starrin
 - **From the Cursed Arcade:** open the *Now* tab and press **Play** on the Smidge Festival card.
 - **On its own:** double-click `start.cmd`. It opens the game in your browser. Close the black window to stop it.
 
-Press **D F J K** when the notes reach the pads. **Esc** pauses. You can change your keys in *Settings*.
+Press **D F J K** when the notes reach the pads. **Esc** pauses, and holding **R** starts the song over. You can change your keys in *Settings*.
 
 Want more? Turn on the **fifth lane** in *Settings*. It uses the **L** key, and its best results are kept apart from your normal ones.
 
