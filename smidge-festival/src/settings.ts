@@ -1,7 +1,8 @@
 // Your settings and best scores. Saved in the browser, or by the Cursed Arcade when the
 // game runs inside VS Code. Broken or missing data always falls back to safe defaults.
 import { DIFFICULTIES, type Difficulty } from './game/difficulty';
-import { addToPurse, cleanPurse, type Gain, type Purse } from './game/coins';
+import { addToPurse, cleanPurse, mergePurses, type Gain, type Purse } from './game/coins';
+import { fileName, packSave, readSave, type FileResult } from './game/backup';
 import type { Answer } from './game/till';
 import { ENDLESS_5, songOf } from './game/lanes';
 import { findSong, RETIRED } from './music/songs';
@@ -170,7 +171,11 @@ export interface Saved { settings: Settings; bests: Bests; songBests: SongBests;
 export function load(): Saved {
   const raw: unknown = vscode ? window.__FESTIVAL_DATA__ : readStored(PLACE);
   const data = isObject(raw) ? raw : {};
-  return { settings: cleanSettings(data.settings), bests: cleanBests(data.bests), songBests: cleanSongBests(data.songBests), purse: cleanPurse(vscode ? data.purse : readStored(PURSE)) };
+  return cleanSaved(vscode ? data : { ...data, purse: readStored(PURSE) });
+}
+export function cleanSaved(raw: unknown): Saved {
+  const data = isObject(raw) ? raw : {};
+  return { settings: cleanSettings(data.settings), bests: cleanBests(data.bests), songBests: cleanSongBests(data.songBests), purse: cleanPurse(data.purse) };
 }
 
 // Two tabs can have the game open. Whatever is stored is merged in first, so one tab can't erase a
@@ -220,6 +225,39 @@ export function save({ settings, bests, songBests }: Saved, gain: Gain = {}, n =
     localStorage.setItem(PURSE, JSON.stringify(purse));
     return { n, purse, saved: true, refused };
   } catch { return { n, purse: before, saved: false, refused: refused ?? (gain.buy ? 'storage' : null) }; }
+}
+
+// ---------- The save file ----------
+// What came of it, and with 'loaded' everything that is stored now. Inside VS Code the answer comes later, as a 'festival-file' message
+export interface FileAnswer { result: FileResult; data?: unknown }
+export function saveFile(saved: Saved): FileAnswer | void {
+  if (vscode) return vscode.postMessage({ type: 'festival-file', do: 'save' });
+  const url = URL.createObjectURL(new Blob([packSave(saved)], { type: 'application/json' }));
+  const link = Object.assign(document.createElement('a'), { href: url, download: fileName() });
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+  return { result: 'saved' };
+}
+export function pickFile(done: (answer: FileAnswer) => void): void {
+  if (vscode) return vscode.postMessage({ type: 'festival-file', do: 'load' });
+  const input = Object.assign(document.createElement('input'), { type: 'file', accept: '.json,application/json' });
+  input.onchange = () => { void input.files?.[0]?.text().then((text) => done(loadFile(text)), () => done({ result: 'failed' })); };
+  input.click();
+}
+// Adds a file to what is stored. Your settings come from the file; of everything else the best of both is kept
+export function loadFile(text: string): FileAnswer {
+  const file = readSave(text);
+  if (!file) return { result: 'wrong' };
+  const stored = readStored(PLACE);
+  const data = {
+    settings: cleanSettings(isObject(file.settings) ? file.settings : stored.settings), bests: mergeBests(stored.bests, cleanBests(file.bests)),
+    songBests: mergeSongBests(stored.songBests, file.songBests), purse: mergePurses(readStored(PURSE), file.purse)
+  };
+  try {
+    localStorage.setItem(PURSE, JSON.stringify(data.purse));
+    localStorage.setItem(PLACE, JSON.stringify({ settings: data.settings, bests: data.bests, songBests: data.songBests }));
+    return { result: 'loaded', data };
+  } catch { return { result: 'failed' }; }
 }
 
 // Puts a new key on a lane. If another lane already used it, the two lanes swap.

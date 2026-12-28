@@ -109,6 +109,15 @@ export function refusal(p: Purse, buy: unknown, now = Date.now()): Refusal | nul
   if (!dayCounts(day, now) || !forSale(id, day)) return 'day';
   return balance(p) < PRICES[id] ? 'coins' : null;
 }
+// A save file from another computer: the best of both, so loading it twice changes nothing and nothing gets lost
+export function mergePurses(own: unknown, other: unknown): Purse {
+  const a = cleanPurse(own), b = cleanPurse(other), last = (d: Daily) => dayNumber(d.day) || 0;
+  const later = last(b.daily) - last(a.daily) || b.daily.streak - a.daily.streak;
+  return {
+    earned: Math.max(a.earned, b.earned), bought: { ...a.bought, ...b.bought, ...a.bought }, // what is yours stays first in the list, at the price you paid
+    daily: { ...(later > 0 ? b.daily : a.daily), best: Math.max(a.daily.best, b.daily.best) }
+  };
+}
 // Two windows can be open. Each one only says what is new, so coins are never lost or counted twice.
 // The price always comes from the catalogue here, never from who asks.
 export function addToPurse(stored: unknown, gain: Gain = {}, now = Date.now()): { purse: Purse; refused: Refusal | null } {
