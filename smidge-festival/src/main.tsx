@@ -2,6 +2,9 @@ import { createRoot } from 'react-dom/client';
 import { Game } from './game/Game';
 import './ui/festival.css'; // first, so the styles of single screens can build on it
 import { App } from './ui/App';
+import { loadFont } from './ui/font';
+
+loadFont();
 
 const root = document.getElementById('root')!;
 const canvas = document.createElement('canvas');
