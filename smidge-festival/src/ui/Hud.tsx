@@ -9,6 +9,7 @@ import { calm } from './count';
 import { drawCover } from './covers';
 import { Picture } from './Picture';
 import { PixelText } from './PixelText';
+import type { Lesson } from '../game/coach';
 
 export const percent = (x: number) => `${(Math.floor(x * 1000) / 10).toFixed(1)}%`;
 
@@ -39,6 +40,15 @@ function Replay({ id, frames, ms, hide, className, children }: { id: number; fra
   }, [id, frames, ms, hide]);
   return <div ref={box} className={className}>{children}</div>;
 }
+
+// Smidge explains the game during your first song
+const SAYS: Record<Lesson, (keys: ReactNode[], power: ReactNode) => ReactNode> = {
+  tap: ([key]) => <>Press {key} when the note lands on its pad!</>,
+  hold: ([key]) => <>A long one! Keep {key} down until it ends.</>,
+  double: ([a, b]) => <>A white line? Press {a} and {b} together.</>,
+  power: (_, key) => <>My power is ready! Press {key} for double points.</>,
+  wait: () => <>Wait for the notes. An extra press breaks your combo.</>
+};
 
 // The Smidge Power meter: filling, ready (press the key), active (double points, draining) or nearly over.
 const PowerMeter = memo(function PowerMeter({ power, charge, boostKey }: Pick<Hud, 'power' | 'charge'> & { boostKey: string }) {
@@ -123,6 +133,7 @@ export function HudView({ game }: { game: Game }) {
               <p className={`hud-clean ${h.clean}`}>{h.clean === 'perfect' ? 'All Perfect' : h.clean ? 'Full combo' : 'accuracy'}</p></div></div>
           {h.best > 0 && <p className={`hud-race ${h.beaten || (h.song && h.race >= 0) ? 'ahead' : ''}`}><span>{h.beaten ? 'New best!' : h.song ? 'Your best' : 'To your best'}</span><b>{h.song || h.beaten ? `${h.race < 0 ? '-' : '+'}${Math.abs(h.race).toLocaleString('en-US')}` : Math.abs(h.race).toLocaleString('en-US')}</b></p>}
         </div>
+        {h.tip && <p className="says" key={h.tip.lesson} role="status">{SAYS[h.tip.lesson](h.tip.keys.map((k) => <kbd key={k}>{keyName(k)}</kbd>), <kbd>{keyName(boostKey)}</kbd>)}</p>}
         {h.recap && h.recapId !== old.recapId && <Replay id={h.recapId} frames={RECAP} ms={5000} hide className="recap"><p role="status">{h.recap}</p></Replay>}
       </div>
       {h.call && <div className={`count call-${h.call}`} key={h.call}><PixelText text={h.call === 'go' ? 'Go!' : 'Ready'} /></div>}

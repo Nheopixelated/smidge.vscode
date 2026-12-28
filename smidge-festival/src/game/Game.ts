@@ -15,6 +15,7 @@ import { FILE_NEWS } from './backup';
 import { DAILY_NEEDS, dailySong, dayNumber, dayOf, endlessPay, finishDaily, payFor, refusal, type Gain, type Pay, type Refusal } from './coins';
 import { DAY, resetsAt, shopDay } from './shop';
 import { Till, type Answer } from './till';
+import { Coach, type Lesson } from './coach';
 import { bestId, lanesFor, type Lanes } from './lanes';
 import { levelOf } from './levels';
 import { RULES, type Difficulty } from './difficulty';
@@ -62,6 +63,7 @@ export interface Hud {
   // In a picked song it is compared with where your best run would be after the same notes. Once your best
   // is beaten, and always in Endless, with the whole score
   best: number; race: number; beaten: boolean;
+  tip: { lesson: Lesson; keys: string[] } | null; // your first song: what Smidge says right now
   song: string; title: string; about: string; seconds: number; // what is playing. Endless songs have no id and no length
 }
 export interface ShopState {
@@ -93,7 +95,7 @@ const fade = (now: number, since: number, lasts: number) => Math.max(0, 1 - (now
 
 export class Game {
   readonly ui: Store<Ui>;
-  readonly hud = new Store<Hud>({ score: 0, combo: 0, multiplier: 1, accuracy: 1, difficulty: 'easy', judgment: null, timing: '', hitId: 0, banner: '', note: '', bannerId: 0, points: 0, power: 'filling', charge: 0, progress: null, recap: '', recapId: 0, call: '', clean: '', best: 0, race: 0, beaten: false, song: '', title: '', about: '', seconds: 0 });
+  readonly hud = new Store<Hud>({ score: 0, combo: 0, multiplier: 1, accuracy: 1, difficulty: 'easy', judgment: null, timing: '', hitId: 0, banner: '', note: '', bannerId: 0, points: 0, power: 'filling', charge: 0, progress: null, recap: '', recapId: 0, call: '', clean: '', best: 0, race: 0, beaten: false, tip: null, song: '', title: '', about: '', seconds: 0 });
   readonly shop = new Store<ShopState>({ day: shopDay(Date.now()), buying: '', sold: '', soldId: 0, news: '' });
   private till: Till;
   readonly stage: Stage;
@@ -106,6 +108,7 @@ export class Game {
   private robot = [false, false, false, false, false]; // lanes held by the menu's self-playing show
   private visible = true; // false while the tab is hidden
   private plan: Plan = {}; // what is being played
+  private coach: Coach | null = null; // only until your first finished song
   private last: [Difficulty, number, Plan, AudioBuffer | null] | null = null; // the latest real run, for Restart
   private request = 0; // counts songs asked for, so a slow one can't start after you changed your mind
   // Endless: the songs written so far that are not over yet, and how you did in them
@@ -267,7 +270,7 @@ export class Game {
     // Written right away, because the music forgets parts that are already over
     this.writeNotes(from + 12, from);
     this.mixVolumes();
-    this.updateHud({ judgment: null, timing: '', difficulty, banner: '', points: 0, power: 'filling', charge: 0, progress: plan.song && this.live ? 0 : null, recap: '', call: '',
+    this.updateHud({ judgment: null, timing: '', difficulty, banner: '', points: 0, power: 'filling', charge: 0, progress: plan.song && this.live ? 0 : null, recap: '', call: '', tip: null,
       song: plan.song?.id ?? '', title: plan.song?.title ?? 'Endless', about: plan.song ? plan.song.artist ?? STYLES[plan.song.style].name : '', seconds: plan.song?.seconds ?? 0 });
   }
 
@@ -318,7 +321,10 @@ export class Game {
     this.ui.set({ screen: 'playing', results: null, loading: null, problem: '' });
     this.bestBefore = this.savedBest(difficulty, plan)?.score ?? 0;
     this.pace = this.bestBefore && plan.song ? paceOf(this.wholeSong(difficulty, seed, plan), this.bestBefore) : () => this.bestBefore;
+    const { bests, songBests } = this.ui.get();
+    this.coach = Object.keys(bests).length + Object.keys(songBests).length ? null : new Coach();
     this.begin(difficulty, seed, LEAD_IN, plan, 0, track);
+    if (this.coach) this.perform('wave', 0.6);
     if (!track) this.conductor!.countIn(); // a recording has a beginning of its own
   }
   // Every note of a picked song
@@ -644,6 +650,10 @@ export class Game {
         const power = this.judge.boosting ? 'active' : full >= POWER.needs ? 'ready' : 'filling';
         const progress = this.plan.song ? Math.min(1, Math.max(0, Math.floor((t / c.song.endsAt) * 200) / 200)) : null;
         if (score !== shown.score || charge !== shown.charge || power !== shown.power || progress !== shown.progress) this.updateHud({ charge, power, progress });
+        if (this.coach && !c.paused) {
+          const tip = this.coach.look(t - settings.offset / 1000, this.judge, power === 'ready'), keys = tip ? tip.lanes.map((l) => laneKeys(settings, this.lanes)[l]) : [];
+          if (tip?.lesson !== shown.tip?.lesson || keys.join() !== (shown.tip?.keys ?? []).join()) this.hud.set({ tip: tip && { lesson: tip.lesson, keys } });
+        }
         // Only once the last note of the old song can't be hit any more
         if (this.songs.length > 1 && t - settings.offset / 1000 > this.songs[1].start + RULES[this.difficulty].windows.good) this.recap();
         if (section.kind === 'outro' && !this.bowed) {
