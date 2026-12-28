@@ -21,8 +21,7 @@ const GEM = 'M2 0h3v1h1v1h1v1h-1v1h-1v1h-1v1h-1v-1h-1v-1h-1v-1h-1v-1h1v-1h1z';
 const CLAY = findItem(DEFAULT_OUTFIT.color)!.skin!;
 const PLAIN: Skin = { body: '#8579a8', shade: '#64588a', light: '#a094c2', cheek: '#a08ab8' }; // the shop dummy that shows hats and glasses
 const FACE: Block[] = [[-5, 7, 8.2, 2.4, 4.4, 0.8, '#1a1026'], [5, 7, 8.2, 2.4, 4.4, 0.8, '#1a1026'], [-5.6, 10, 8.6, 1.1, 1.1, 0.6, '#fff'], [4.4, 10, 8.6, 1.1, 1.1, 0.6, '#fff'], [0, 4.8, 8.2, 3.4, 1.2, 0.8, '#1a1026']];
-// Which part of Smidge the picture shows: left, top (up is minus), width, height
-const VIEW: Record<Slot, string> = { hat: '-19 -36 38 26', color: '-17 -23 34 24', face: '-15 -20 30 20', body: '-27 -24 54 30' };
+const FROM: Record<Slot, number> = { hat: 12, color: -0.5, face: 1.5, body: -2 }; // how low the picture goes. It ends right above the item, so everything is as big as it can be
 const lift = (list: Block[], by: number, forward = 0) => list.map(([x, y, z, w, h, d, c]): Block => [x, y + by, z + forward, w, h, d, c]);
 
 // The wall behind an item, in big pixels. Every rarity has its own shape, so it is never only a color
@@ -34,13 +33,15 @@ const wall = (lit: (x: number, y: number) => boolean) => {
 };
 const STARS = [[-15, 4], [-10, 11], [12, 3], [16, 10], [-17, 14], [9, 13]];
 const WALLS: Record<string, string> = {
-  common: wall((x, y) => Math.abs(x) < 11 && y > 5 || Math.abs(x) < 9 && y > 3),
+  common: wall((x, y) => y > 8 && Math.abs(x) < 7 + Math.floor((y - 8) / 3) * 3),
   rare: wall((x, y) => Math.hypot(x, y - 11) < 9.6),
   epic: wall((x, y) => { const d = Math.abs(x) + Math.abs(y - 11); return d < 11 || (d > 13 && d < 15) || (d > 19 && d < 21); }),
   legendary: wall((x, y) => Math.floor((Math.atan2(19 - y, x) / Math.PI) * 13) % 2 === 0),
   special: wall((x, y) => Math.hypot(x, y - 11) < 8 || STARS.some(([sx, sy]) => Math.abs(x - sx - 0.5) + Math.abs(y - sy - 0.5) < 1.5))
 };
 const Wall = ({ rarity }: { rarity: string }) => <svg className="shop-wall" viewBox={`0 0 ${WALL_W} ${WALL_H}`} preserveAspectRatio="xMidYMax slice" aria-hidden="true" shapeRendering="crispEdges"><path d={WALLS[rarity]} fill="currentColor" /></svg>;
+const Flag = () => <svg className="shop-flag" viewBox="0 0 11 15" aria-hidden="true" shapeRendering="crispEdges"><path d="M0 0h11v15h-2v-1h-2v-1h-3v1h-2v1h-2z" fill="var(--stamp)" /><path d="M5 3h1v2h3v1h-1v1h-1v1h1v2h-1v-1h-3v1h-1v-2h1v-1h-1v-1h-1v-1h3z" fill="var(--cream)" /></svg>; // the two big ones are the stars of the day
+const Check = () => <svg viewBox="0 0 8 7" aria-hidden="true" shapeRendering="crispEdges"><path d="M7 0h1v2h-1v1h-1v1h-1v1h-1v1h-1v1h-1v-1h-1v-1h-1v-2h1v1h1v1h1v-1h1v-1h1v-1h1v-1h1z" fill="currentColor" /></svg>;
 const Gem = () => <svg viewBox="0 0 7 6" aria-hidden="true" shapeRendering="crispEdges"><path d={GEM} fill="currentColor" /></svg>;
 const Bar = ({ have, need }: { have: number; need: number }) => <i className="shop-bar" aria-hidden="true"><i style={{ width: `${Math.min(100, (have / need) * 100)}%` }} /></i>;
 
@@ -52,8 +53,9 @@ function Picture({ item }: { item: Item }) {
     ...(extra?.blocks ?? []), ...lift(extra?.flap ?? [], extra?.from?.[1] ?? 0, extra?.from?.[2])];
   const side = behind ? -1 : 1;
   const near = ([, , z, , , d]: Block) => z * side + d / 2;
+  const top = Math.max(...list.map(([, y, , , h]) => y + h)) + 1, wide = Math.max(...list.map(([x, , , w]) => Math.abs(x) + w / 2)) + 1, high = Math.max(17, top - FROM[item.slot]);
   return (
-    <svg className="shop-picture" viewBox={VIEW[item.slot]} preserveAspectRatio="xMidYMax" aria-hidden="true">
+    <svg className="shop-picture" viewBox={`${-wide} ${-FROM[item.slot] - high} ${wide * 2} ${high}`} preserveAspectRatio="xMidYMax" aria-hidden="true">
       {list.sort((a, b) => near(a) - near(b)).map(([x, y, , w, h, , color], i) => <rect key={i} x={x * side - w / 2} y={-y - h} width={w} height={h} fill={color} />)}
     </svg>
   );
@@ -81,7 +83,8 @@ export const ShopScreen = ({ game }: { game: Game }) => {
   const [way, setWay] = useState(''); // walking along the shop: which side the next tab comes from
   const [at, setAt] = useState<Item | null>(null); // the item Smidge shows now
   const [asked, setAsked] = useState({ id: '', day: 0 }); // the item you pressed once. The second press buys it
-  const [first] = useState({ day, soldId }); // how it was when you came in
+  const [first] = useState(day); // how it was when you came in
+  const [seen, setSeen] = useState(soldId); // so the stamp doesn't come down again on another tab
   const box = useRef<HTMLDivElement>(null);
   const coins = balance(purse);
   const shown = useCount(coins, 450);
@@ -108,7 +111,7 @@ export const ShopScreen = ({ game }: { game: Game }) => {
   }, [game]);
   // New items: the old cards are gone, so go to the first new one if you were on a card
   useLayoutEffect(() => {
-    if (day === first.day || tab !== 'today') return;
+    if (day === first || tab !== 'today') return;
     if (at && back[at.id] !== 0) look(null);
     if (!document.activeElement || document.activeElement === document.body) box.current!.querySelector<HTMLElement>('[data-first]')?.focus({ preventScroll: true });
   }, [day]);
@@ -156,7 +159,7 @@ export const ShopScreen = ({ game }: { game: Game }) => {
   const state = (item: Item): [string, ReactNode] => {
     if (buying === item.id) return ['sure', <span className="shop-sure">Buying...</span>];
     if (worn(item)) return ['worn', <span className="shop-on">Wearing</span>];
-    if (game.owns(item)) return ['yours', <span className="shop-yours">Owned</span>];
+    if (game.owns(item)) return ['yours', <span className="shop-yours"><Check />Owned</span>];
     if (sure === item.id) return ['sure', <span className="shop-sure">Buy it?</span>];
     if (item.goal) { const have = Math.min(item.goal.need, item.goal.have(feats)); return ['goal', <span className="shop-goal">{have} of {item.goal.need}<Bar have={have} need={item.goal.need} /></span>]; }
     if (back[item.id] !== 0) return ['away', <span className="shop-later">{wait(back[item.id]!)}</span>];
@@ -182,13 +185,13 @@ export const ShopScreen = ({ game }: { game: Game }) => {
     return (
       <button key={item.id} className={`shop-item shop-${kind} r-${color} is-${how} ${sure === item.id ? 'sure' : ''}`} data-first={isFirst || undefined} data-item={item.id} aria-current={at === item || undefined}
         onFocus={() => look(item)} onMouseMove={(e) => e.currentTarget.focus({ preventScroll: true })} onClick={() => press(item)}>
-        <span className="shop-stage"><Wall rarity={color} /><Picture item={item} /></span>
+        <span className="shop-stage"><Wall rarity={color} /><Picture item={item} />{kind === 'big' && <Flag />}</span>
         <span className="shop-plate">
           {kind === 'big' ? <PixelText text={item.name} className="shop-name" /> : <b className="shop-name">{item.name}</b>}
           <small className="shop-rarity"><Gem />{rarity}</small>
           <span className="shop-state">{says}</span>
         </span>
-        {sold === item.id && soldId > first.soldId && <i className="shop-pop" key={soldId} aria-hidden="true">{PAID.map((n) => <i key={n} />)}<b><PixelText text="Sold" /></b></i>}
+        {sold === item.id && soldId > seen && <i className="shop-pop" key={soldId} aria-hidden="true">{PAID.map((n) => <i key={n} />)}<b><PixelText text="Sold" /></b></i>}
       </button>
     );
   };
@@ -200,7 +203,7 @@ export const ShopScreen = ({ game }: { game: Game }) => {
       <div className="shop-top"><Head title="Shop" /><div className="shop-purse"><span className="unseen">You have {coins}</span><span aria-hidden="true"><Coins n={shown} /></span><small>{coins === 1 ? 'Smidget' : 'Smidgets'}</small></div></div>
       <div className="shop-bar-row">
         <div className="tabs" role="group" aria-label="What to look at">{TABS.map(([id, name]) => (
-          <button key={id} className="tab shop-tab" aria-pressed={tab === id} onClick={() => { game.click(); setWay(TABS.findIndex(([t]) => t === id) < TABS.findIndex(([t]) => t === tab) ? 'walk-left' : 'walk-right'); setTab(id); look(null); }}>{name}</button>
+          <button key={id} className="tab shop-tab" aria-pressed={tab === id} onClick={() => { game.click(); setWay(TABS.findIndex(([t]) => t === id) < TABS.findIndex(([t]) => t === tab) ? 'walk-left' : 'walk-right'); setTab(id); setSeen(soldId); look(null); }}>{name}</button>
         ))}</div>
         {tab === 'today' && <Sign game={game} />}
       </div>
@@ -219,9 +222,9 @@ export const ShopScreen = ({ game }: { game: Game }) => {
         ))}</div>
       )}
       <div className="shop-foot"><Back game={game} />
-        <div className="shop-note" role="status">{at && <PixelText text={at.name} />}
+        <div className={`shop-note ${at ? 'at' : ''}`} role="status">{at && <PixelText text={at.name} />}
           {game.stage.canDress ? <p className={news ? 'shop-news' : ''}>{at && !news && <>{at.about} </>}{help()}</p> : <p>Your own Smidge can't wear these. They only fit the block Smidge.{news && ` ${news}`}</p>}</div></div>
-      <p className="unseen" role="status">{day !== first.day && 'The shop has new items.'}</p>
+      <p className="unseen" role="status">{day !== first && 'The shop has new items.'}</p>
     </div>
   );
 };
