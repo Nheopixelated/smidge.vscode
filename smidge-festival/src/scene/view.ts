@@ -19,6 +19,9 @@ export interface View {
   bins: Uint8Array; // loudness from low to high sounds
   bass: number; // 0 to 1
   energy: number; // 0 to 1
+  kick: number; // 1 the moment you hear a kick drum, then fading to 0. From the song's own notes, so it is exact
+  snare: number; // the same for snares and claps
+  force: number; // how hard this style of music pushes, 0 to 1 (force.ts)
   multiplier: number;
   boost: number; // 0 to 1, fades in and out while Smidge Power is on. Smaller if the player turned the glow down
   charge: number; // 0 to 1, how full the power meter is

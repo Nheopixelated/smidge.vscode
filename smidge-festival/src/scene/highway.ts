@@ -201,6 +201,7 @@ export class Highway {
     pad.heat = { perfect: 1, great: 0.7, good: 0.3 }[how];
     pad.gold = how === 'perfect' ? 1 : 0;
   }
+  holdEnd(lane: number, full: boolean) { if (full) this.pads[lane].heat = 1; } // a long note was let go: full = at its very end
   holding(lane: number) { this.pads[lane].heat = Math.max(this.pads[lane].heat, 0.45); }
   miss(lane: number) { const pad = this.pads[lane]; pad.dull = 1; pad.heat = pad.gold = 0; } // for a moment the light is out
 

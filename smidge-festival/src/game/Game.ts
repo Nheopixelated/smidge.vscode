@@ -8,6 +8,8 @@ import { STYLES, type Plan, type Section, type SectionKind, type SongEvent } fro
 import { findSong, type SongInfo } from '../music/songs';
 import { openSong } from '../music/source';
 import { Stage } from '../scene/Stage';
+import { calm } from '../comfort';
+import { FORCE } from '../scene/force';
 import type { View } from '../scene/view';
 import { cleanSaved, laneKeys, load, pickFile, save, saveFile, type Best, type FileAnswer, type Saved, type Settings, type SongBest } from '../settings';
 import { ChartWriter, type Note } from './chart';
@@ -52,7 +54,10 @@ export interface Ui extends Saved { intro: boolean; screen: Screen; back: Screen
 export interface Hud {
   score: number; combo: number; multiplier: number; accuracy: number; difficulty: Difficulty;
   judgment: Judgment | null; timing: '' | 'EARLY' | 'LATE'; hitId: number; // hitId changes every time, to restart animations
+  fresh: boolean; // another judgment than the one before: only then the word is said out loud
   banner: string; note: string; bannerId: number;
+  cheer: string; cheerId: number; // a few words beside the combo when it reaches a milestone
+  finale: '' | 'full' | 'perfect'; // the last note is hit and none was missed
   points: number; // what the latest press earned, 0 after a miss
   power: 'filling' | 'ready' | 'active'; charge: number; // Smidge Power meter. charge is 0 to 1, in steps of 0.01
   progress: number | null; // 0 to 1 through a picked song, null in Endless
@@ -82,11 +87,10 @@ const NOT_SOLD: Record<Refusal, string> = {
 };
 
 const LEAD_IN = 3.2;
-const MILESTONE = (combo: number) => combo === 25 || combo === 50 || (combo > 0 && combo % 100 === 0);
+export const MILESTONE = (combo: number) => combo === 25 || combo === 50 || (combo > 0 && combo % 100 === 0);
 const NOTHING = [false, false, false, false, false]; // no key is down
 const CHEERS: Record<Grade, Act> = { S: 'hooray', A: 'wave', B: 'wave', C: 'shrug', D: 'encourage' }; // how Smidge takes your results
 const MENUS: Screen[] = ['title', 'main', 'mode', 'card', 'play', 'songs', 'shop', 'dress', 'customize', 'settings', 'help', 'credits', 'results'];
-const calmQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
 // How lively Smidge dances in each part of a song
 const LIVELY: Record<SectionKind, number> = { intro: 0.3, verse: 0.5, build: 0.65, chorus: 1, break: 0.1, breakdown: 0.15, climax: 1, outro: 0.2 };
 const MOVES = { gentle: 0.5, normal: 1, big: 1.3 }; // the 'Smidge moves' setting
@@ -95,7 +99,7 @@ const fade = (now: number, since: number, lasts: number) => Math.max(0, 1 - (now
 
 export class Game {
   readonly ui: Store<Ui>;
-  readonly hud = new Store<Hud>({ score: 0, combo: 0, multiplier: 1, accuracy: 1, difficulty: 'easy', judgment: null, timing: '', hitId: 0, banner: '', note: '', bannerId: 0, points: 0, power: 'filling', charge: 0, progress: null, recap: '', recapId: 0, call: '', clean: '', best: 0, race: 0, beaten: false, tip: null, song: '', title: '', about: '', seconds: 0 });
+  readonly hud = new Store<Hud>({ score: 0, combo: 0, multiplier: 1, accuracy: 1, difficulty: 'easy', judgment: null, timing: '', hitId: 0, fresh: true, banner: '', note: '', bannerId: 0, cheer: '', cheerId: 0, finale: '', points: 0, power: 'filling', charge: 0, progress: null, recap: '', recapId: 0, call: '', clean: '', best: 0, race: 0, beaten: false, tip: null, song: '', title: '', about: '', seconds: 0 });
   readonly shop = new Store<ShopState>({ day: shopDay(Date.now()), buying: '', sold: '', soldId: 0, news: '' });
   private till: Till;
   readonly stage: Stage;
@@ -272,7 +276,7 @@ export class Game {
     // Written right away, because the music forgets parts that are already over
     this.writeNotes(from + 12, from);
     this.mixVolumes();
-    this.updateHud({ judgment: null, timing: '', difficulty, banner: '', points: 0, power: 'filling', charge: 0, progress: plan.song && this.live ? 0 : null, recap: '', call: '', tip: null,
+    this.updateHud({ judgment: null, timing: '', difficulty, banner: '', cheer: '', finale: '', points: 0, power: 'filling', charge: 0, progress: plan.song && this.live ? 0 : null, recap: '', call: '', tip: null,
       song: plan.song?.id ?? '', title: plan.song?.title ?? 'Endless', about: plan.song ? plan.song.artist ?? STYLES[plan.song.style].name : '', seconds: plan.song?.seconds ?? 0 });
   }
 
@@ -584,18 +588,19 @@ export class Game {
         if (!this.act) { this.cheerAt = t; this.cheerSize = combo >= 100 ? 1 : combo >= 50 ? 0.5 : 0; }
         this.stage.celebrate(combo >= 100 ? 1 : combo >= 50 ? 0.5 : 0);
         band.celebrate();
-        this.banner(`${combo} COMBO!`, ['Smidge is impressed', 'On fire', 'Unstoppable', 'Cursed fingers'][Math.min(3, Math.floor(combo / 50))]);
+        this.hud.set({ cheer: ['Smidge is impressed', 'On fire', 'Unstoppable', 'Cursed fingers'][Math.min(3, Math.floor(combo / 50))], cheerId: this.hud.get().cheerId + 1 });
       }
       band.hit(e.judgment);
       band.setMelody(true);
-      this.updateHud({ judgment: e.judgment, timing: e.judgment === 'perfect' ? '' : e.early > 0 ? 'EARLY' : 'LATE', hitId: this.hud.get().hitId + 1, points: e.points });
+      this.updateHud({ judgment: e.judgment, fresh: this.hud.get().judgment !== e.judgment, timing: e.judgment === 'perfect' ? '' : e.early > 0 ? 'EARLY' : 'LATE', hitId: this.hud.get().hitId + 1, points: e.points });
     } else if (e.type === 'miss') {
       if (t - this.missAt > 0.5) this.missAt = t; // a string of misses is one stumble, not a seizure
       this.stage.miss(e.lane);
       band.miss();
       band.setMelody(false);
-      this.updateHud({ judgment: 'miss', timing: '', hitId: this.hud.get().hitId + 1, points: 0 });
-    } else if (e.type === 'ready') band.powerReady();
+      this.updateHud({ judgment: 'miss', fresh: true, cheer: '', timing: '', hitId: this.hud.get().hitId + 1, points: 0 });
+    } else if (e.type === 'holdEnd') this.stage.holdEnd(e.note.lane, e.full);
+    else if (e.type === 'ready') band.powerReady();
     else if (e.type === 'boostStart') {
       band.powerStart();
       this.stage.powerUp();
@@ -669,7 +674,9 @@ export class Game {
         if (this.songs.length > 1 && t - settings.offset / 1000 > this.songs[1].start + RULES[this.difficulty].windows.good) this.recap();
         if (section.kind === 'outro' && !this.bowed) {
           this.bowed = true;
-          this.perform(this.judge.judged && this.judge.bestCombo === this.judge.judged ? 'party' : 'bow');
+          const clean = this.judge.judged > 0 && this.judge.bestCombo === this.judge.judged;
+          this.perform(clean ? 'party' : 'bow');
+          if (clean) { const perfect = this.judge.counts.perfect === this.judge.judged; this.stage.finale(perfect); this.hud.set({ finale: perfect ? 'perfect' : 'full' }); }
         }
         const call = t >= 0 || screen !== 'playing' ? '' : t >= -2 * c.firstBeat ? 'go' : t >= -2.9 ? 'ready' : '';
         if (call !== this.hud.get().call) this.hud.set({ call });
@@ -705,12 +712,13 @@ export class Game {
     const sinceStart = section ? t - section.start : t;
     const next = c && section ? c.song.section(section.index + 1) : null;
     const beats = sinceStart / beatLen;
+    const pose = this.pose(wall / 1000, t, beats, section, dt);
     const view: View = {
       time: t, dt, beat: beats, sinceStart, beatLen,
       untilEnd: section ? section.end - t : 1e6,
       nextBeatLen: next ? next.step * 4 : beatLen,
       speed: 34 / (3.1 - settings.noteSpeed * 0.23), // seconds a note stays in view: 2.9 at speed 1, 0.8 at speed 10
-      notes: this.judge.notes, down, bins: this.bins, bass: this.bass, energy: this.energy,
+      notes: this.judge.notes, down, bins: this.bins, bass: this.bass, energy: this.energy, kick: pose.kick, snare: pose.snare, force: section ? FORCE[section.style] : 0.4,
       multiplier: this.live ? this.judge.multiplier : 1,
       boost: this.boost * GLOW[settings.powerGlow], charge: this.live ? this.judge.chargeAt(t - settings.offset / 1000) : 0,
       mode: settings.smidge, effects: settings.effects,
@@ -718,7 +726,7 @@ export class Game {
       // The world only changes for a song you play or listen to, not for the music behind a menu. Each day opens in another place
       style: section && (this.live || (screen === 'songs' && this.plan.song)) ? section.style : this.home, nextStyle: this.live ? next?.style ?? null : null,
       menu, ending: section?.kind === 'outro' && this.complete,
-      pose: this.pose(wall / 1000, t, beats, section, dt)
+      pose
     };
     this.stage.frame(view);
   };
@@ -782,7 +790,7 @@ export class Game {
     this.boost = glide(this.boost, this.live && this.judge.boosting ? 1 : 0, 5);
     return {
       mode: this.settings.smidge, beat: beats, beatLen: section ? section.step * 4 : 0.5, energy: this.energy, mouth, tone, stumble, cheer, trick: stumble || cheer ? 0 : trick,
-      combo: this.judge.combo, lookBack: this.lookBack, calm: calmQuery.matches,
+      combo: this.judge.combo, lookBack: this.lookBack, calm: calm.matches,
       idle: wall, still: this.still, lively: this.lively, kick, snare,
       phrase: (section?.index ?? 0) * 5 + Math.max(0, Math.floor(beats / 8)),
       hit: stumble ? 0 : fade(wall, this.hitAt, 0.4), hitKind: this.hitKind, confidence: this.confidence, boost: this.boost,

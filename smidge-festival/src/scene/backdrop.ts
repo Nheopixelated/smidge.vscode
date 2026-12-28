@@ -204,6 +204,7 @@ export class Backdrop {
   apply(line: string) { this.strip.uniforms.uColor.value.set(line); }
   power() { this.wave = 0; }
   celebrate(size: number) { this.cheer = 1; this.air.fireworks(size >= 1 ? 5 : size > 0 ? 2 : 0); }
+  finale(_perfect: boolean) { this.celebrate(1); } // full combo, or every note Perfect
   get place() { return this.now.place.id; }
   get ready() { return this.now.place.id === this.wanted && this.veil < 0.01; }
 

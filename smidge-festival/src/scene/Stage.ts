@@ -91,6 +91,7 @@ export class Stage {
   private slow = 0;
   private smooth = 0;
   private strong = 0; // 1 in a chorus
+  private lift = 0; // a high combo raises the camera a little, slowly in both directions
   private patience = 10; // smooth seconds in the menu before trying a sharper picture again
   private outfit: Outfit | null = null;
   private turned = 0; // the shop turns him around to show a cape or a backpack. 0 = facing you, 1 = his back
@@ -180,6 +181,9 @@ export class Stage {
     this.highway.holding(lane);
     this.sparks.hold(lane, this.colors[lane]);
   }
+  holdEnd(lane: number, full: boolean) { this.highway.holdEnd(lane, full); if (full) this.sparks.knot(lane, this.colors[lane]); }
+  // The last note is hit and none was missed. perfect: every single one was Perfect
+  finale(perfect: boolean) { this.sparks.finale(this.settings.noteColors, perfect); this.backdrop.finale(perfect); }
   celebrate(size: number) { this.sparks.celebrate(this.settings.noteColors, size); this.backdrop.celebrate(size); }
 
   powerUp() { this.push = 0; this.backdrop.power(); if (this.settings.powerGlow !== 'off') this.aura.burst(); }
@@ -272,6 +276,12 @@ export class Stage {
     const size = v.pose.calm ? 0 : 1;
     this.camera.position.copy(this.now.from);
     this.camera.position.x += Math.sin(this.shake * 28) * this.shake * 0.05 * size;
+    const playing = !v.menu && !v.ending && v.screen !== 'customize' && v.effects !== 'low' ? size : 0;
+    // READY: the camera stands low at the edge of the road and rises to its place before GO is over, when nothing has to be read yet
+    const low = v.time < 0 ? 1 - glide(Math.min(1, Math.max(0, (v.time + 3) / 2.5))) : 0;
+    this.lift += ((v.pose.combo >= 50 ? Math.min(1, v.pose.combo / 200) : 0) - this.lift) * Math.min(1, v.dt * 0.7);
+    this.camera.position.y += (this.lift * 0.22 - low * 2.1) * playing;
+    this.camera.position.z += low * 0.9 * playing;
     this.camera.lookAt(this.now.to);
     // Smidge Power: a short push towards it, then the camera breathes out. When it ends, the other way round but smaller
     this.push += v.dt; this.letGo += v.dt;
@@ -280,7 +290,7 @@ export class Stage {
     // In a chorus the first beat of every bar has a little weight. The rest of the time the camera stands still
     const bar = (v.beat * pace(v.pose)) / 4;
     this.strong += ((!v.menu && (v.section === 'chorus' || v.section === 'climax') ? 1 : 0) - this.strong) * Math.min(1, v.dt * 2);
-    const accent = Math.exp(-(bar - Math.floor(bar)) * 14) * this.strong * 0.4;
+    const accent = Math.exp(-(bar - Math.floor(bar)) * 14) * this.strong * (0.15 + v.force * 0.4);
     this.camera.fov = this.now.fov - (zoom + accent) * size;
     this.camera.updateProjectionMatrix();
     // Slides the picture sideways, like the lens of an old camera, so nothing gets bent

@@ -134,6 +134,11 @@ export class Sparks {
     }
   }
 
+  // A long note was held to its end
+  knot(lane: number, color: string) { this.c.set(color).lerp(CREAM, 0.4); this.ring(laneX(lane, this.lanes), 0, this.c, 0.3, 0.2, LANE * 0.9); }
+  // Full combo, or every note Perfect
+  finale(colors: string[], _perfect: boolean) { this.celebrate(colors, 1); }
+
   dust(x: number, y: number, z: number) {
     this.c.set('#8f82b8');
     for (let i = 0; i < 14 * this.amount; i++) this.spark(x, y + 0.1, z, (Math.random() - 0.5) * 4, 0.6 + Math.random() * 2, (Math.random() - 0.5) * 3, 0.5, 0.08);
