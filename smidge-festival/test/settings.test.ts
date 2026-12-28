@@ -124,8 +124,9 @@ test('old saves without Endless and Song Select choices get the defaults and kee
 });
 
 test('Endless and Song Select choices: bad values fall back, good ones stay', () => {
-  for (const bad of ['groovy', 5, null, {}]) expect(cleanSettings({ vibe: bad, climb: 'yes', songLevel: bad, lastSong: 'no-such-song' })).toEqual(DEFAULTS);
-  const good = { vibe: 'fast', climb: true, songLevel: 'expert', lastSong: one };
+  for (const bad of ['sleepy', 5, null, {}]) expect(cleanSettings({ vibe: bad, climb: 'yes', songLevel: bad, lastSong: 'no-such-song' })).toEqual(DEFAULTS);
+  expect([cleanSettings({ vibe: 'chill' }).vibe, cleanSettings({ vibe: 'fast' }).vibe]).toEqual(['groovy', 'wild']); // the names of before
+  const good = { vibe: 'wild', climb: true, songLevel: 'expert', lastSong: one };
   expect(cleanSettings(good)).toEqual({ ...DEFAULTS, ...good });
 });
 

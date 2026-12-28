@@ -36,7 +36,7 @@ export interface Settings {
   lastSong: string;
   outfit: Outfit; // what Smidge wears
 }
-export type EndlessVibe = 'chill' | 'mixed' | 'fast';
+export type EndlessVibe = 'groovy' | 'mixed' | 'wild';
 export interface Best { score: number; accuracy: number; combo: number }
 // Best results per picked song. Each number is the best ever, even from different runs
 export interface SongBest extends Best { full: boolean } // full = full combo
@@ -143,7 +143,7 @@ export function cleanSettings(raw: unknown): Settings {
     smidge: oneOf(r.smidge, ['runner', 'singer'], DEFAULTS.smidge),
     powerGlow: oneOf(r.powerGlow, ['off', 'soft', 'full'], DEFAULTS.powerGlow),
     moves: oneOf(r.moves, ['gentle', 'normal', 'big'], DEFAULTS.moves),
-    vibe: oneOf(r.vibe, ['chill', 'mixed', 'fast'], DEFAULTS.vibe),
+    vibe: oneOf(r.vibe === 'fast' ? 'wild' : r.vibe === 'chill' ? 'groovy' : r.vibe, ['groovy', 'mixed', 'wild'], DEFAULTS.vibe), // with the names of before
     climb: r.climb === true,
     songLevel: oneOf(r.songLevel, DIFFICULTIES, DEFAULTS.songLevel),
     lastSong: typeof r.lastSong === 'string' && findSong(r.lastSong) ? r.lastSong : '',

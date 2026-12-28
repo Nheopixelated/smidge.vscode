@@ -96,7 +96,7 @@ export const ModeScreen = ({ game }: P) => (
   </div>
 );
 
-const VIBES: Record<EndlessVibe, [string, string]> = { chill: ['Chill', 'Only slow, relaxed songs'], mixed: ['Mixed', 'Songs of every speed'], fast: ['Fast', 'Only quick, energetic songs'] };
+const VIBES: Record<EndlessVibe, [string, string]> = { groovy: ['Groovy', 'Made for dancing, up to 135 BPM'], mixed: ['Mixed', 'Songs of every speed'], wild: ['Wild', 'Only the fastest, 160 BPM and up'] };
 
 // Endless
 export const Play = ({ game }: P) => {

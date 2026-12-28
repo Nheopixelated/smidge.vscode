@@ -21,7 +21,7 @@ import './songs.css';
 
 const REST = 500; // milliseconds on one song before you hear it
 type Speed = 'all' | Vibe | 'famous';
-const SPEEDS: [Speed, string, string][] = [['all', 'All', 'Every speed'], ['chill', 'Chill', 'Under 115 BPM'], ['groovy', 'Groovy', '115 to 149 BPM'], ['fast', 'Fast', '150 BPM and up'], ['famous', 'Famous', 'Known tunes']];
+const SPEEDS: [Speed, string, string][] = [['all', 'All', 'Every speed'], ['groovy', 'Groovy', 'Under 135 BPM'], ['fast', 'Fast', '135 to 159 BPM'], ['wild', 'Wild', '160 BPM and up'], ['famous', 'Famous', 'Known tunes']];
 const songsAt = (speed: Speed) => SONGS.filter((s) => speed === 'all' || (speed === 'famous' ? s.kind : vibeOf(s.bpm) === speed));
 // The order of the list. The game remembers it until you close it
 type Order = 'mixed' | 'level' | 'todo';
