@@ -1,6 +1,6 @@
 // The mushroom forest: a village between giant toadstools. A snail as big as a hill sleeps behind it, with houses on its shell.
 import { cloudy, hash, type Builder } from './build';
-import { bush, CREAM, flower, hill, HONEY, lamps, lantern, pine, scatter, stone, tree, tuft } from './kit';
+import { bridge, bush, canal, crate, CREAM, fence, flower, hill, HONEY, lamps, lantern, pine, scatter, stone, tree, tuft } from './kit';
 import { perch, type Place } from './place';
 
 const LEAF = ['#25504c', '#33695a', '#58906a'] as const, TEAL = ['#23495a', '#2f6270', '#5a9490'] as const, STEM = '#cbbca4', SHADE = '#a08f86', BARK = '#4c3a48', GLOW = '#8fe0c0';
@@ -20,8 +20,11 @@ function toad(b: Builder, x: number, z: number, s: number, kind: number, home = 
 }
 const sprouts = (b: Builder, x: number, z: number, s: number) => { for (let i = 0; i < 4; i++) { const px = x + (b.random() - 0.5) * 1.4 * s, pz = z + (b.random() - 0.5) * 1.2 * s, h = (0.3 + b.random() * 0.5) * s; b.box(px, 0, pz, 0.12 * s, h, 0.12 * s, STEM); b.glow(px, h, pz, 0.42 * s, 0.16 * s, 0.42 * s, i % 2 ? GLOW : '#7ac8d0', 0.02 + b.random() * 0.4, 0.85); } b.light(x, 0.6, z + 0.2, 2.6 * s, GLOW, 0.4); };
 const fern = (b: Builder, x: number, z: number, s: number) => b.soft(() => { for (let i = 0; i < 5; i++) { const a = i * 1.26; b.box(x + Math.cos(a) * 0.3 * s, 0.1 * s, z + Math.sin(a) * 0.3 * s, 0.5 * s, 0.12 * s, 0.5 * s, LEAF[1]); b.box(x + Math.cos(a) * 0.6 * s, 0.28 * s, z + Math.sin(a) * 0.6 * s, 0.34 * s, 0.1 * s, 0.34 * s, LEAF[2]); } });
-const edge = (b: Builder) => {
+const verge = (b: Builder) => {
   scatter(b, 20, 0.6, 2.7, (x, z, i) => (i % 5 === 0 ? flower(b, x, z, 1, LEAF[1], ['#c98ab8', '#e0c08a', '#8ab8d8'][i % 3], CREAM) : i % 5 === 3 ? stone(b, x, z, 0.35, '#4d5a6b', '#5f7a72') : tuft(b, x, z, 1 + b.random() * 0.6, LEAF[1], LEAF[2])));
+};
+const edge = (b: Builder) => {
+  verge(b);
   scatter(b, 12, 6.8, 11.5, (x, z, i) => (i % 3 ? fern(b, x, z, 1.1) : bush(b, x, z, 1.1, LEAF[0], LEAF[1], '#d08a9a')));
 };
 const behind = (b: Builder, i: number) => {
@@ -35,6 +38,34 @@ const pond = (b: Builder, x: number, z: number) => {
 const swing = (b: Builder, x: number, z: number) => { tree(b, x, z, 1.7, LEAF, BARK); for (const s of [-0.4, 0.4]) b.box(x - 1.3, 0.7, z + 0.9 + s, 0.05, 2, 0.05, '#8a7a70'); b.box(x - 1.3, 0.62, z + 0.9, 0.5, 0.1, 1.1, '#8a6250'); lantern(b, x - 1.5, 2.8, z - 0.5, 0.42, 0.15); lantern(b, x + 0.4, 2.9, z + 1.6, 0.36, 0.35, HONEY); };
 const camp = (b: Builder, x: number, z: number) => { for (let i = 0; i < 8; i++) { const a = i * 0.785; stone(b, x + Math.cos(a) * 0.8, z + Math.sin(a) * 0.8, 0.4); } b.box(x, 0.05, z, 1, 0.2, 0.24, BARK); b.box(x, 0.12, z, 0.24, 0.2, 1, BARK); b.glow(x, 0.25, z, 0.62, 0.45, 0.62, '#ff8a3f', 0); b.glow(x, 0.62, z, 0.36, 0.4, 0.36, '#ffc060', 0); b.light(x, 0.9, z, 5.5, '#ff9a4a', 0.95); for (const [dx, dz, t] of [[-1.9, 0.6, 0.4], [1.8, 0.3, -0.5], [0.2, -1.9, 1.5]]) b.at(x + dx, 0, z + dz, () => { b.box(0, 0, 0, 0.55, 0.5, 1.7, '#6a4a48'); b.box(0, 0.06, 0.86, 0.42, 0.38, 0.06, '#c9a888'); }, t); };
 const stump = (b: Builder, x: number, z: number) => { b.box(x, 0, z, 1.8, 1, 1.7, BARK); b.box(x, 0, z, 2.4, 0.4, 2.1, BARK); b.box(x, 1, z, 1.6, 0.08, 1.5, '#c0a080'); b.box(x, 1.05, z, 0.9, 0.06, 0.8, '#a08060'); b.box(x - 0.3, 1.1, z + 0.2, 0.34, 0.26, 0.34, CREAM); b.box(x + 0.4, 1.1, z - 0.2, 0.3, 0.4, 0.3, '#5a8c90'); b.glow(x + 0.4, 1.5, z - 0.2, 0.2, 0.26, 0.2, HONEY, 0.1); b.light(x + 0.4, 1.8, z + 0.3, 3.4, HONEY, 0.7); sprouts(b, x - 1.3, z + 1, 0.8); };
+
+const far = (b: Builder, i: number) => { pine(b, 16, -4, 2.4, TEAL, BARK); pine(b, 17.6, -20, 2.6, TEAL, BARK); toad(b, 19, -12, 3.6, i + 2, true); toad(b, 26, -5, 5, i); toad(b, 26.5, -19, 4.6, i + 1); hill(b, 33, -12, 11, 26, 8, ['#1f4048', '#285052', '#35655c']); };
+const mailbox = (b: Builder, x: number, z: number, c: string) => { b.box(x, 0, z, 0.1, 0.8, 0.1, BARK); b.box(x, 0.8, z, 0.34, 0.3, 0.5, c); b.box(x, 1.1, z, 0.4, 0.06, 0.54, CREAM); };
+// Four toadstool houses in a row. Each one has its own path, its own fence and its own letterbox
+const village = (b: Builder) => {
+  verge(b); far(b, 0);
+  [1.6, 1.9, 1.55, 1.8].forEach((s, k) => { const z = -3 - k * 6; toad(b, 9.2, z, s, k, true); for (let i = 0; i < 4; i++) b.box(4 + i * 0.95, 0, z, 0.76, 0.08, 1, i % 2 ? '#6f6880' : '#7d7690'); mailbox(b, 3.9, z + 0.9, ['#c9686a', '#d8b060', '#5a9490', '#a07ab0'][k]); fence(b, 4.6, z - 2.7, z - 0.9, '#7a5f5c', 0.8); fence(b, 4.6, z + 0.9, z + 2.7, '#7a5f5c', 0.8); sprouts(b, 6.4, z - 1.9, 0.7); flower(b, 5.6, z + 1.8, 1.4, LEAF[1], '#c98ab8', CREAM); flower(b, 6.2, z + 2.1, 1.2, LEAF[1], '#e0c08a', CREAM); });
+};
+// A brook with a stone bridge, and trees that lean over the water
+const brook = (b: Builder) => {
+  verge(b); far(b, 1); canal(b, 7.8, 4.4, '#3f8a9c', '#a5e0d8', '#4d5a6b', '#5f8c6e', 0.8); bridge(b, 7.8, -12.4, 5.8, '#55627a', '#6d8a7c'); tree(b, 12.6, -5, 1.6, LEAF, BARK); tree(b, 12.8, -18.6, 1.7, LEAF, BARK); toad(b, 12.4, -12.2, 1.5, 3, true);
+  for (const [x, z] of [[6.8, -5.6], [8.8, -8], [7, -17.6], [8.6, -20.4]]) { b.box(x, 0.12, z, 0.9, 0.06, 0.8, LEAF[2]); b.box(x, 0.18, z, 0.3, 0.16, 0.3, '#e0a8c0'); } for (const z of [-9.8, -15]) { b.box(4.3, 0, z, 0.14, 2.4, 0.14, BARK); lantern(b, 4.3, 2.36, z + 0.2, 0.42, 0.1); }
+};
+// Somebody grows little mushrooms in straight beds
+const farm = (b: Builder) => {
+  verge(b); far(b, 2);
+  for (let r = 0; r < 3; r++) { const x = 5.2 + r * 1.9; b.box(x, 0, -8.6, 1.3, 0.34, 12.4, '#5a4550'); b.box(x, 0.3, -8.6, 1.06, 0.1, 12.2, '#3f3038'); for (let i = 0; i < 8; i++) { const z = -3.2 - i * 1.55, [low, mid] = CAPS[r]; b.box(x, 0.36, z, 0.24, 0.42, 0.24, STEM); b.box(x, 0.74, z, 0.8, 0.22, 0.74, low); b.box(x, 0.96, z, 0.5, 0.14, 0.46, mid); } }
+  fence(b, 4, -15.4, -1.8, '#7a5f5c', 0.9); toad(b, 7.8, -19.6, 1.9, 1, true); crate(b, 4.6, -17.4, 0.8, 0, '#6a4a48', '#8a6250'); crate(b, 4.6, -18.3, 0.8, 0, '#6a4a48', '#8a6250'); crate(b, 4.6, -17.8, 0.6, 0.8, '#6a4a48', '#8a6250'); b.box(10.8, 0, -8, 0.16, 2, 0.16, BARK); b.box(10.8, 1.3, -8, 0.14, 0.14, 1.6, BARK); b.box(10.8, 1.9, -8, 0.5, 0.5, 0.5, CREAM); b.box(10.8, 2.4, -8, 0.9, 0.14, 0.9, '#a3573f'); b.box(10.8, 2.5, -8, 0.5, 0.3, 0.5, '#a3573f'); // and a scarecrow
+  b.box(3, 0, -21.4, 0.14, 2.3, 0.14, BARK); lantern(b, 3, 2.2, -21.4, 0.4, 0.2);
+};
+// An old giant of a tree fell here long ago. Now it is a house
+const log = (b: Builder) => {
+  verge(b); far(b, 3); const z = -12.6;
+  b.box(8, 0, z, 3.4, 3.6, 17, BARK); b.box(8, 0.5, z, 4.2, 2.6, 16.8, '#5a4654'); for (let i = 0; i < 9; i++) b.box(5.88, 0.5 + (i % 3) * 0.8, z - 7.4 + i * 1.8, 0.14, 0.3, 1.5, i % 2 ? '#6a5260' : BARK);
+  b.box(8, 3.6, z, 2.6, 0.3, 16.6, LEAF[1]); b.box(8.2, 3.86, z, 1.6, 0.2, 15, LEAF[2]); b.box(8, 0.5, z + 8.5, 2.9, 2.6, 0.12, '#c0a080'); b.box(8, 0.95, z + 8.58, 2, 1.7, 0.1, '#a08060'); b.box(8, 1.35, z + 8.64, 1.1, 0.9, 0.1, '#c0a080');
+  for (const at of [-6, -3.4, 3.4, 6]) { b.box(5.84, 1.05, z + at, 0.16, 1.2, 1.2, '#7a5f5c'); b.glow(5.78, 1.2, z + at, 0.12, 0.9, 0.9, '#ffbe6a', 0.05 + Math.abs(at) * 0.05); b.box(5.74, 1.2, z + at, 0.1, 0.9, 0.08, '#7a5f5c'); } b.box(5.8, 0, z, 0.24, 2.2, 1.5, '#7a5f5c'); b.box(5.72, 0, z, 0.2, 1.9, 1.1, '#a3573f'); b.glow(5.62, 1.2, z, 0.08, 0.4, 0.4, HONEY, 0.05); b.box(5.2, 0, z, 0.9, 0.16, 1.7, '#6f6880'); b.light(4.8, 1.6, z, 6, '#ffb060', 0.9);
+  b.box(8.4, 3.6, z - 4, 0.8, 1.9, 0.8, '#6f6880'); b.box(8.4, 5.5, z - 4, 1.1, 0.2, 1.1, '#5a5568'); toad(b, 5, -2, 0.7, 1); toad(b, 4.4, -22.4, 0.6, 0); sprouts(b, 5, z + 5, 0.9); sprouts(b, 5, z - 5, 0.9); b.box(3, 0, -9.6, 0.14, 2.3, 0.14, BARK); lantern(b, 3, 2.2, -9.6, 0.4, 0.1);
+};
 
 export const forest: Place = {
   id: 'forest',
@@ -59,10 +90,11 @@ export const forest: Place = {
   stretches: [
     (b) => { edge(b); behind(b, 0); toad(b, 5.6, -6, 1.5, 1, true); camp(b, 5, -17); lantern(b, 3, 2.2, -11.6, 0.4, 0.2); b.box(3, 0, -11.6, 0.14, 2.3, 0.14, BARK); sprouts(b, 7.6, -11, 1.4); },
     (b) => { edge(b); behind(b, 1); pond(b, 6, -7); swing(b, 6.2, -17.5); toad(b, 3.4, -12.6, 0.7, 0); toad(b, 4.2, -13.4, 0.5, 2); },
-    (b) => { edge(b); behind(b, 2); stump(b, 4.8, -5.8); toad(b, 6, -16.6, 1.8, 3, true); toad(b, 3.3, -20.8, 0.65, 1); sprouts(b, 4.4, -11, 1.3); lamps(b, 3, 2.7, -10, 8, 3.4, -13, 8, 0.25); b.box(3, 0, -10, 0.16, 2.8, 0.16, BARK); },
+    (b) => { edge(b); behind(b, 2); stump(b, 4.8, -5.8); toad(b, 6, -16.6, 1.8, 3, true); toad(b, 3.3, -20.8, 0.65, 1); sprouts(b, 4.4, -11, 1.3); lamps(b, 3, 2.7, -10, 8, 3.4, -13, 8, 0.25); b.box(3, 0, -10, 0.16, 2.8, 0.16, BARK); b.box(8, 0, -13, 0.16, 3.6, 0.16, BARK); },
     (b) => { edge(b); behind(b, 3); toad(b, 5.4, -5, 1.2, 2); toad(b, 6.8, -7.4, 1.6, 0); toad(b, 4, -8, 0.7, 2); sprouts(b, 4.6, -6.6, 1.2); b.at(5.4, 0, -17.4, () => { b.box(0, 0, 0, 3, 1.1, 1, '#6a4a48'); b.box(0, 1.1, 0, 3.3, 0.12, 1.2, '#8a6250'); for (const [i, c] of ['#c9686a', '#d8b060', '#7fa890', '#a07ab0'].entries()) { b.box((i - 1.5) * 0.7, 1.22, 0, 0.4, 0.42, 0.4, c); b.box((i - 1.5) * 0.7, 1.64, 0, 0.2, 0.12, 0.2, CREAM); } for (const s of [-1, 1]) b.box(s * 1.5, 0, -0.4, 0.14, 2.8, 0.14, BARK); b.soft(() => { b.box(0, 2.7, 0, 3.8, 0.2, 1.8, LEAF[1]); b.box(0, 2.9, 0, 2.6, 0.2, 1.4, LEAF[2]); }, 0.4); lantern(b, -1.1, 2.6, 0.7, 0.4, 0.1); lantern(b, 1.1, 2.6, 0.7, 0.34, 0.3, HONEY); }, -0.9); },
     (b) => { edge(b); behind(b, 4); swing(b, 6, -6.6); b.at(5.6, 0, -17, () => { for (let i = 0; i < 9; i++) { const a = (i / 8) * Math.PI; b.box(Math.cos(a) * 1.9, Math.sin(a) * 2.4, 0, 0.62, 0.62, 0.7, i % 2 ? '#55627a' : '#66748a'); } b.glow(0, 0.05, 0, 3, 2.1, 0.06, '#3f9aa0', 0.15, 0.7); b.light(0, 1.3, 0.8, 5, GLOW, 0.8); b.box(-0.9, 2.5, 0.1, 0.8, 0.2, 0.8, LEAF[2]); }, -0.7); sprouts(b, 3.4, -13, 1); }, // an old door made of stones
-    (b) => { edge(b); behind(b, 5); stump(b, 5.4, -17.2); pond(b, 6.2, -7.2); lantern(b, 3, 2.2, -12.4, 0.4, 0.2); b.box(3, 0, -12.4, 0.14, 2.3, 0.14, BARK); toad(b, 3.6, -21.6, 0.8, 3); }
+    (b) => { edge(b); behind(b, 5); stump(b, 5.4, -17.2); pond(b, 6.2, -7.2); lantern(b, 3, 2.2, -12.4, 0.4, 0.2); b.box(3, 0, -12.4, 0.14, 2.3, 0.14, BARK); toad(b, 3.6, -21.6, 0.8, 3); },
+    village, brook, farm, log
   ],
   skyline(b) {
     for (let i = 0; i < 26; i++) { const s = i % 2 ? 1 : -1, n = i >> 1, x = s * (12 + n * 5 + b.random() * 2); if (i % 3) pine(b, x, -92 - b.random() * 8, 4 + b.random() * 2.4, ['#264a50', '#2f5a5a', '#3f7068'], '#2c3844'); else toad(b, x, -90, 4.4 + b.random() * 2, i, true); }
@@ -95,7 +127,7 @@ export const forest: Place = {
     for (let i = 0; i < 26; i++) b.box(i - 12.5, 0, -4.6 + (i % 3) * 0.2, 1, 8 + hash(i, 4) * 4.5, 0.5, [LEAF[0], '#1f4348', LEAF[1]][i % 3]);
     b.at(-11.6, 0, -2.4, () => toad(b, 0, 0, 3.6, 0)); b.at(11.6, 0, -2.4, () => toad(b, 0, 0, 3.6, 1)); b.at(-7.6, 0, -3.6, () => toad(b, 0, 0, 1.7, 2)); b.at(7.8, 0, -3.6, () => toad(b, 0, 0, 1.9, 3));
     b.at(0, 8.2, -4, () => { b.box(0, 0, 0, 13, 1.4, 3, CAPS[0][0]); b.box(0, 1.3, 0, 10.4, 1.3, 2.6, CAPS[0][1]); b.box(0, 2.5, 0, 6, 1, 2.2, CAPS[0][1]); for (const x of [-4.6, -1.4, 2.2, 5]) b.box(x, 0.8, 1.4, 1.3, 0.9, 0.3, CAPS[0][2]); b.box(0, -0.3, 0, 11, 0.4, 2.6, '#e0cba8'); });
-    for (let i = 0; i < 16; i++) { const x = (i - 7.5) * 1.5; b.soft(() => b.box(x, 7.4 - Math.abs(Math.sin(i * 1.7)) * 1.8, -3, 0.14, 1.8, 0.14, LEAF[2]), 0.5); b.glow(x, 7.1 - Math.abs(Math.sin(i * 1.7)) * 1.8, -3, 0.5, 0.5, 0.5, i % 2 ? GLOW : HONEY, (i % 5) * 0.18); }
+    for (let i = 0; i < 16; i++) { const x = (i - 7.5) * 1.5; b.soft(() => b.box(x, 7.4 - Math.abs(Math.sin(i * 1.7)) * 1.8, -3, 0.14, 1.2 + Math.abs(Math.sin(i * 1.7)) * 1.8, 0.14, LEAF[2]), 0.5); b.glow(x, 7.1 - Math.abs(Math.sin(i * 1.7)) * 1.8, -3, 0.5, 0.5, 0.5, i % 2 ? GLOW : HONEY, (i % 5) * 0.18); }
     for (const s of [-1, 1]) for (let i = 0; i < 5; i++) b.glow(s * (4 + i * 1.7), 0, -3.4, 0.6, 0.5 + (i % 2) * 0.4, 0.6, '#7ac8d0', i * 0.15, 0.9);
   }
 };
