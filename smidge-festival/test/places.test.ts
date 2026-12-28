@@ -3,6 +3,10 @@ import * as THREE from 'three';
 import { afterAll, beforeAll, expect, test, vi } from 'vitest';
 import { STYLES, type StyleId } from '../src/music/song';
 import { build, discard } from '../src/scene/backdrop';
+import { borders } from '../src/scene/highway';
+import { Builder } from '../src/scene/places/build';
+import { square } from '../src/scene/places/square';
+import { ROAD } from '../src/scene/view';
 import { Folk, RUN, SEATS } from '../src/scene/folk';
 import { worldLight } from '../src/scene/paint';
 import { PLACES, PLACE_OF, type PlaceId } from '../src/scene/places';
@@ -30,11 +34,17 @@ test.each(ids)('%s is full, but not too heavy, and is built in small steps', (id
   for (const g of built.stretches) { const p = g.attributes.position; for (let i = 0; i < p.count; i++) if (p.getX(i) < -0.9 && p.getY(i) < 2.6) throw new Error(`something stands on the road at ${p.getX(i)}, ${p.getY(i)}, ${p.getZ(i)}`); }
 });
 
+test('the square and the borders keep the road free', () => {
+  for (const id of ids) { const b = new Builder(true); square(b, id); const p = b.geometry().attributes.position; for (let i = 0; i < p.count; i++) if (Math.abs(p.getX(i)) < 2.9) throw new Error(`${id}: something of the square stands on the road`); }
+  for (const b of borders) { const p = b.attributes.position; for (let i = 0; i < p.count; i++) if (p.getX(i) < ROAD / 2 - 1e-4 || p.getY(i) > 0.4) throw new Error('a border covers the notes'); }
+  expect(borders).toHaveLength(7);
+});
+
 test('leaving a place gives everything back to the graphics card', () => {
   const { built } = whole('forest'), folk = new Folk(worldLight());
   built.folk = folk.gather(built.place);
   const left = new Set<object>(), keep = (x: THREE.BufferGeometry | THREE.Texture | null) => { if (!x) return; left.add(x); (x as THREE.Texture).addEventListener('dispose', () => left.delete(x)); };
-  [...built.stretches, built.far, built.stage, ...built.actors, ...built.folk.map((m) => m.geometry), built.color, built.lit, built.path, built.sky, built.clouds].forEach(keep);
+  [...built.stretches, built.far, built.stage, built.square, ...built.actors, ...built.folk.map((m) => m.geometry), built.color, built.lit, built.path, built.sky, built.clouds].forEach(keep);
   expect(left.size).toBeGreaterThan(15);
   discard(built);
   expect(left.size).toBe(0);
