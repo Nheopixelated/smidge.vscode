@@ -1,10 +1,7 @@
 // Real recordings. The sound is a file that is only loaded when needed. Its beat map, made by
 // tools/prepare-songs, says which sound happens when, so the notes can follow it.
-import carefree from './maps/carefree.json';
-import elevator from './maps/local-forecast-elevator.json';
 import monkeys from './maps/monkeys-spinning-monkeys.json';
 import pixelland from './maps/pixelland.json';
-import snitch from './maps/sneaky-snitch.json';
 import type { Part, Section, SectionKind } from './song';
 import type { SongInfo } from './songs';
 import type { SongSource } from './source';
@@ -23,9 +20,6 @@ interface BeatMap {
 }
 const MAPS: Record<string, BeatMap> = {
   'monkeys-spinning-monkeys': monkeys,
-  'sneaky-snitch': snitch,
-  carefree,
-  'local-forecast-elevator': elevator,
   pixelland
 };
 const SCALES: Record<string, number[]> = { major: [0, 2, 4, 5, 7, 9, 11], minor: [0, 2, 3, 5, 7, 8, 10] };

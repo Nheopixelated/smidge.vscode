@@ -16,8 +16,8 @@ const sectionsOf = (id: string): Section[] => {
 };
 const file = (id: string) => FILES[`${id}.js`];
 
-test('there are five recordings, each with its credit, and the folder holds exactly their files', () => {
-  expect(RECORDINGS.length).toBe(5);
+test('there are two recordings, each with its credit, and the folder holds exactly their files', () => {
+  expect(RECORDINGS.length).toBe(2);
   const licence = FILES['LICENSE.txt'];
   for (const s of RECORDINGS) {
     expect(s.id).toMatch(/^[a-z0-9-]+$/);
@@ -123,7 +123,7 @@ describe.each(RECORDINGS.map((s) => s.id))('%s', (id) => {
 });
 
 test('an unknown recording is refused', () => {
-  expect(() => openRecording({ ...song('carefree'), id: 'nope' })).toThrow('nope');
+  expect(() => openRecording({ ...song('monkeys-spinning-monkeys'), id: 'nope' })).toThrow('nope');
 });
 
 // A pretend page: scripts "load" when the test says so
@@ -154,14 +154,14 @@ describe('loading', () => {
   afterEach(() => vi.unstubAllGlobals());
 
   test('it loads once when asked twice, keeps the sound and frees the text', async () => {
-    const both = Promise.all([load(ctx, 'carefree'), load(ctx, 'carefree')]);
-    expect(scripts.map((s) => s.src)).toEqual(['./songs/carefree.js']);
+    const both = Promise.all([load(ctx, 'monkeys-spinning-monkeys'), load(ctx, 'monkeys-spinning-monkeys')]);
+    expect(scripts.map((s) => s.src)).toEqual(['./songs/monkeys-spinning-monkeys.js']);
     await arrive(scripts[0]);
     const [a, b] = await both;
     expect(a).toEqual({ text: 'sound' });
     expect(b).toBe(a);
     expect(page.__SONGS__).toEqual({});
-    expect(await load(ctx, 'carefree')).toBe(a);
+    expect(await load(ctx, 'monkeys-spinning-monkeys')).toBe(a);
     expect(scripts.length).toBe(1);
     expect(decoded).toHaveBeenCalledTimes(1);
   });
@@ -176,20 +176,20 @@ describe('loading', () => {
   });
 
   test('a failed load says so and can be tried again', async () => {
-    const work = load(ctx, 'carefree');
+    const work = load(ctx, 'monkeys-spinning-monkeys');
     scripts[0].onerror!();
-    await expect(work).rejects.toThrow('carefree');
-    const empty = load(ctx, 'carefree');
+    await expect(work).rejects.toThrow('monkeys-spinning-monkeys');
+    const empty = load(ctx, 'monkeys-spinning-monkeys');
     scripts[1].onload!(); // it arrived, but without a sound inside
-    await expect(empty).rejects.toThrow('carefree');
-    const again = load(ctx, 'carefree');
+    await expect(empty).rejects.toThrow('monkeys-spinning-monkeys');
+    const again = load(ctx, 'monkeys-spinning-monkeys');
     await arrive(scripts[2]);
     expect(await again).toEqual({ text: 'sound' });
     await expect(load(ctx, 'nope')).rejects.toThrow('nope');
   });
 
   test('only the latest song is kept', async () => {
-    const first = load(ctx, 'carefree');
+    const first = load(ctx, 'monkeys-spinning-monkeys');
     await arrive(scripts[0]);
     await first;
     const second = load(ctx, 'pixelland');
@@ -197,17 +197,17 @@ describe('loading', () => {
     await second;
     void load(ctx, 'pixelland');
     expect(scripts.length).toBe(2);
-    void load(ctx, 'carefree');
+    void load(ctx, 'monkeys-spinning-monkeys');
     expect(scripts.length).toBe(3);
   });
 
   test('a song that is already inside the page is used directly, and its text stays', async () => {
     const text = btoa('inside');
-    page.__SONGS__ = { carefree: text, pixelland: text };
-    expect(await load(ctx, 'carefree')).toEqual({ text: 'inside' });
+    page.__SONGS__ = { 'monkeys-spinning-monkeys': text, pixelland: text };
+    expect(await load(ctx, 'monkeys-spinning-monkeys')).toEqual({ text: 'inside' });
     await load(ctx, 'pixelland');
-    expect(await load(ctx, 'carefree')).toEqual({ text: 'inside' });
+    expect(await load(ctx, 'monkeys-spinning-monkeys')).toEqual({ text: 'inside' });
     expect(scripts.length).toBe(0);
-    expect(page.__SONGS__).toEqual({ carefree: text, pixelland: text });
+    expect(page.__SONGS__).toEqual({ 'monkeys-spinning-monkeys': text, pixelland: text });
   });
 });
