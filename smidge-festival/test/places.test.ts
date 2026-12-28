@@ -44,7 +44,7 @@ test('leaving a place gives everything back to the graphics card', () => {
   const { built } = whole('forest'), folk = new Folk(worldLight());
   built.folk = folk.gather(built.place);
   const left = new Set<object>(), keep = (x: THREE.BufferGeometry | THREE.Texture | null) => { if (!x) return; left.add(x); (x as THREE.Texture).addEventListener('dispose', () => left.delete(x)); };
-  [...built.stretches, built.far, built.stage, built.square, ...built.actors, ...built.folk.map((m) => m.geometry), built.color, built.lit, built.path, built.sky, built.clouds].forEach(keep);
+  [...built.stretches, built.far, built.stage, built.square, built.flags, ...built.actors, ...built.folk.map((m) => m.geometry), built.color, built.lit, built.path, built.sky, built.clouds].forEach(keep);
   expect(left.size).toBeGreaterThan(15);
   discard(built);
   expect(left.size).toBe(0);

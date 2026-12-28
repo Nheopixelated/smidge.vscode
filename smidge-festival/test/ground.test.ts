@@ -3,6 +3,7 @@ import { afterAll, beforeAll, expect, test, vi } from 'vitest';
 import { ORDER, which } from '../src/scene/backdrop';
 import { PLACES, type PlaceId } from '../src/scene/places';
 import { Builder } from '../src/scene/places/build';
+import { bunting } from '../src/scene/places/party';
 import { square } from '../src/scene/places/square';
 
 beforeAll(() => vi.stubGlobal('document', { createElement: () => ({ width: 0, height: 0, getContext: () => new Proxy({}, { get: () => () => undefined, set: () => true }) }) }));
@@ -21,7 +22,7 @@ const loose = (b: Builder) => {
 test.each(Object.keys(PLACES) as PlaceId[])('nothing floats in %s', (id) => {
   const place = PLACES[id];
   place.stretches.forEach((draw, i) => { const b = new Builder().reseed(i * 7 + 3); place.curb(b); draw(b); expect(loose(b), `stretch ${i}`).toEqual([]); });
-  for (const [name, seed, draw] of [['skyline', 5, (b: Builder) => place.skyline(b)], ['stage', 9, (b: Builder) => place.stage(b)], ['square', 11, (b: Builder) => square(b, id)]] as const) { const b = new Builder(true).reseed(seed); draw(b); expect(loose(b), name).toEqual([]); }
+  for (const [name, seed, draw] of [['skyline', 5, (b: Builder) => place.skyline(b)], ['stage', 9, (b: Builder) => place.stage(b)], ['square', 11, (b: Builder) => square(b, id)], ['bunting', 1, (b: Builder) => bunting(b, id)]] as const) { const b = new Builder(true).reseed(seed); draw(b); expect(loose(b), name).toEqual([]); }
 });
 
 test('left and right never show the same thing at once', () => {
