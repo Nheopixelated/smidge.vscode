@@ -1,8 +1,8 @@
-// The road, the notes and the four glowing pads you hit them on.
+// The road, the notes and the four or five glowing pads you hit them on.
 import * as THREE from 'three';
-import { keyName, type Settings } from '../settings';
+import { keyName, laneColors, laneKeys, type Settings } from '../settings';
 import { blockGeometry } from './blocks';
-import { LANE, laneX, REACH, ROAD, type View } from './view';
+import { extraSide, LANE, laneX, REACH, ROAD, type View } from './view';
 import { pace } from '../smidge/motion';
 
 const MAX = 220;
@@ -14,12 +14,12 @@ const roadVertex = `
     gl_Position = projectionMatrix * viewMatrix * world;
   }`;
 const roadFragment = `
-  uniform vec3 uBase, uLine; uniform vec3 uLane[4]; uniform vec4 uPress;
-  uniform float uSpeed, uSince, uUntil, uBeat, uNextBeat, uPulse, uPower, uReach;
+  uniform vec3 uBase, uLine; uniform vec3 uLane[5]; uniform float uPress[5];
+  uniform float uLanes, uSpeed, uSince, uUntil, uBeat, uNextBeat, uPulse, uPower, uReach;
   varying vec2 vPlace;
   void main() {
-    float across = vPlace.x / ${LANE.toFixed(3)} + 2.0;
-    int lane = int(clamp(floor(across), 0.0, 3.0));
+    float across = vPlace.x / ${LANE.toFixed(3)} + uLanes * 0.5;
+    int lane = int(clamp(floor(across), 0.0, uLanes - 1.0));
     float ahead = -vPlace.y;
     float t = ahead / uSpeed;
     // Beat lines come from the song itself, including the tempo of the next section
@@ -57,6 +57,10 @@ export class Highway {
     new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.62, depthWrite: false }));
   private links = this.many(new THREE.BoxGeometry(1, 0.05, 0.08), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.55 }));
   private pads: { group: THREE.Group; ring: THREE.MeshBasicMaterial; fill: THREE.MeshBasicMaterial; label: THREE.MeshBasicMaterial; heat: number }[] = [];
+  private lanes = 4;
+  private floor: THREE.Mesh;
+  private sides: THREE.Mesh[] = [];
+  private press = [0, 0, 0, 0, 0]; // how much each lane lights up
   private colors: THREE.Color[] = [];
   private labels: string[] = [];
   private line = new THREE.Color();
@@ -69,22 +73,24 @@ export class Highway {
     this.road = new THREE.ShaderMaterial({
       vertexShader: roadVertex, fragmentShader: roadFragment, transparent: true,
       uniforms: {
-        uBase: { value: new THREE.Color() }, uLine: { value: new THREE.Color() }, uLane: { value: [0, 1, 2, 3].map(() => new THREE.Color()) },
-        uPress: { value: new THREE.Vector4() }, uSpeed: { value: 10 }, uSince: { value: 0 }, uUntil: { value: 99 }, uBeat: { value: 0.5 },
+        uBase: { value: new THREE.Color() }, uLine: { value: new THREE.Color() }, uLane: { value: [0, 1, 2, 3, 4].map(() => new THREE.Color()) },
+        uPress: { value: this.press }, uLanes: { value: 4 }, uSpeed: { value: 10 }, uSince: { value: 0 }, uUntil: { value: 99 }, uBeat: { value: 0.5 },
         uNextBeat: { value: 0.5 }, uPulse: { value: 0 }, uPower: { value: 0 }, uReach: { value: 46 }
       }
     });
     const length = 54;
-    const floor = new THREE.Mesh(new THREE.PlaneGeometry(ROAD, length).rotateX(-Math.PI / 2).translate(0, 0, 4 - length / 2), this.road);
+    this.floor = new THREE.Mesh(new THREE.PlaneGeometry(ROAD, length).rotateX(-Math.PI / 2).translate(0, 0, 4 - length / 2), this.road);
     this.rails = new THREE.MeshBasicMaterial();
-    this.object.add(floor);
+    this.object.add(this.floor);
     for (const side of [-1, 1]) {
       const rail = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.2, length).translate(side * (ROAD / 2 + 0.06), 0.02, 4 - length / 2), this.rails);
       this.object.add(rail);
+      this.sides.push(rail);
     }
-    for (let lane = 0; lane < 4; lane++) {
+    for (let lane = 0; lane < 5; lane++) {
       const group = new THREE.Group();
       group.position.set(laneX(lane), 0.03, 0);
+      group.visible = lane < 4;
       const ring = new THREE.MeshBasicMaterial();
       const fill = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.25, depthWrite: false });
       const label = new THREE.MeshBasicMaterial({ color: '#b9aede', transparent: true, depthWrite: false });
@@ -113,8 +119,22 @@ export class Highway {
     return mesh;
   }
 
+  // The fifth lane makes the road wider on both sides, so it stays in the middle
+  setLanes(lanes: number) {
+    this.lanes = lanes;
+    this.road.uniforms.uLanes.value = lanes;
+    this.floor.scale.x = lanes / 4;
+    this.sides.forEach((rail, i) => { rail.position.x = (i ? 1 : -1) * extraSide(lanes); });
+    this.pads.forEach(({ group }, lane) => {
+      group.visible = lane < lanes;
+      group.position.x = laneX(lane, lanes);
+    });
+    this.press.fill(0);
+  }
+
   apply(s: Settings) {
-    this.colors = s.noteColors.map((c) => new THREE.Color(c));
+    this.colors = laneColors(s, 5).map((c) => new THREE.Color(c)); // the fifth pad is ready but hidden
+    const keys = laneKeys(s, 5);
     const u = this.road.uniforms;
     u.uBase.value.set(s.highway);
     this.colors.forEach((c, i) => u.uLane.value[i].copy(c));
@@ -122,10 +142,10 @@ export class Highway {
     this.pads.forEach((pad, i) => {
       pad.ring.color.copy(this.colors[i]);
       pad.fill.color.copy(this.colors[i]);
-      if (this.labels[i] === s.keys[i]) return;
-      this.labels[i] = s.keys[i];
+      if (this.labels[i] === keys[i]) return;
+      this.labels[i] = keys[i];
       pad.label.map?.dispose();
-      pad.label.map = keyTexture(keyName(s.keys[i]));
+      pad.label.map = keyTexture(keyName(keys[i]));
       pad.label.needsUpdate = true;
     });
   }
@@ -150,10 +170,10 @@ export class Highway {
     (u.uLine.value as THREE.Color).copy(this.line).lerp(this.gold, v.boost * 0.65);
     u.uReach.value = reach;
     this.pads.forEach((pad, i) => {
+      if (i >= this.lanes) return;
       const down = v.down[i];
       pad.heat = Math.max(0, pad.heat - v.dt * 5);
-      const press = (u.uPress.value as THREE.Vector4).getComponent(i);
-      (u.uPress.value as THREE.Vector4).setComponent(i, down ? 1 : Math.max(0, press - v.dt * 7));
+      this.press[i] = down ? 1 : Math.max(0, this.press[i] - v.dt * 7);
       pad.group.position.y = down ? -0.02 : 0.05;
       pad.fill.opacity = 0.14 + pulse * 0.08 + (down ? 0.4 : 0) + pad.heat * 0.4;
       pad.ring.color.copy(this.colors[i]).multiplyScalar(0.8 + (down ? 0.5 : 0) + pad.heat * 1.4);
@@ -174,21 +194,21 @@ export class Highway {
         const head = n.state === 'holding' ? 0 : Math.min(z, 4);
         const tail = Math.max(-reach, -(n.time + n.dur - v.time) * v.speed);
         if (head > tail) {
-          this.spot.position.set(laneX(n.lane), 0.06, head);
+          this.spot.position.set(laneX(n.lane, this.lanes), 0.06, head);
           this.spot.scale.set(n.state === 'holding' ? 0.62 : 0.46, 1, head - tail);
           this.set(this.holds, holds++, this.paint.clone().multiplyScalar(n.state === 'holding' ? 1.5 + pulse * 0.4 : 0.75));
         }
       }
       if (z > 4 || n.state === 'dropped') continue;
       const at = n.state === 'holding' ? 0 : z;
-      this.spot.position.set(laneX(n.lane), 0.05, at);
+      this.spot.position.set(laneX(n.lane, this.lanes), 0.05, at);
       this.spot.scale.set(LANE * 0.86 * (0.6 + arrive * 0.4), 1.2 * arrive + 0.01, 1.15);
       this.set(this.bodies, taps, color.multiplyScalar(0.35 + arrive * 0.85));
       this.spot.position.y = 0.36 * arrive;
       this.spot.scale.set(dull ? 0.01 : 1, 1, 1);
       this.set(this.shines, taps++);
       if (last && last.time === n.time && n.state === 'waiting') {
-        this.spot.position.set((laneX(last.lane) + laneX(n.lane)) / 2, 0.14, z);
+        this.spot.position.set((laneX(last.lane, this.lanes) + laneX(n.lane, this.lanes)) / 2, 0.14, z);
         this.spot.scale.set(Math.abs(last.lane - n.lane) * LANE, 1, 1);
         this.set(this.links, links++);
       }

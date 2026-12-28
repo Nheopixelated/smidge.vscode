@@ -81,6 +81,8 @@ export class Backdrop {
   private level = new THREE.InstancedBufferAttribute(new Float32Array(TOWERS), 1).setUsage(THREE.DynamicDrawUsage);
   private beams: { mesh: THREE.Mesh; material: THREE.ShaderMaterial; side: number; order: number }[] = [];
   private strip: THREE.ShaderMaterial;
+  private strip3d: THREE.Mesh;
+  private extra = 0; // how much wider the road is on each side, with the fifth lane
   private runnerThings = new THREE.Group();
   private singerThings = new THREE.Group();
   private crowd: THREE.InstancedMesh;
@@ -168,8 +170,8 @@ export class Backdrop {
           #include <colorspace_fragment>
         }`
     });
-    const strip = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 54).rotateX(-Math.PI / 2).translate(STRIP_X, -0.02, -23), this.strip);
-    this.runnerThings.add(strip);
+    this.strip3d = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 54).rotateX(-Math.PI / 2).translate(STRIP_X, -0.02, -23), this.strip);
+    this.runnerThings.add(this.strip3d);
 
     this.buildStage();
     const ghost = blockGeometry([[0, 0, 0, 0.9, 0.9, 0.7, '#8d7fc0'], [0, 0.9, 0, 0.7, 0.2, 0.55, '#a497d2'], [-0.2, 0.4, -0.36, 0.14, 0.22, 0.05, '#1a1026'], [0.2, 0.4, -0.36, 0.14, 0.22, 0.05, '#1a1026']]);
@@ -211,6 +213,13 @@ export class Backdrop {
     }
     stage.position.z = STAGE.z;
     this.singerThings.add(stage);
+  }
+
+  // Everything beside the road moves over for a wider one
+  setExtra(extra: number) {
+    this.props.forEach(({ group }, i) => { group.position.x += (i % 2 ? 1 : -1) * (extra - this.extra); });
+    this.strip3d.position.x = extra;
+    this.extra = extra;
   }
 
   apply(noteColors: string[], line: string) {
@@ -264,7 +273,7 @@ export class Backdrop {
         const row = (i >> 1) % 5, seat = Math.floor((i >> 1) / 5);
         const offbeat = noise(i) * 0.16;
         const hop = Math.abs(Math.sin((beat + offbeat) * Math.PI)) * (0.12 + v.energy * 0.35 + v.pose.cheer * 0.5);
-        this.spot.position.set(side * (ROAD / 2 + 1.7 + row * 1.35 + noise(i + 7) * 0.4), -0.6 + hop, -4 - seat * 2.9 - noise(i + 3));
+        this.spot.position.set(side * (ROAD / 2 + this.extra + 1.7 + row * 1.35 + noise(i + 7) * 0.4), -0.6 + hop, -4 - seat * 2.9 - noise(i + 3));
         this.spot.rotation.set(0, side * 0.25, 0);
         this.spot.scale.setScalar(1);
         this.spot.updateMatrix();

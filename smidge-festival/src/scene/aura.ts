@@ -11,8 +11,9 @@ const SPARKLES = 44; // little stars when it begins
 // When it begins, sparkles are pulled in first. The burst comes with the big hit in the sound.
 const GATHER = 0.2; // seconds
 const BURST = 0.95;
-// Fades out whatever would cover the note road. The road is 4.6 wide, and the singer's stage is far behind it
-const OFF_ROAD = 'float offRoad(vec3 at) { return at.z < -20.0 ? 1.0 : smoothstep(2.0, 2.7, abs(at.x)); }';
+// Fades out whatever would cover the note road. The road is 4.6 wide (uExtra: more on each side with the fifth lane),
+// and the singer's stage is far behind it
+const OFF_ROAD = 'uniform float uExtra; float offRoad(vec3 at) { return at.z < -20.0 ? 1.0 : smoothstep(2.0, 2.7, abs(at.x) - uExtra); }';
 
 export class Aura {
   readonly object = new THREE.Group(); // stands on y = 0 around a character about 1.6 tall
@@ -21,13 +22,14 @@ export class Aura {
   private hint = 0;
   private pieces = new THREE.InstancedBufferGeometry();
   private sparkles = new THREE.InstancedBufferGeometry();
+  readonly extra = { value: 0 };
   // Shared by both materials
   private shared = {
     uBeat: { value: 0 }, uShow: { value: 0 }, uPulse: { value: 1 }, uCalm: { value: 0 },
     uColors: { value: [0, 1, 2, 3].map(() => new THREE.Color('#a855f7')) }
   };
-  private floor = { ...this.shared, uHint: { value: 0 }, uBurst: { value: 0 }, uBurstShow: { value: 0 }, uWide: { value: 1 } };
-  private bang = { uColors: this.shared.uColors, uIn: { value: 0 }, uOut: { value: 0 }, uLight: { value: 0 } };
+  private floor = { ...this.shared, uHint: { value: 0 }, uBurst: { value: 0 }, uBurstShow: { value: 0 }, uWide: { value: 1 }, uExtra: this.extra };
+  private bang = { uColors: this.shared.uColors, uIn: { value: 0 }, uOut: { value: 0 }, uLight: { value: 0 }, uExtra: this.extra };
   private floating: THREE.Mesh;
   private flying: THREE.Mesh;
 

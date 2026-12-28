@@ -28,6 +28,7 @@ export interface View {
 }
 
 export const LANE = 1.15; // width of a lane
-export const ROAD = LANE * 4;
-export const laneX = (lane: number) => (lane - 1.5) * LANE;
+export const ROAD = LANE * 4; // width of the road, without the optional fifth lane
+export const laneX = (lane: number, lanes = 4) => (lane - (lanes - 1) / 2) * LANE;
+export const extraSide = (lanes: number) => ((lanes - 4) * LANE) / 2; // how much wider the road is on each side
 export const REACH = { runner: 46, singer: 31 }; // how far away notes appear

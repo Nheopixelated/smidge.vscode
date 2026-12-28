@@ -5,7 +5,7 @@ import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import type { Judgment } from '../game/judge';
-import type { Settings } from '../settings';
+import { laneColors, type Settings } from '../settings';
 import { createSmidge, createSpareSmidge } from '../smidge/config';
 import type { Outfit } from '../smidge/outfits';
 import type { Performer } from '../smidge/types';
@@ -13,7 +13,7 @@ import { Aura } from './aura';
 import { Backdrop, STAGE, STRIP_X } from './backdrop';
 import { Sparks } from './effects';
 import { Highway } from './highway';
-import type { View } from './view';
+import { extraSide, type View } from './view';
 import { pace } from '../smidge/motion';
 
 interface Shot { from: [number, number, number]; to: [number, number, number]; fov: number }
@@ -38,6 +38,9 @@ export class Stage {
   private composer: EffectComposer;
   private bloom: UnrealBloomPass;
   private settings!: Settings;
+  private colors: string[] = [];
+  private wide = 1; // width of the road, compared to four lanes
+  private extra = 0; // how much wider it is on each side
   private from = new THREE.Vector3(...SHOTS.play.from);
   private to = new THREE.Vector3(...SHOTS.play.to);
   private fov = SHOTS.play.fov;
@@ -85,6 +88,7 @@ export class Stage {
     const sharper = first || this.settings.effects !== s.effects;
     this.settings = s;
     this.highway.apply(s);
+    this.colors = laneColors(s, 5);
     this.backdrop.apply(s.noteColors, s.lines);
     this.sparks.amount = { low: 0.35, medium: 0.75, high: 1 }[s.effects];
     this.aura.apply(s.noteColors, this.sparks.amount * { off: 0, soft: 0.45, full: 1 }[s.powerGlow]);
@@ -109,10 +113,20 @@ export class Stage {
     this.camera.aspect = w / h;
   }
 
+  // Four or five lanes. Only when a song begins, never in the middle of one
+  setLanes(lanes: number) {
+    if (this.wide === lanes / 4) return;
+    this.wide = lanes / 4;
+    this.extra = this.aura.extra.value = extraSide(lanes);
+    this.sparks.lanes = lanes;
+    this.highway.setLanes(lanes);
+    this.backdrop.setExtra(this.extra);
+  }
+
   hit(lane: number, judgment: Exclude<Judgment, 'miss'>) {
     const power = { perfect: 1.15, great: 0.8, good: 0.5 }[judgment];
     this.highway.heat(lane, power);
-    this.sparks.hit(lane, this.settings.noteColors[lane], power);
+    this.sparks.hit(lane, this.colors[lane], power);
   }
   miss() {
     this.shake = 1;
@@ -121,7 +135,7 @@ export class Stage {
   }
   holding(lane: number) {
     this.highway.heat(lane, 0.5);
-    this.sparks.hold(lane, this.settings.noteColors[lane]);
+    this.sparks.hold(lane, this.colors[lane]);
   }
   celebrate(big: boolean) { this.sparks.celebrate(this.settings.noteColors, big); }
 
@@ -133,7 +147,7 @@ export class Stage {
 
     const body = this.smidge.object;
     if (v.mode === 'runner') {
-      body.position.set(STRIP_X, 0, v.menu ? -2.2 : -3.6);
+      body.position.set(STRIP_X + this.extra, 0, v.menu ? -2.2 : -3.6);
       body.scale.setScalar(v.menu ? 1 : 1.15);
     } else {
       body.position.set(0, STAGE.y, STAGE.z + 1.6);
@@ -159,10 +173,11 @@ export class Stage {
     const shot = SHOTS[v.shop && window.innerWidth <= 860 ? `${v.mode}Shop` : v.menu ? `${v.mode}Menu` : 'play'];
     const ease = this.jumped ? 1 - Math.exp(-v.dt * 4.5) : 1;
     this.jumped = true;
-    // On narrow windows, step back so all four lanes stay visible
-    const back = v.menu ? 0 : Math.max(0, 1.25 - this.camera.aspect) * 4;
-    this.from.lerp(new THREE.Vector3(shot.from[0], shot.from[1] + back * 0.7, shot.from[2] + back), ease);
-    this.to.lerp(new THREE.Vector3(...shot.to), ease);
+    // On narrow windows, step back so all lanes stay visible
+    const back = v.menu ? 0 : Math.max(0, 1.25 * this.wide - this.camera.aspect) * 4 * this.wide;
+    const side = v.menu && v.mode === 'runner' ? this.extra : 0; // he runs further to the right beside a wider road
+    this.from.lerp(new THREE.Vector3(shot.from[0] + side, shot.from[1] + back * 0.7, shot.from[2] + back), ease);
+    this.to.lerp(new THREE.Vector3(shot.to[0] + side, shot.to[1], shot.to[2]), ease);
     this.fov += (shot.fov - this.fov) * ease;
     this.shake = Math.max(0, this.shake - v.dt * 4);
     const size = v.pose.calm ? 0 : 1;
