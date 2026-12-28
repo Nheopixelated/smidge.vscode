@@ -273,14 +273,16 @@ button.lane-key:hover { transform: translateY(-1px); } button.lane-key:active { 
 .power-active .power-bar { --fill: var(--pink); } .power-active .power-say { color: var(--pink); } .power-ending .power-bar { --fill: var(--cream); } .power-ending .power-say { color: var(--cream); }
 @keyframes hop { from { transform: translateY(6px); } 50% { transform: translateY(-4px); } }
 
-.hud-combo { margin: auto 0 auto max(0px, 50vw - min(31vw, 56vh) - 248px); padding-bottom: 12vh; display: grid; gap: var(--s3); }
+/* Judgment and combo lean against the left edge of the road, so your eyes can stay on the notes.
+   --edge is how far the road reaches to the left of the middle at that height */
+.hud-combo { --edge: 32vh; width: calc(50vw - var(--edge) - 18px); min-width: max-content; margin: auto 0; padding-bottom: 12vh; display: grid; justify-items: end; gap: var(--s3); }
 .judge-slot { height: 62px; display: grid; align-content: end; }
-.judge { display: grid; gap: 7px; justify-items: start; transform-origin: 0 100%; will-change: transform, opacity; }
+.judge { display: grid; gap: 7px; justify-items: end; transform-origin: 100% 100%; will-change: transform, opacity; }
 .judge small { display: flex; gap: 9px; height: 18px; font-weight: 700; font-size: var(--small); line-height: 18px; color: var(--cream); }
 .judge-perfect { color: var(--gold); font-size: 30px; } .judge-great { font-size: 25px; } .judge-good { color: var(--muted); font-size: 15px; } .judge-miss { color: var(--bad); font-size: 20px; } .judge .double { color: var(--pink); }
 /* Text without a board under it gets a hard dark rim, so it can be read over anything */
 .judge small, .combo .tag, .hud-hint { text-shadow: 2px 0 var(--drop), -2px 0 var(--drop), 0 2px var(--drop), 0 -2px var(--drop), 1px 1px var(--drop), -1px 1px var(--drop), 1px -1px var(--drop), -1px -1px var(--drop); }
-.combo { display: flex; align-items: end; gap: 12px; font-size: 55px; } .combo.none { visibility: hidden; } .combo .combo-number { visibility: inherit !important; } .combo .tag { font-size: var(--read); font-weight: 700; line-height: 1; color: var(--cream); } .combo-number { will-change: transform; }
+.combo { display: grid; justify-items: end; gap: 9px; font-size: 55px; } .combo.none { visibility: hidden; } .combo .combo-number { visibility: inherit !important; } .combo .tag { font-size: var(--read); font-weight: 700; line-height: 1; color: var(--cream); } .combo-number { will-change: transform; }
 .hud-combo .pixel-shadow { stroke: var(--drop); stroke-width: 1.2; }
 .combo.warm, .combo.hot { color: var(--gold); } .combo.hot { font-size: 65px; }
 
@@ -327,15 +329,19 @@ button.lane-key:hover { transform: translateY(-1px); } button.lane-key:active { 
   .hud-side { font-size: var(--read); } .hud-song { width: 330px; padding: 26px 22px 18px; } .hud-title .cover { width: 96px; height: 96px; } .hud-grade > span { flex: none; width: 96px; font-size: 45px; } .hud-grade b { font-size: var(--lead); } .with-singer .banner-place { width: 330px; right: 18px; padding-top: calc(230px + var(--race, 0px)); } .with-singer .banner .pixel { font-size: 25px !important; }
   .results { --medal: 200px; } .results header { min-height: 184px; } .played .lines { font-size: 35px; } .results header .cover { width: 128px; height: 128px; } .final-number { font-size: 100px; } .counts dd { font-size: 35px; } .journey-bars { height: 84px; } .road-bar { height: 23px; } .results .body { gap: 30px; padding-top: 22px; } .results .item { padding: 14px 18px; margin-left: 3px; font-size: var(--px-label); } .pay strong { font-size: 32px; }
   .mode .scene { height: 170px; } .lesson .scene { height: 140px; } .row { grid-template-columns: minmax(0, 260px) minmax(0, 1fr); }
-  .hud-score { width: 330px; padding: 30px 24px 18px; gap: 15px; } .hud-score > .pixel { font-size: 45px; } .ticks i { width: 11px; height: 16px; } .power-bar { height: 20px; } .power-top { height: 30px; } .judge-slot { height: 80px; } .judge-perfect { font-size: 40px; } .judge-great { font-size: 30px; } .judge-good { font-size: 20px; } .judge-miss { font-size: 25px; } .judge small { height: 22px; line-height: 22px; } .combo { font-size: 75px; } .combo.hot { font-size: 90px; } .banner-place { left: 380px; right: 380px; } .banner .pixel { font-size: 35px; } .hud-combo { margin-left: max(0px, 50vw - min(31vw, 56vh) - 330px); }
+  .hud-score { width: 330px; padding: 30px 24px 18px; gap: 15px; } .hud-score > .pixel { font-size: 45px; } .ticks i { width: 11px; height: 16px; } .power-bar { height: 20px; } .power-top { height: 30px; } .judge-slot { height: 80px; } .judge-perfect { font-size: 40px; } .judge-great { font-size: 30px; } .judge-good { font-size: 20px; } .judge-miss { font-size: 25px; } .judge small { height: 22px; line-height: 22px; } .combo { font-size: 75px; } .combo.hot { font-size: 90px; } .banner-place { left: 380px; right: 380px; } .banner .pixel { font-size: 35px; }
 }
 /* A small window: the same things, just tighter, so nothing covers the road */
 @media (max-width: 960px), (max-height: 660px) {
   .title .logo { font-size: min(60px, 10vw); }
   .hud-left { left: 10px; } .hud-side { right: 10px; } .hud-song { width: 194px; padding: 13px 12px 8px; gap: 8px; } .hud-title { gap: 9px; } .hud-title .cover { width: 32px; height: 32px; } .hud-title b { -webkit-line-clamp: 1; } .hud-grade { gap: 9px; } .hud-grade > span { flex: none; width: 32px; font-size: 25px; } .hud-hint { left: 10px; bottom: 10px; }
   .hud-score { width: 194px; padding: 16px 12px 9px; gap: 8px; } .hud-score > .pixel { font-size: 25px; } .multi { height: 15px; font-size: 15px; gap: 7px; } .ticks { gap: 2px; } .ticks i { width: 7px; height: 9px; } .power { margin: 0; gap: 3px; } .power-top { height: 20px; font-size: 16px; } .power-bar { height: 12px; } .power-say .pixel { font-size: 10px; } .power-say kbd { font-size: 16px; padding-inline: 5px; }
-  .judge-slot { height: 44px; } .judge { gap: 4px; } .judge-perfect { font-size: 20px; } .judge-great { font-size: 15px; } .judge-good { font-size: 10px; } .judge-miss { font-size: 15px; } .combo { font-size: 35px; gap: 8px; } .combo.hot { font-size: 40px; } .hud-combo { gap: 9px; margin: 14px 0 0; padding: 0; }
+  .judge-slot { height: 44px; } .judge { gap: 4px; } .judge-perfect { font-size: 20px; } .judge-great { font-size: 15px; } .judge-good { font-size: 10px; } .judge-miss { font-size: 15px; } .combo { font-size: 35px; gap: 5px; } .combo.hot { font-size: 40px; } .hud-combo { width: calc(50vw - var(--edge) - 10px); gap: 9px; }
   .banner-place { left: 212px; right: 212px; } .with-singer .banner-place { right: 10px; width: 194px; padding-top: calc(124px + var(--race, 0px)); } .with-singer .banner .pixel { font-size: 15px; } .banner { padding: 11px 24px 16px; } .banner .pixel { font-size: 15px; } .banner p { font-size: 16px; } .recap { max-width: 178px; padding: 5px 9px; font-size: 16px; }
+}
+/* No room beside the road: judgment and combo go under the score */
+@media (max-width: 699px), (max-aspect-ratio: 6/5) {
+  .hud-combo { width: auto; margin: 14px 0 0; padding: 0; } .hud-combo, .judge, .combo { justify-items: start; } .judge { transform-origin: 0 100%; }
 }
 @media (max-width: 699px) {
   .place { --board: 100vw; --pad: 18px; }
