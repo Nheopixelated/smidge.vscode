@@ -7,7 +7,7 @@ A 3D rhythm game with 48 songs, an endless mode and a shop full of hats, starrin
 - **From the Cursed Arcade:** open the *Now* tab and press **Play** on the Smidge Festival card.
 - **On its own:** double-click `start.cmd`. It opens the game in your browser. Close the black window to stop it.
 
-Press **D F J K** when the notes reach the pads. **Esc** pauses, and holding **R** starts the song over. You can change your keys in *Settings*.
+Notes are drums that roll towards you. Press **D F J K** when they reach the pads, hold the key while a long ribbon runs in, and press two keys at once for drums tied by a rope. **Esc** pauses, and holding **R** starts the song over. You can change your keys in *Settings*.
 
 New here? Smidge explains everything while you play your first song.
 
@@ -43,7 +43,7 @@ Spend them in the **Shop** on hats, colors and accessories. Eight things are for
 
 ### Smidge Power
 
-Good hits fill the **Smidge Power** bar. At 50% or more, press **Space** for double points until the bar runs out. A full bar lasts 15 seconds. If you already use Space for a lane, the key is **B** instead.
+Good hits light the ten **Smidge Power** lanterns beside the road. With five or more, press **Space** for double points until they go out. All ten last 15 seconds. If you already use Space for a lane, the key is **B** instead.
 
 | | Points | On a ×4 combo | With Smidge Power too |
 | --- | --- | --- | --- |
