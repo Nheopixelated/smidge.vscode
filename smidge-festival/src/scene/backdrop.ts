@@ -1,362 +1,256 @@
-// Everything around the road: the evening sky, the sleeping city, the night market that passes by,
-// the runner's strip, and the singer's stage with its ghostly crowd.
-// Quiet in the verses, warm and wide awake in the choruses.
+// The world around the road. Every style of music has its own place; this file builds the place, lets it roll past,
+// and wakes it up while you play: lights go on, people come out, and in a chorus everybody dances.
 import * as THREE from 'three';
 import type { SectionKind } from '../music/song';
 import { pace } from '../smidge/motion';
-import { blockGeometry, glowMaterial, litMaterial, type Block } from './blocks';
-import { GROUPS, LEFT, RIGHT } from './market';
+import { Air } from './air';
+import { Folk } from './folk';
+import { groundMaterial, groundPiece, PATH_W, pathMaterial, pictures, plainMaterial, skyMaterial, solidMaterial, worldLight } from './paint';
+import { PLACES, PLACE_OF, type Place, type PlaceId, type Show } from './places';
+import { Builder, finishGround, GH, GW, LONG, paintGround, rgb } from './places/build';
+import { Sky } from './places/place';
 import { ROAD, type View } from './view';
 
 export const STRIP_X = ROAD / 2 + 1.25; // where the runner runs
 export const STAGE = { z: -35, y: 2.3 }; // where the singer stands
-const noise = (n: number) => { const x = Math.sin(n * 127.1) * 43758.5453; return x - Math.floor(x); };
+const EDGE = { left: ROAD / 2 + 0.12, right: STRIP_X + 0.95 }; // where the roadside begins, on each side
+const PLAZA = 11.2; // half the width of the square in front of the stage
+const RIGHT = 6, LEFT = 5; // stretches before a side repeats. They differ, so the two sides together repeat only after 30
+const SEEN = 5; // stretches you can see on each side
+const KEEP = 3; // places that stay in memory
 const ease = (x: number) => { const t = Math.min(1, Math.max(0, x)); return t * t * (3 - 2 * t); };
+const mod = (a: number, n: number) => ((a % n) + n) % n;
 
-// How brightly the market is lit in each part of a song. A build climbs from the first number to the second
-const LIGHT: Record<SectionKind, [number, number]> = { intro: [0.25, 0.35], verse: [0.32, 0.32], build: [0.35, 0.8], chorus: [1, 1], break: [0.08, 0.08], breakdown: [0.12, 0.2], climax: [1, 1], outro: [0.5, 0.3] };
+// How lively the lights are in each part of a song. A build climbs from the first number to the second
+const LIGHT: Record<SectionKind, [number, number]> = { intro: [0.2, 0.3], verse: [0.36, 0.36], build: [0.4, 0.85], chorus: [1, 1], break: [0.1, 0.1], breakdown: [0.15, 0.25], climax: [1, 1], outro: [0.6, 0.45] };
 
-// The night sky, painted in big pixels
-function skyTexture() {
-  const W = 320, H = 150;
-  const canvas = document.createElement('canvas');
-  canvas.width = W;
-  canvas.height = H;
-  const c = canvas.getContext('2d')!;
-  const rect = (x: number, y: number, w: number, h: number, color: string) => { c.fillStyle = color; c.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); };
-  const bands = ['#0d0a1c', '#110d23', '#16112b', '#1c1535', '#241a40', '#2e204b', '#3b2856', '#4b325f', '#5e3e67', '#744d6c'];
-  bands.forEach((color, i) => {
-    rect(0, i * 12.4, W, H, color);
-    if (i) for (let x = i % 2; x < W; x += 2) rect(x, i * 12.4 - 1, 1, 1, color); // speckled edges
-  });
-  for (let i = 0; i < 120; i++) rect(noise(i + 1) * W, noise(i + 400) ** 1.4 * 88, 1, 1, i % 6 ? '#6f6590' : '#d9cfe6');
-  // The moon, just above the hills at the end of the road
-  const mx = 160, my = 98;
-  for (let y = -9; y <= 9; y++) { const w = Math.floor(Math.sqrt(9.4 * 9.4 - y * y)); rect(mx - w, my + y, w * 2, 1, y < 1 ? '#d9b27f' : '#c5966d'); }
-  for (const [x, y, w, h] of [[-5, -4, 4, 3], [2, 2, 4, 2], [-3, 5, 3, 1], [4, -6, 2, 2]]) rect(mx + x, my + y, w, h, '#b08160');
-  // Thin clouds in front of it
-  for (const [x, y, w] of [[60, 84, 46], [72, 85, 24], [226, 90, 52], [240, 91, 26], [20, 104, 34]]) rect(x, y, w, 1, '#6a4a6c');
-  // Far hills
-  for (let x = 0; x < W; x++) {
-    rect(x, 112 - Math.floor(Math.sin(x / 27) * 5 + Math.sin(x / 11) * 2), 1, 60, '#3a2850');
-    rect(x, 120 - Math.floor(Math.sin(x / 19 + 2) * 4 + Math.sin(x / 7) * 1.5), 1, 60, '#251a38');
-  }
-  const t = new THREE.CanvasTexture(canvas);
-  t.colorSpace = THREE.SRGBColorSpace;
-  t.magFilter = THREE.NearestFilter;
-  t.minFilter = THREE.LinearFilter;
-  t.generateMipmaps = false;
-  return t;
+// Everything of one place, ready to be shown
+interface Built { place: Place; stretches: THREE.BufferGeometry[]; color: THREE.Texture; lit: THREE.Texture; path: THREE.Texture; sky: THREE.Texture; clouds: THREE.Texture | null; far: THREE.BufferGeometry; stage: THREE.BufferGeometry; actors: THREE.BufferGeometry[]; folk: THREE.Mesh[] }
+
+const flat = (data: Uint8Array, w: number, h: number) => { const t = new THREE.DataTexture(data as Uint8Array<ArrayBuffer>, w, h); t.wrapS = THREE.MirroredRepeatWrapping; t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.NearestFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; return t; };
+const painted = (canvas: HTMLCanvasElement) => { const t = new THREE.CanvasTexture(canvas); t.magFilter = THREE.NearestFilter; t.minFilter = THREE.LinearFilter; t.generateMipmaps = false; t.wrapS = THREE.RepeatWrapping; return t; };
+
+// The stage has the same size everywhere. Only its colors, and what is built around it, belong to the place
+function stageBase(b: Builder, [front, floor, lamp]: Place['boards']) {
+  const y = STAGE.y;
+  for (const s of [-1, 1]) { b.box(s * 8.7, -y, 0, 10, y, 9, front); for (let i = 0; i < 9; i++) b.box(s * (4.3 + i * 1.1), -y + 0.1, 4.52, 0.95, y - 0.45, 0.08, front, i % 2 ? 0.86 : 1.12); }
+  b.box(0, -0.8, 0, 27.6, 0.8, 9, floor); for (let i = 0; i < 9; i++) b.box(0, 0, 4 - i, 27.4, 0.012, 0.94, floor, i % 2 ? 0.92 : 1.06); // notes come out through the gap below
+  for (let i = 0; i < 24; i++) b.glow((i - 11.5) * 1.15, -0.5, 4.55, 0.22, 0.22, 0.1, lamp, (i % 6) * 0.08);
+  for (const s of [-1, 1]) { b.light(s * 8, 3, 2, 12, lamp, 0.5); b.light(s * 4, 9, 0, 12, lamp, 0.4); }
 }
 
-const beamMaterial = (color: string) => new THREE.ShaderMaterial({
-  transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
-  uniforms: { uColor: { value: new THREE.Color(color) }, uPower: { value: 0 } },
-  vertexShader: `varying float vAlong; varying float vFacing;
-    void main() { vAlong = uv.y; vec4 p = modelViewMatrix * vec4(position, 1.0);
-      vFacing = abs(dot(normalize(normalMatrix * normal), normalize(-p.xyz))); gl_Position = projectionMatrix * p; }`,
-  fragmentShader: `uniform vec3 uColor; uniform float uPower; varying float vAlong; varying float vFacing;
-    void main() { gl_FragColor = vec4(uColor, uPower * vAlong * vAlong * smoothstep(0.0, 0.9, vFacing));
-      #include <colorspace_fragment>
-    }`
-});
-
-const NEAR = 30, FAR = 26, TOWERS = NEAR + FAR; // houses in the front row, and taller ones behind in the haze
-const ROOFS = 22; // water tanks and little huts on top of some
-const CROWD = 90;
-const GAP = 13; // from one market group to the next
-const LOOP = GAP * LEFT.length;
-const STRINGS = 3; // strings of lamps over the road
-const BULBS = 17;
+// Builds a place in small steps, so it can happen while you play
+export function* build(id: PlaceId): Generator<void, Built> {
+  const place = PLACES[id], n = place.stretches.length, size = GW * GH * 4, stretches: THREE.BufferGeometry[] = [];
+  const paper = new Sky(); place.sky(paper); yield;
+  let clouds: THREE.Texture | null = null;
+  if (place.clouds) { const c = new Sky(); for (let i = 0; i < 22; i++) c.cloud(place.clouds[i % 2], (i * 47) % 300, 62 + ((i * 29) % 40), 14 + (i % 5) * 6, 0.8 + (i % 3) * 0.4); clouds = painted(c.canvas); }
+  yield;
+  const soil = yield* paintGround(place.ground, place.wet); yield;
+  const color = new Uint8Array(size * n), lit = new Uint8Array(size * n);
+  for (let i = 0; i < n; i++) {
+    const b = new Builder().reseed(i * 7 + 3);
+    place.curb(b); place.stretches[i](b); yield;
+    const own = color.subarray(size * i, size * (i + 1)); own.set(soil);
+    finishGround(b, own, lit.subarray(size * i, size * (i + 1))); yield;
+    stretches.push(b.geometry()); yield;
+  }
+  const way = new Uint8Array(PATH_W * GH * 4);
+  for (let y = 0; y < GH; y++) for (let x = 0; x < PATH_W; x++) { const c = rgb(place.path((x + 0.5) * 0.16, (y + 0.5) * 0.16)), o = (y * PATH_W + x) * 4; way[o] = c >> 16; way[o + 1] = (c >> 8) & 255; way[o + 2] = c & 255; way[o + 3] = 255; }
+  yield;
+  const far = new Builder(true).reseed(5); place.skyline(far); yield;
+  const horizon = far.geometry(); yield;
+  const stage = new Builder(true).reseed(9); stageBase(stage, place.boards); place.stage(stage); yield;
+  const theatre = stage.geometry(); yield;
+  const actors = place.actors.map((a, i) => { const b = new Builder(true).reseed(20 + i); a.build(b); return b.geometry(); }); yield;
+  return { place, stretches, color: pictures(color, GW, GH, n), lit: pictures(lit, GW, GH, n), path: flat(way, PATH_W, GH), sky: painted(paper.canvas), clouds, far: horizon, stage: theatre, actors, folk: [] };
+}
+export function discard(b: Built) {
+  for (const g of [...b.stretches, b.far, b.stage, ...b.actors, ...b.folk.map((m) => m.geometry)]) g.dispose();
+  for (const t of [b.color, b.lit, b.path, b.sky, b.clouds]) t?.dispose();
+}
 
 export class Backdrop {
   readonly object = new THREE.Group();
-  // The scenery has its own materials, so all of it can step back at once while Smidge shines
-  private solid = litMaterial.clone();
-  private lamp = glowMaterial.clone();
-  private groups: { group: THREE.Group; side: number; at: number }[] = [];
-  private strings: THREE.Group[] = [];
-  private city: THREE.ShaderMaterial;
-  private pools: THREE.ShaderMaterial;
-  private beams: { mesh: THREE.Mesh; material: THREE.ShaderMaterial; side: number; order: number }[] = [];
-  private strip: THREE.ShaderMaterial;
-  private strip3d: THREE.Mesh;
-  private extra = 0; // how much wider the road is on each side, with the fifth lane
+  readonly light = worldLight();
+  surface = 0; // what the road is made of
+  private solid = solidMaterial(this.light);
+  private ground = groundMaterial(this.light);
+  private way = { uShift: { value: 0 }, uPath: { value: null as THREE.Texture | null } };
+  private strip = pathMaterial(this.light, this.way, true);
+  private paving = pathMaterial(this.light, this.way);
+  private floor = plainMaterial(this.light);
+  private heaven = skyMaterial(this.light);
+  private drifting = skyMaterial(this.light, true);
+  private clouds: THREE.Mesh;
+  private folk = new Folk(this.light);
+  private air = new Air(this.light);
+  private pieces: { group: THREE.Group; solid: THREE.Mesh; ground: THREE.Mesh; side: number; slot: number; is: number }[] = [];
+  private floors: THREE.BufferGeometry[] = [];
+  private far = new THREE.Mesh(undefined, this.solid);
+  private stage = new THREE.Mesh(undefined, this.solid);
+  private actors: THREE.Mesh[] = [];
   private runnerThings = new THREE.Group();
-  private singerThings = new THREE.Group();
-  private crowd: THREE.InstancedMesh[]; // three kinds of ghosts, taking turns
-  private lanterns: THREE.InstancedMesh;
-  private hands: THREE.InstancedMesh;
-  private speakers: THREE.Mesh[] = [];
+  private square: THREE.Mesh;
+  private road: THREE.Mesh;
+  private track: THREE.Mesh;
+  private sky = new THREE.HemisphereLight('#ffffff', '#ffffff', 1.55); // these are only for Smidge
+  private sun = new THREE.DirectionalLight('#ffffff', 1.75);
   private lamps: THREE.PointLight[] = [];
-  private shine: THREE.PointLight; // stays with Smidge
-  private spot = new THREE.Object3D();
-  private light = 0.3; // how awake everything is right now, 0 to 1
-  private party = 0; // the crowd: 0 sways, 1 jumps
+  private shine = new THREE.PointLight('#ffc070', 0, 9, 1.5); // stays with Smidge
+
+  private places = new Map<PlaceId, Built>(); // the last ones used, newest at the end
+  private now!: Built;
+  private wanted: PlaceId = 'market';
+  private making: { id: PlaceId; work: Generator<void, Built> } | null = null;
+  private fresh: (() => void)[] = []; // things to hand to the graphics card, one per picture
+  private warm = new THREE.Mesh(undefined, this.solid);
+  private veil = 0; // 1 while everything is hidden in the mist
+
+  private extra = 0;
+  private wake = 0.4;
+  private lights = 0.4;
+  private party = 0;
   private quiet = 1;
-  private travel = 0; // how far the market has moved past
+  private cheer = 0;
+  private gasp = 0;
+  private combo = 0;
+  private wave = 99; // seconds since Smidge Power began
+  private travel = 0; // how far the world has moved past
   private from = 0; // where it was when this run began
-  private stop = 0; // in a menu: where it comes to rest, with a gap between two groups beside Smidge
+  private stop = 0; // in a menu: where it comes to rest
+  private show: Show = { time: 0, beat: 0, wake: 0, party: 0, power: 0, cheer: 0, calm: false };
 
   constructor() {
-    const sky = new THREE.Mesh(new THREE.PlaneGeometry(320, 150), new THREE.MeshBasicMaterial({ map: skyTexture(), fog: false, depthWrite: false }));
-    sky.position.set(0, 40, -120);
-    sky.renderOrder = -10;
-    const ground = new THREE.Mesh(new THREE.PlaneGeometry(320, 150).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#171225' }));
-    ground.position.set(0, -0.6, -60);
-    this.object.add(sky, ground);
-    this.object.add(new THREE.HemisphereLight('#b7a8e0', '#33203f', 1.55));
-    const moon = new THREE.DirectionalLight('#ffe6c4', 1.75);
-    moon.position.set(-3, 6, 8);
-    this.object.add(moon);
-    for (const x of [-6, 7]) {
-      const lamp = new THREE.PointLight('#ffa050', 8, 20, 1.6);
-      lamp.position.set(x, 3, -5);
-      this.lamps.push(lamp);
-      this.object.add(lamp);
+    const sky = new THREE.Mesh(new THREE.PlaneGeometry(320, 150), this.heaven); sky.position.set(0, 40, -120); sky.renderOrder = -10;
+    this.clouds = new THREE.Mesh(new THREE.PlaneGeometry(320, 150), this.drifting); this.clouds.position.set(0, 40, -118); this.clouds.renderOrder = -9;
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(320, 150).rotateX(-Math.PI / 2), this.floor); floor.position.set(0, -0.16, -60);
+    this.road = new THREE.Mesh(new THREE.PlaneGeometry(1, 122).rotateX(-Math.PI / 2).translate(0, 0, -53), this.paving); this.road.position.y = -0.13;
+    this.square = new THREE.Mesh(new THREE.PlaneGeometry(1, 122).rotateX(-Math.PI / 2).translate(0, 0, -53), this.paving); this.square.position.y = -0.12;
+    this.track = new THREE.Mesh(new THREE.PlaneGeometry(2.1, 90).rotateX(-Math.PI / 2).translate(STRIP_X - 0.12, -0.02, -37), this.strip);
+    this.runnerThings.add(this.track);
+    this.object.add(sky, this.clouds, floor, this.road, this.square, this.runnerThings, this.far, this.stage, this.folk.object, this.air.object, this.sky, this.sun, this.shine, this.warm);
+    this.far.frustumCulled = this.stage.frustumCulled = this.warm.frustumCulled = false;
+    this.warm.visible = false; this.warm.scale.setScalar(0);
+    this.stage.position.set(0, STAGE.y, STAGE.z);
+    for (const x of [-6, 7]) { const lamp = new THREE.PointLight('#ffa050', 8, 20, 1.6); lamp.position.set(x, 3, -5); this.lamps.push(lamp); this.object.add(lamp); }
+    for (let i = 0; i < 6; i++) this.floors.push(groundPiece(i));
+    for (const side of [-1, 1]) for (let slot = 0; slot < SEEN; slot++) {
+      const group = new THREE.Group(), solid = new THREE.Mesh(undefined, this.solid), ground = new THREE.Mesh(this.floors[0], this.ground);
+      group.scale.x = side; group.position.y = -0.1; group.add(solid, ground);
+      this.pieces.push({ group, solid, ground, side, slot, is: -1 }); this.object.add(group);
     }
-    this.shine = new THREE.PointLight('#ffc070', 0, 9, 1.5);
-    this.object.add(this.shine);
-    this.city = this.buildCity();
-    this.pools = this.buildMarket();
-    this.buildStrings();
-
-    this.strip = new THREE.ShaderMaterial({
-      transparent: true,
-      uniforms: { uSince: { value: 0 }, uBeat: { value: 0.5 }, uSpeed: { value: 10 }, uColor: { value: new THREE.Color() }, uAwake: { value: 0 } },
-      vertexShader: `varying vec2 vAt; varying float vAcross; void main() { vec4 w = modelMatrix * vec4(position, 1.0); vAt = w.xz; vAcross = uv.x; gl_Position = projectionMatrix * viewMatrix * w; }`,
-      fragmentShader: `uniform float uSince, uBeat, uSpeed, uAwake; uniform vec3 uColor; varying vec2 vAt; varying float vAcross;
-        void main() {
-          float ahead = -vAt.y;
-          float side = abs(vAcross - 0.5);
-          // Chevrons that pass once a beat
-          float arrows = fract((ahead / uSpeed + uSince) / uBeat + side * 0.7);
-          float arrow = smoothstep(0.5, 0.52, arrows) * (1.0 - smoothstep(0.66, 0.68, arrows)) * step(side, 0.4);
-          float edge = step(0.465, side);
-          vec3 color = uColor * (0.045 + arrow * 0.06 * uAwake + edge * (0.1 + 0.25 * uAwake));
-          gl_FragColor = vec4(color, 0.95 * (1.0 - smoothstep(30.0, 46.0, ahead)));
-          #include <colorspace_fragment>
-        }`
-    });
-    this.strip3d = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 54).rotateX(-Math.PI / 2).translate(STRIP_X, -0.02, -23), this.strip);
-    this.runnerThings.add(this.strip3d);
-
-    this.buildStage();
-    const ghost: Block[] = [[0, 0.14, 0, 0.86, 0.72, 0.68, '#8a80ae'], [0, 0.86, 0, 0.64, 0.18, 0.5, '#9d94bd'], [-0.3, 0, 0, 0.2, 0.16, 0.5, '#756b99'], [0.02, 0, 0, 0.2, 0.16, 0.5, '#756b99'], [0.32, 0, 0, 0.2, 0.16, 0.5, '#756b99']];
-    const extras: Block[][] = [
-      [[-0.26, 0.98, 0, 0.18, 0.24, 0.16, '#8a80ae'], [0.26, 0.98, 0, 0.18, 0.24, 0.16, '#8a80ae']], // ears
-      [[0, 1.02, 0, 0.74, 0.08, 0.6, '#6d4a86'], [0, 1.1, 0, 0.44, 0.2, 0.38, '#7a5594'], [0.05, 1.3, 0, 0.22, 0.2, 0.2, '#7a5594']], // a hat like his: a real fan
-      [[-0.12, 1.02, 0, 0.12, 0.26, 0.12, '#9d94bd'], [0.08, 1.02, 0, 0.12, 0.16, 0.12, '#9d94bd']] // just messy
-    ];
-    this.crowd = extras.map((extra) => new THREE.InstancedMesh(blockGeometry([...ghost, ...extra]), this.solid, CROWD / 3));
-    this.hands = new THREE.InstancedMesh(new THREE.BoxGeometry(0.18, 0.18, 0.2), new THREE.MeshLambertMaterial({ color: '#c4bbdc' }), CROWD * 2);
-    this.lanterns = new THREE.InstancedMesh(blockGeometry([[0, 0, 0, 0.05, 0.42, 0.05, '#33243f'], [0, 0.4, 0, 0.17, 0.2, 0.17, '#ffb060']]), this.lamp, CROWD);
-    const tint = new THREE.Color();
-    for (let i = 0; i < CROWD; i++) this.crowd[Math.floor(i / 2) % 3].setColorAt(Math.floor(i / 6) * 2 + (i % 2), tint.set(['#ffffff', '#e8d3e4', '#cfd3f0', '#f0e2d2'][Math.floor(noise(i + 31) * 4)]).multiplyScalar(0.8 + noise(i + 77) * 0.25));
-    for (const mesh of [...this.crowd, this.lanterns, this.hands]) { mesh.frustumCulled = false; this.singerThings.add(mesh); }
-
-    // Four soft lights hang behind the singer, so they never wash over his face
-    const cone = new THREE.ConeGeometry(2.2, 15, 20, 1, true).translate(0, -7.5, 0);
-    for (let i = 0; i < 4; i++) {
-      const material = beamMaterial(i < 2 ? '#ffb060' : '#c9708a');
-      const mesh = new THREE.Mesh(cone, material);
-      this.beams.push({ mesh, material, side: i % 2 ? 1 : -1, order: i >> 1 });
-      this.singerThings.add(mesh);
-    }
-    this.object.add(this.runnerThings, this.singerThings);
+    for (let i = 0; i < 6; i++) { const mesh = new THREE.Mesh(undefined, this.solid); mesh.frustumCulled = false; this.actors.push(mesh); this.object.add(mesh); }
+    const work = build('market'); let step = work.next(); while (!step.done) step = work.next();
+    this.places.set('market', step.value); step.value.folk = this.folk.gather(step.value.place);
+    this.enter(step.value);
   }
 
-  // Dark houses with a few people still awake in each. More windows light up when the music opens
-  private buildCity() {
-    const box = new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0);
-    const look = new Float32Array((TOWERS + ROOFS) * 4); // seed, width of a window, how many are lit, haze
-    const material = new THREE.ShaderMaterial({
-      uniforms: { uLight: { value: 0.3 }, uDim: { value: 1 }, uBass: { value: 0 }, uWall: { value: new THREE.Color('#271c3b') }, uWall2: { value: new THREE.Color('#33233f') }, uHaze: { value: new THREE.Color('#523a5e') } },
-      vertexShader: `attribute vec4 look; varying vec4 vLook; varying vec3 vPos; varying vec3 vFace;
-        void main() { vLook = look; vFace = normal;
-          vec4 p = instanceMatrix * vec4(position, 1.0); vPos = p.xyz; vPos.y = position.y * length(instanceMatrix[1].xyz);
-          gl_Position = projectionMatrix * modelViewMatrix * p; }`,
-      fragmentShader: `uniform float uLight, uDim, uBass; uniform vec3 uWall, uWall2, uHaze; varying vec4 vLook; varying vec3 vPos; varying vec3 vFace;
-        float hash(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 9358.5453); }
-        void main() {
-          bool side = abs(vFace.x) > 0.5;
-          vec2 at = vec2((side ? vPos.z : vPos.x) / vLook.y, vPos.y / (0.9 + vLook.x * 0.5));
-          vec2 cell = floor(at), f = fract(at);
-          float wide = 0.2 + 0.12 * step(0.5, vLook.x);
-          float window = step(wide, f.x) * step(f.x, 1.0 - wide) * step(0.26, f.y) * step(f.y, 0.72) * step(0.5, cell.y) * step(0.001, vLook.z);
-          // Every window has its own number. Below the line it is lit, and the line moves slowly with the song
-          float mine = hash(cell + vLook.x * 57.0);
-          float floorDark = step(hash(vec2(cell.y, vLook.x * 91.0)), 0.3); // some floors have gone to bed
-          float line = vLook.z * (0.45 + 0.75 * uLight) * (1.0 - floorDark * 0.85);
-          float lit = 1.0 - smoothstep(line - 0.05, line, mine);
-          float who = hash(cell * 1.7 + vLook.x * 13.0);
-          vec3 warm = who < 0.62 ? vec3(0.72, 0.33, 0.1) : who < 0.86 ? vec3(0.62, 0.22, 0.1) : who < 0.97 ? vec3(0.66, 0.45, 0.24) : vec3(0.3, 0.34, 0.42);
-          vec3 wall = mix(uWall, uWall2, vLook.x) * (side ? 0.72 : 1.0);
-          vec3 color = wall * (1.0 + window * 0.35);
-          color = mix(color, warm * (0.55 + 0.35 * uLight + 0.1 * uBass), window * lit);
-          color = mix(color, uHaze, clamp(vLook.w + 0.35 * exp(-vPos.y * 0.28), 0.0, 1.0)); // mist lies in the streets
-          gl_FragColor = vec4(color * uDim, 1.0);
-          #include <colorspace_fragment>
-        }`
-    });
-    const towers = new THREE.InstancedMesh(box, material, TOWERS + ROOFS);
-    for (let i = 0; i < TOWERS; i++) {
-      const far = i >= NEAR, n = far ? i - NEAR : i, side = i % 2 ? 1 : -1, high = far ? 13 + noise(i + 5) * 15 : 6 + noise(i + 5) ** 1.5 * 12;
-      const wide = (far ? 3.4 : 3) + noise(i + 3) * 2.2;
-      this.spot.position.set(side * ((far ? 7.5 : 10.5) + (n >> 1) * (far ? 4.6 : 3.9) + noise(i) * 1.6), -0.6, far ? -86 - noise(i + 9) * 14 : -57 - noise(i + 9) * 14);
-      this.spot.scale.set(wide, high, 3.2);
-      this.spot.updateMatrix();
-      towers.setMatrixAt(i, this.spot.matrix);
-      look.set([noise(i + 60), 0.62 + noise(i + 70) * 0.55, 0.12 + noise(i + 80) ** 2 * 0.5, far ? 0.5 : 0.06], i * 4);
-      if (n >= ROOFS / 2 || far) continue;
-      for (const k of [0, 1]) { // a hut and a tank or a chimney
-        const r = TOWERS + n * 2 + k;
-        if (r >= TOWERS + ROOFS) break;
-        this.spot.position.set(this.spot.position.x + (k ? 0.9 : -0.5), high - 0.6, this.spot.position.z);
-        this.spot.scale.set(k ? 0.35 : 1.1 + noise(i + 90), k ? 1.6 + noise(i + 91) * 2 : 0.8, 1);
-        this.spot.updateMatrix();
-        towers.setMatrixAt(r, this.spot.matrix);
-        look.set([noise(i + 60), 1, 0, 0.06], r * 4);
-      }
-    }
-    box.setAttribute('look', new THREE.InstancedBufferAttribute(look, 4));
-    this.spot.scale.setScalar(1);
-    towers.frustumCulled = false;
-    this.object.add(towers);
-    return material;
+  // Puts a finished place on the scene
+  private enter(b: Built) {
+    const { place } = b, { light } = this;
+    this.now = b;
+    this.places.delete(place.id); this.places.set(place.id, b);
+    const calm = CALMER[place.id] ?? 1; // the pale places are a little darker, so the notes stay the brightest thing
+    light.uAbove.value.set(place.above).multiplyScalar(calm); light.uBelow.value.set(place.below); light.uSun.value.set(place.sun).multiplyScalar(0.62 * calm); light.uFrom.value.set(...place.from).normalize(); light.uHaze.value.set(place.haze);
+    light.uWet.value = place.wet ? 1 : 0;
+    this.ground.uniforms.uColor.value = b.color; this.ground.uniforms.uLit.value = b.lit;
+    this.way.uPath.value = b.path; this.heaven.uniforms.uMap.value = b.sky; this.drifting.uniforms.uMap.value = b.clouds; this.clouds.visible = Boolean(b.clouds);
+    (this.floor.uniforms.uColor.value as THREE.Color).set(place.floor);
+    this.far.geometry = b.far; this.stage.geometry = b.stage;
+    this.actors.forEach((mesh, i) => { mesh.visible = i < b.actors.length; if (mesh.visible) { mesh.geometry = b.actors[i]; mesh.position.set(0, 0, 0); mesh.rotation.set(0, 0, 0); mesh.scale.set(1, 1, 1); } });
+    for (const p of this.pieces) p.is = -1;
+    this.folk.show(b.folk); this.air.dress(place.air, place.flyers); this.surface = place.surface;
+    this.sky.color.set(place.above).lerp(WHITE, 0.35); this.sky.groundColor.set(place.below); this.sun.color.set(place.sun).lerp(WHITE, 0.2); this.sun.position.set(-3, 6, 8);
+    for (const lamp of this.lamps) lamp.color.set(place.lamp);
+    this.tidy();
   }
 
-  // The market groups, each standing in its own pool of warm light
-  private buildMarket() {
-    const pools = new THREE.ShaderMaterial({
-      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
-      uniforms: { uLight: { value: 0.3 }, uColor: { value: new THREE.Color('#ff9a4a') } },
-      vertexShader: 'varying vec2 vAt; varying float vMuch; void main() { vAt = position.xz; vMuch = modelMatrix[1].y; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-      fragmentShader: `uniform float uLight; uniform vec3 uColor; varying vec2 vAt; varying float vMuch;
-        void main() {
-          vec2 at = (floor(vAt / 0.28) + 0.5) * 0.28; // big soft pixels
-          float glow = 1.0 - smoothstep(0.0, 4.1, length(at * vec2(0.85, 1.0)));
-          gl_FragColor = vec4(uColor, floor(glow * glow * 9.0 + 0.5) / 9.0 * uLight * vMuch * 0.26);
-          #include <colorspace_fragment>
-        }`
-    });
-    const flat = new THREE.PlaneGeometry(9.8, 8.4).rotateX(-Math.PI / 2);
-    const made = new Map<string, [THREE.BufferGeometry, THREE.BufferGeometry | null]>();
-    [LEFT, RIGHT].forEach((order, s) => order.forEach((name, i) => {
-      const { solid, glow, pool } = GROUPS[name], side = s ? 1 : -1;
-      if (!made.has(name)) made.set(name, [blockGeometry(solid), glow.length ? blockGeometry(glow) : null]);
-      const [a, b] = made.get(name)!;
-      const group = new THREE.Group();
-      group.add(new THREE.Mesh(a, this.solid));
-      if (b) group.add(new THREE.Mesh(b, this.lamp));
-      if (pool) {
-        const light = new THREE.Mesh(flat, pools);
-        light.position.set(0, 0.02, 1.4);
-        light.scale.y = pool; // only tells the shader how bright
-        group.add(light);
-      }
-      group.scale.setScalar(1.12);
-      group.rotation.y = -side * (0.95 + noise(i + s * 9) * 0.3); // open towards the road and towards you
-      this.groups.push({ group, side, at: -9 - i * GAP - (s ? 3.5 : 0) });
-      this.object.add(group);
-    }));
-    return pools;
+  // Throws away the places that were not used for the longest time
+  private tidy() {
+    for (const [id, old] of this.places) { if (this.places.size <= KEEP) break; if (id !== this.now.place.id && id !== this.wanted) { discard(old); this.places.delete(id); } }
   }
 
-  // Strings of small lamps from one side of the road to the other
-  private buildStrings() {
-    const solid: Block[] = [], glow: Block[] = [];
-    for (const x of [-1, 1]) solid.push([x * 7.3, 0, 0, 0.16, 8.4, 0.16, '#33243f'], [x * 7.3, 8.4, 0, 0.3, 0.14, 0.3, '#33243f']);
-    for (let i = 0; i < BULBS; i++) {
-      const x = ((i + 0.5) / BULBS - 0.5) * 14.6, y = 6.9 + (x / 7.3) ** 2 * 1.3;
-      solid.push([x, y + 0.16, 0, 0.8, 0.04, 0.04, '#33243f']);
-      glow.push([x, y - 0.06, 0, 0.15, 0.2, 0.15, i % 4 === 1 ? '#ff9a5e' : '#ffc27a']);
+  // Works on the next place for a few thousandths of a second per picture, then hands it to the graphics card bit by bit
+  private prepare(next: PlaceId, renderer: THREE.WebGLRenderer) {
+    this.warm.visible = false;
+    if (this.fresh.length) { this.fresh.shift()!(); return; }
+    if (this.making && this.making.id !== next) this.making = null;
+    if (this.places.has(next)) return;
+    this.making ??= { id: next, work: build(next) };
+    const until = performance.now() + 2.5;
+    while (performance.now() < until) {
+      const step = this.making.work.next();
+      if (!step.done) continue;
+      const b = step.value; b.folk = this.folk.gather(b.place);
+      const last = this.making.id; this.making = null;
+      for (const t of [b.color, b.lit, b.path, b.sky, b.clouds]) if (t) this.fresh.push(() => renderer.initTexture(t));
+      for (const g of [...b.stretches, b.far, b.stage, ...b.actors, ...b.folk.map((m) => m.geometry)]) this.fresh.push(() => { this.warm.geometry = g; this.warm.visible = true; });
+      this.fresh.push(() => { this.tidy(); this.places.set(last, b); });
+      return;
     }
-    const shapes = [blockGeometry(solid), blockGeometry(glow)];
-    for (let i = 0; i < STRINGS; i++) {
-      const string = new THREE.Group();
-      string.add(new THREE.Mesh(shapes[0], this.solid), new THREE.Mesh(shapes[1], this.lamp));
-      this.strings.push(string);
-      this.object.add(string);
-    }
-  }
-
-  private buildStage() {
-    const { y } = STAGE;
-    const front: Block[] = [
-      [-8.7, -0.6, 0, 10, y + 0.6, 9, '#35253f'], [8.7, -0.6, 0, 10, y + 0.6, 9, '#35253f'], [0, y - 0.8, 0, 27.6, 0.8, 9, '#4b3553'], // notes come out through the gap
-      [-13, y, -3, 0.8, 12, 0.8, '#54406a'], [13, y, -3, 0.8, 12, 0.8, '#54406a'], [0, y + 11.6, -3, 27.4, 1, 1, '#54406a'], [0, y + 12.6, -3, 9, 0.7, 0.9, '#54406a']
-    ];
-    // Boards along the front, and a curtain in folds
-    for (let i = 0; i < 9; i++) for (const side of [-1, 1]) front.push([side * (4.3 + i * 1.1), -0.5, 4.52, 0.95, y - 0.45, 0.08, i % 2 ? '#443049' : '#3d2b45']);
-    for (let i = 0; i < 26; i++) front.push([(i - 12.5), y, -4.2 + (i % 2) * 0.22, 1, 11.6, 0.3, ['#2a1c36', '#231730', '#2e1e39'][i % 3]]);
-    const glow: Block[] = [];
-    for (let i = 0; i < 24; i++) glow.push([(i - 11.5) * 1.15, y - 0.5, 4.55, 0.2, 0.2, 0.1, '#ffb45e']); // footlights
-    for (let i = 0; i < 20; i++) glow.push([(i - 9.5) * 1.3, y + 12, -2.45, 0.24, 0.24, 0.1, '#ffb45e']);
-    for (let i = 0; i < 9; i++) for (const side of [-1, 1]) glow.push([side * 13, y + 1 + i * 1.25, -2.55, 0.24, 0.24, 0.1, '#ffb45e']);
-    // A paper moon hangs above him
-    ['..####.', '.###...', '###....', '###....', '###....', '.###..#', '..####.'].forEach((row, r) => [...row].forEach((p, i) => { if (p === '#') front.push([(i - 3) * 0.5 + 5.6, y + 8.4 - r * 0.5, -3.6, 0.5, 0.5, 0.14, '#b98d5f']); }));
-    front.push([5.4, y + 8.9, -3.6, 0.05, 2.8, 0.05, '#33243f']);
-    const stage = new THREE.Group();
-    stage.add(new THREE.Mesh(blockGeometry(front), this.solid), new THREE.Mesh(blockGeometry(glow), this.lamp));
-    const shape = blockGeometry([[0, 0, 0, 3, 3.1, 2.2, '#2a1e38'], [0, 0.5, 1.1, 2, 2, 0.15, '#54406a'], [0, 1, 1.2, 0.95, 0.95, 0.15, '#8a7fa8']]);
-    for (const side of [-1, 1]) for (const level of [0, 1]) {
-      const speaker = new THREE.Mesh(shape, this.solid);
-      speaker.position.set(side * 10.4, y + level * 3.15, 0);
-      this.speakers.push(speaker);
-      stage.add(speaker);
-    }
-    stage.position.z = STAGE.z;
-    this.singerThings.add(stage);
   }
 
   // Everything beside the road moves over for a wider one
-  setExtra(extra: number) {
-    this.strip3d.position.x = extra;
-    this.extra = extra;
-  }
-
+  setExtra(extra: number) { this.extra = extra; this.track.position.x = extra; }
   apply(line: string) { this.strip.uniforms.uColor.value.set(line); }
+  power() { this.wave = 0; }
+  celebrate(size: number) { this.cheer = 1; this.air.fireworks(size >= 1 ? 5 : size > 0 ? 2 : 0); }
+  get place() { return this.now.place.id; }
+  get ready() { return this.now.place.id === this.wanted && this.veil < 0.01; }
 
-  update(v: View, smidge: THREE.Vector3) {
-    const singer = v.mode === 'singer', calm = v.pose.calm;
-    this.runnerThings.visible = !singer;
-    this.singerThings.visible = singer;
-    const slow = (now: number, to: number, speed: number) => now + (to - now) * (calm && speed > 2 ? 1 : 1 - Math.exp(-v.dt * speed));
+  update(v: View, smidge: THREE.Vector3, camera: THREE.Vector3, renderer: THREE.WebGLRenderer, width: number, height: number) {
+    const singer = v.mode === 'singer', calm = v.pose.calm, { light } = this;
+    const slow = (now: number, to: number, speed: number) => now + (to - now) * (1 - Math.exp(-v.dt * speed));
 
-    // The light follows the parts of the song. It takes about a second to come up and longer to go down
+    // Which place? Without a style everything stays where it is
+    if (v.style) this.wanted = PLACE_OF[v.style];
+    this.prepare(this.places.has(this.wanted) && v.nextStyle && !v.menu ? PLACE_OF[v.nextStyle] : this.wanted, renderer);
+    const leave = this.now.place.id !== this.wanted && this.places.has(this.wanted) && !this.fresh.length;
+    this.veil = Math.min(1, Math.max(0, this.veil + (leave ? v.dt : -v.dt) / (v.menu || v.time < 1 ? 0.28 : 0.8)));
+    if (leave && this.veil >= 1) this.enter(this.places.get(this.wanted)!);
+
+    // The lights follow the song. They take about a second to come up and longer to go down
+    const live = !v.menu && v.screen !== 'customize', combo = v.pose.combo;
     const [first, last] = v.section ? LIGHT[v.section] : LIGHT.verse;
-    const wanted = v.menu ? 0.55 : first + (last - first) * ease(v.sinceStart / Math.max(1, v.sinceStart + v.untilEnd));
-    this.light = slow(this.light, wanted, wanted > this.light ? 2 : 1.1);
-    this.party = slow(this.party, !v.menu && (v.section === 'chorus' || v.section === 'climax') ? 1 : 0, 1.8);
+    const wanted = v.menu ? 0.6 : first + (last - first) * ease(v.sinceStart / Math.max(1, v.sinceStart + v.untilEnd));
+    this.lights = slow(this.lights, wanted, wanted > this.lights ? 2 : 1.1);
+    this.party = slow(this.party, live && (v.section === 'chorus' || v.section === 'climax') ? 1 : 0, 1.8);
     this.quiet = slow(this.quiet, v.menu ? 1 : 0, 2);
-    const { light } = this, back = 1 - v.boost * 0.42; // steps back while Smidge Power is on
-    this.solid.color.setScalar((0.68 + light * 0.32) * back);
-    this.lamp.color.setScalar((0.85 + light * 0.6) * (0.4 + 0.6 * back));
-    this.pools.uniforms.uLight.value = (0.35 + light * 0.9) * back;
-    this.city.uniforms.uLight.value = light;
-    this.city.uniforms.uDim.value = 0.55 + 0.45 * back;
-    this.city.uniforms.uBass.value = v.bass;
-    for (const lamp of this.lamps) lamp.intensity = (5 + light * 9) * back;
-    this.shine.intensity = v.boost * 11 + light * 2;
-    this.shine.position.set(smidge.x - 1.6, smidge.y + (singer ? 6 : 2.2), smidge.z + (singer ? 6 : 1.8));
-    this.shine.distance = singer ? 24 : 9;
+    // And the world wakes up with your combo: at the start of a song it is still sleepy
+    const awake = live ? Math.min(1, 0.02 + 0.52 * Math.sqrt(Math.min(1, combo / 100)) + 0.38 * this.lights + 0.15 * v.boost) : 0.66;
+    this.wake = slow(this.wake, awake, awake > this.wake ? 1.3 : 0.45);
+    if (live && combo < 2 && this.combo >= 25) this.gasp = 1; // oh no! Only for a moment
+    this.combo = combo;
+    this.gasp = Math.max(0, this.gasp - v.dt / 1.1); this.cheer = Math.max(0, this.cheer - v.dt / 1.8);
+    this.wave += v.dt;
 
-    this.moveMarket(v, singer);
-    if (singer) this.moveCrowd(v, calm);
-    else {
-      const s = this.strip.uniforms;
-      s.uSince.value = v.sinceStart % (v.beatLen / pace(v.pose));
-      s.uBeat.value = v.beatLen / pace(v.pose);
-      s.uSpeed.value = v.speed;
-      s.uAwake.value = 1 - this.quiet;
-    }
+    const back = 1 - v.boost * 0.14, { show } = this;
+    light.uWake.value = this.wake; light.uGlow.value = (0.26 + this.wake * 0.9) * back; light.uCalm.value = calm ? 1 : 0; light.uTime.value = v.pose.idle % 3600;
+    light.uPower.value = slow(light.uPower.value, v.boost, 4); light.uWave.value = this.wave < 4 && !calm ? this.wave * 30 - 2 : -99;
+    light.uMist.value = ease(this.veil); light.uDim.value = (this.quiet + (1 - this.quiet) * (0.7 + this.wake * 0.26)) * back; light.uHud.value = 1 - this.quiet; light.uScreen.value.set(width, height);
+    for (const lamp of this.lamps) lamp.intensity = 5 + this.lights * 8;
+    this.shine.intensity = v.boost * 11 + this.lights * 2;
+    this.shine.position.set(smidge.x - 1.6, smidge.y + (singer ? 6 : 2.2), smidge.z + (singer ? 6 : 1.8)); this.shine.distance = singer ? 24 : 9;
+
+    this.roll(v, singer);
+    show.time = v.pose.idle; show.beat = v.beat * pace(v.pose); show.wake = this.wake; show.party = this.party * (1 - this.quiet); show.power = v.boost; show.cheer = this.cheer; show.calm = calm;
+    this.now.place.actors.forEach((a, i) => a.move?.(this.actors[i], show));
+    this.drifting.uniforms.uGo.value = calm ? 0 : (v.pose.idle * 0.0012) % 1;
+    const few = { low: 0.5, medium: 0.8, high: 1 }[v.effects];
+    this.folk.clear(camera, smidge, singer ? 2.6 : 1.15, v.menu || v.ending ? (singer ? 9 : 5.5) : 6.2);
+    light.uLens.value = v.menu ? 3.4 : 0;
+    this.folk.update(singer, few, { travel: this.travel, loop: RIGHT * LONG, extra: this.extra, beat: show.beat, party: show.party, cheer: Math.max(ease(this.cheer * 2), v.pose.cheer * 0.6), gasp: ease(this.gasp * 1.6), idle: v.pose.idle });
+    this.air.update(v.dt, { low: 0.35, medium: 0.7, high: 1 }[v.effects], singer ? 0 : this.travel, this.extra, Math.max(v.boost, v.ending || (this.party > 0.5 && combo >= 200) ? 0.6 : 0), calm);
+
+    const s = this.strip.uniforms, beatLen = v.beatLen / pace(v.pose);
+    s.uSince.value = v.sinceStart % beatLen; s.uBeat.value = beatLen; s.uSpeed.value = v.speed; s.uAwake.value = 1 - this.quiet;
   }
 
-  private moveMarket(v: View, singer: boolean) {
-    // Rides past at the speed of the road. In a menu he slows down and stops between two groups
+  // Rides past at the speed of the road. In a menu it slows down and stops with a quiet spot beside Smidge
+  private roll(v: View, singer: boolean) {
     if (v.menu) {
-      if (this.stop <= this.travel - GAP || this.quiet < 0.1) this.stop = Math.ceil((this.travel + 9) / GAP) * GAP;
+      if (this.stop <= this.travel - LONG || this.quiet < 0.1) this.stop = Math.ceil((this.travel + 9 - REST) / LONG) * LONG + REST;
       const rate = Math.max(1, v.speed / Math.max(4, this.stop - this.travel));
       if (this.quiet > 0.1 || this.stop > this.travel) this.travel += (this.stop - this.travel) * (v.pose.calm ? 1 : 1 - Math.exp(-v.dt * rate));
     } else {
@@ -364,62 +258,20 @@ export class Backdrop {
       if (Math.abs(now + this.from - this.travel) > 6) this.from = this.travel - now; // another song, or another speed: go on from here
       this.travel = now + this.from;
     }
-    const gone = singer ? 0 : this.travel % LOOP;
-    for (const { group, side, at } of this.groups) {
-      const z = ((((at + gone) % LOOP) + LOOP) % LOOP) - LOOP + 6;
-      // Behind the crowd it stands still
-      group.position.set(side * (singer ? 14.5 : side > 0 ? 7.7 : 6.8) + side * this.extra, -0.6, singer ? z * 0.62 : z);
-      group.visible = !singer || z > -44;
+    const gone = singer ? 0 : this.travel, first = Math.floor((gone - 12) / LONG), { extra } = this;
+    for (const p of this.pieces) {
+      const nth = first + p.slot, is = mod(p.side > 0 ? nth : nth * 2 + 3, p.side > 0 ? RIGHT : LEFT), z = gone - nth * LONG;
+      if (p.is !== is) { p.is = is; p.solid.geometry = this.now.stretches[is]; p.ground.geometry = this.floors[is]; }
+      const x = singer ? (z < -30 ? 16.5 : PLAZA) : p.side > 0 ? EDGE.right : EDGE.left;
+      p.group.position.set(p.side * (x + extra), -0.1, z);
+      p.group.visible = z - LONG < 9 && z > -96;
     }
-    this.strings.forEach((string, i) => {
-      const each = LOOP / STRINGS;
-      string.position.set(0, singer ? 2.6 : -0.6, singer ? -7 - i * 9 : ((((gone - i * each - 16) % LOOP) + LOOP) % LOOP) - LOOP + 6);
-      string.scale.x = (singer ? 1.9 : 1) + this.extra / 6;
-      string.children[1].rotation.z = Math.sin(v.time * 0.6 + i * 2) * (v.pose.calm ? 0 : 0.004); // hardly any wind tonight
-    });
-  }
-
-  private moveCrowd(v: View, calm: boolean) {
-    const beat = v.beat * pace(v.pose), size = calm ? 0.3 : 1, bar = Math.sin(v.beat * Math.PI / 4);
-    for (const s of this.speakers) s.scale.setScalar(1 + v.bass * 0.035);
-    this.beams.forEach((b, i) => {
-      b.mesh.position.set(b.side * (2.6 + b.order * 4.6), STAGE.y + 11.6, STAGE.z - 3.4);
-      b.mesh.rotation.set(0, 0, b.side * (0.16 + b.order * 0.1) + Math.sin(v.beat * Math.PI / 16 + i) * 0.09 * size);
-      b.material.uniforms.uPower.value = (0.04 + this.light * 0.2) * (1 - this.quiet * 0.6);
-    });
-    const { spot, party } = this;
-    for (let i = 0; i < CROWD; i++) {
-      const side = i % 2 ? 1 : -1, row = (i >> 1) % 5, seat = Math.floor((i >> 1) / 5), own = noise(i), big = 0.85 + noise(i + 12) * 0.35;
-      // Verses: they sway together, a bit later the further back. Choruses: the jump runs through the rows
-      const sway = Math.sin((v.beat / 4 - seat * 0.05 - own * 0.08) * Math.PI * 2) * (1 - party * 0.8) * size;
-      const jump = Math.abs(Math.sin((beat - row * 0.11 - seat * 0.04 - own * 0.07) * Math.PI)) * (party * (0.22 + own * 0.26) + v.pose.cheer * 0.35) * size;
-      const x = side * (ROAD / 2 + this.extra + 1.8 + row * 1.35 + noise(i + 7) * 0.4) + sway * 0.13, z = -4 - seat * 2.9 - noise(i + 3);
-      spot.position.set(x, -0.6 + jump, z);
-      spot.rotation.set(0, side * 0.25, -sway * 0.1);
-      spot.scale.set(big, big * (1 + jump * 0.15), big);
-      spot.updateMatrix();
-      this.crowd[(i >> 1) % 3].setMatrixAt(Math.floor(i / 6) * 2 + (i % 2), spot.matrix);
-      // One in three holds a lantern up. The others clap: some on every beat, most on two and four, none exactly together
-      const holds = i % 3 === 0;
-      spot.position.set(x + 0.42 * big + sway * 0.12, -0.6 + jump + (0.62 + party * 0.25) * big, z + 0.1);
-      spot.rotation.set(0, 0, -sway * 0.25 + bar * 0.1 * party * size);
-      spot.scale.setScalar(holds ? big : 0.001);
-      spot.updateMatrix();
-      this.lanterns.setMatrixAt(i, spot.matrix);
-      const often = own > 0.7 ? 1 : 2, late = (noise(i + 40) - 0.5) * 0.22;
-      const clap = holds ? 0 : (0.5 + 0.5 * Math.cos(((beat - 1 - late) / often) * Math.PI * 2)) ** 5 * (0.35 + 0.65 * this.light);
-      const up = (0.42 + party * 0.42 + (own - 0.5) * 0.15) * big;
-      for (let hand = 0; hand < 2; hand++) {
-        spot.position.set(x + (hand ? 1 : -1) * (0.52 - clap * 0.4) * big, -0.6 + jump + up + clap * 0.08, z - (0.1 + clap * 0.35) * big);
-        spot.rotation.set(0, 0, 0);
-        spot.scale.setScalar(big);
-        spot.updateMatrix();
-        this.hands.setMatrixAt(i * 2 + hand, spot.matrix);
-      }
-    }
-    spot.rotation.set(0, 0, 0);
-    spot.scale.setScalar(1);
-    for (const kind of this.crowd) kind.instanceMatrix.needsUpdate = true;
-    this.lanterns.instanceMatrix.needsUpdate = this.hands.instanceMatrix.needsUpdate = true;
+    this.runnerThings.visible = !singer; this.stage.visible = singer;
+    this.square.visible = singer; this.square.scale.x = (PLAZA + extra) * 2 + 0.2;
+    this.road.scale.x = ROAD + extra * 2 + 0.5;
+    this.way.uShift.value = mod(gone, LONG);
   }
 }
+const REST = 1.5; // where in a stretch the world stops in a menu: the lamp posts and big things are not behind his hat then
+const CALMER: Partial<Record<PlaceId, number>> = { sky: 0.8, toys: 0.88 };
+const WHITE = new THREE.Color('#ffffff');

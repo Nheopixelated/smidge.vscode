@@ -16,8 +16,20 @@ const roadVertex = `
   }`;
 const roadFragment = `
   uniform vec3 uBase, uLine; uniform vec3 uLane[5]; uniform float uPress[5];
-  uniform float uLanes, uSpeed, uSince, uUntil, uBeat, uNextBeat, uPulse, uPower, uReach, uQuiet;
+  uniform float uSurface, uGone; uniform float uLanes, uSpeed, uSince, uUntil, uBeat, uNextBeat, uPulse, uPower, uReach, uQuiet;
   varying vec2 vPlace;
+  float hash(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 9358.5453); }
+  // What the road is made of, as small differences in brightness: it may never compete with the notes
+  float made(vec2 p) {
+    float row, x; vec2 c;
+    if (uSurface < 0.5) { row = floor(p.y / 0.6); x = p.x / 0.77 + mod(row, 2.0) * 0.5; c = vec2(fract(x), fract(p.y / 0.6)); return (hash(vec2(floor(x), row)) - 0.5) * 0.5 - (c.x < 0.09 || c.y < 0.12 ? 0.42 : 0.0); } // paving
+    if (uSurface < 1.5) { c = floor(p / 0.19); return (hash(floor(p / 0.76)) - 0.5) * 0.45 + (hash(c) > 0.88 ? 0.4 : 0.0) - (hash(c + 7.0) > 0.9 ? 0.35 : 0.0); } // moss and earth
+    if (uSurface < 2.5) { row = floor(p.y / 1.15); c = fract(vec2(p.x / 1.15, p.y / 1.15)); return (mod(floor(p.x / 1.15 + 8.0) + row, 2.0) - 0.5) * 0.4 - (c.x < 0.06 || c.y < 0.06 ? 0.35 : 0.0); } // painted tiles
+    if (uSurface < 3.5) { c = floor(p / 0.19); return (hash(c) - 0.5) * 0.26 + (hash(floor(p / vec2(0.76, 2.4))) > 0.72 ? 0.4 : 0.0); } // wet asphalt
+    if (uSurface < 4.5) { row = floor(p.y / 1.5); x = p.x / 1.53 + mod(row, 2.0) * 0.5; c = vec2(fract(x), fract(p.y / 1.5)); return (hash(vec2(floor(x), row)) - 0.5) * 0.55 - (c.x < 0.05 || c.y < 0.06 ? 0.5 : 0.0) + (hash(floor(p / 0.19)) > 0.94 ? 0.3 : 0.0); } // castle slabs
+    if (uSurface < 5.5) { row = floor(p.y / 0.5); return (hash(vec2(row, 3.0)) - 0.5) * 0.55 - (fract(p.y / 0.5) < 0.14 ? 0.5 : 0.0) - (hash(vec2(floor(p.x / 0.19), row)) > 0.94 ? 0.25 : 0.0); } // planks
+    c = floor(p / 0.19); return (hash(c) - 0.5) * 0.24 + (hash(floor(p / vec2(1.9, 1.3))) > 0.86 ? -0.35 : 0.0); // patched street
+  }
   void main() {
     float across = vPlace.x / ${LANE.toFixed(3)} + uLanes * 0.5;
     int lane = int(clamp(floor(across), 0.0, uLanes - 1.0));
@@ -35,7 +47,7 @@ const roadFragment = `
     float laneLine = 1.0 - smoothstep(0.012, 0.012 + fwidth(across) * 1.3, edge);
     vec3 tint = uLane[lane];
     float middle = 1.0 - abs(fract(across) - 0.5) * 2.0;
-    vec3 color = uBase * (0.6 + 0.08 * uPulse) + tint * 0.035 * middle;
+    vec3 color = uBase * (0.6 + 0.08 * uPulse) * (1.0 + made(vec2(vPlace.x, ahead + uGone)) * (1.0 - smoothstep(14.0, 34.0, ahead)) * 0.62) + tint * 0.035 * middle;
     color += uLine * (beatLine * (1.0 - uQuiet) * (0.7 + 0.15 * uPulse) + laneLine * 0.28) * (1.0 + uPower * 0.35);
     float press = uPress[lane] * step(-0.2, ahead) * exp(-max(ahead, 0.0) * 0.16);
     color += tint * press * (0.16 + 0.34 * middle);
@@ -80,7 +92,7 @@ export class Highway {
       uniforms: {
         uBase: { value: new THREE.Color() }, uLine: { value: new THREE.Color() }, uLane: { value: [0, 1, 2, 3, 4].map(() => new THREE.Color()) },
         uPress: { value: this.press }, uLanes: { value: 4 }, uSpeed: { value: 10 }, uSince: { value: 0 }, uUntil: { value: 99 }, uBeat: { value: 0.5 },
-        uNextBeat: { value: 0.5 }, uPulse: { value: 0 }, uPower: { value: 0 }, uReach: { value: 46 }, uQuiet: { value: 1 }
+        uNextBeat: { value: 0.5 }, uPulse: { value: 0 }, uPower: { value: 0 }, uReach: { value: 46 }, uQuiet: { value: 1 }, uSurface: { value: 0 }, uGone: { value: 0 }
       }
     });
     const length = 54;
@@ -136,6 +148,9 @@ export class Highway {
     });
     this.press.fill(0);
   }
+
+  // gone: how far the road has moved, so its stones come towards you with the notes
+  surface(kind: number, gone: number) { this.road.uniforms.uSurface.value = kind; this.road.uniforms.uGone.value = ((gone % 228) + 228) % 228; }
 
   apply(s: Settings) {
     this.colors = laneColors(s, 5).map((c) => new THREE.Color(c)); // the fifth pad is ready but hidden

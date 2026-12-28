@@ -1,6 +1,6 @@
 import type { LiveNote } from '../game/judge';
 import type { Screen } from '../game/Game';
-import type { SectionKind } from '../music/song';
+import type { SectionKind, StyleId } from '../music/song';
 import type { Effects, SmidgeMode } from '../settings';
 import type { Pose } from '../smidge/types';
 
@@ -28,6 +28,8 @@ export interface View {
   ending: boolean; // the song has been played to its last note, and the final chord rings
   screen: Screen; // which one, so each gets its own camera
   section: SectionKind | null; // the part of the song you hear: verses are quiet, choruses light up
+  style: StyleId | null; // decides in which place we are. null: stay where we are
+  nextStyle: StyleId | null; // Endless: the song after this one, so its place can be built in time
   shop: boolean; // the shop is open
   pose: Pose;
 }

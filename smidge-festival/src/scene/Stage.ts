@@ -178,9 +178,9 @@ export class Stage {
     this.highway.holding(lane);
     this.sparks.hold(lane, this.colors[lane]);
   }
-  celebrate(size: number) { this.sparks.celebrate(this.settings.noteColors, size); }
+  celebrate(size: number) { this.sparks.celebrate(this.settings.noteColors, size); this.backdrop.celebrate(size); }
 
-  powerUp() { this.push = 0; if (this.settings.powerGlow !== 'off') this.aura.burst(); }
+  powerUp() { this.push = 0; this.backdrop.power(); if (this.settings.powerGlow !== 'off') this.aura.burst(); }
   powerDown() {
     this.letGo = 0;
     const { x, y, z } = this.smidge.object.position;
@@ -199,7 +199,8 @@ export class Stage {
       body.position.set(0, STAGE.y, STAGE.z + 1.6);
       body.scale.setScalar(3.1);
     }
-    this.backdrop.update(v, body.position);
+    this.backdrop.update(v, body.position, this.now.from, this.renderer, this.canvas.width, this.canvas.height);
+    this.highway.surface(this.backdrop.surface, v.time * v.speed);
     this.smidge.update(v.pose);
     const turn = this.turnAround ? 1 : 0;
     this.turned = v.pose.calm ? turn : this.turned + (turn - this.turned) * Math.min(1, v.dt * 7);
@@ -252,7 +253,8 @@ export class Stage {
       const side = (v.menu || v.ending) && v.mode === 'runner' ? this.extra : 0; // he runs further to the right beside a wider road
       goal.from.set(shot.from[0] + side, shot.from[1] + back * 0.7, shot.from[2] + back);
       goal.to.set(shot.to[0] + side, shot.to[1], shot.to[2]);
-      goal.fov = shot.fov; goal.slide = demo ? 0.57 : 0; goal.yaw = 0;
+      goal.fov = shot.fov; goal.slide = demo ? 0.57 : v.menu || v.mode === 'singer' ? 0 : Math.max(0, 1 - aspect) * -0.45; // in a tall window the picture moves over a little, so the whole runner is in it
+      goal.yaw = 0;
     }
     goal.near = v.menu ? 1 : 0;
     this.trip = Math.min(1, this.trip + v.dt / this.takes);

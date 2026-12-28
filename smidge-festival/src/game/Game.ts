@@ -629,6 +629,8 @@ export class Game {
       boost: this.boost * GLOW[settings.powerGlow], charge: this.live ? this.judge.chargeAt(t - settings.offset / 1000) : 0,
       mode: settings.smidge, effects: settings.effects,
       shop: screen === 'shop', screen, section: section?.kind ?? null,
+      // The world only changes for a song you play or listen to, not for the music behind a menu
+      style: section && (this.live || (screen === 'songs' && this.plan.song)) ? section.style : null, nextStyle: this.live ? next?.style ?? null : null,
       menu, ending: section?.kind === 'outro' && this.complete,
       pose: this.pose(wall / 1000, t, beats, section, dt)
     };
