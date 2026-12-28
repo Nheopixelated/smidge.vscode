@@ -9,13 +9,14 @@ import { FOG, HUD } from './paint';
 export const RUN = 96; // along the runner's road
 export const SEATS = 132; // in front of the stage
 
-type Part = 0 | 1 | 2 | 3; // body, left arm, right arm, the light in the right hand
+type Part = 0 | 1 | 2 | 3 | 4; // body, left arm, right arm, the light in the right hand, the ! over the head
 type Bit = [part: Part, x: number, y: number, z: number, w: number, h: number, d: number, color: string];
 const EYE = '#241a34', W = '#ffffff'; // white takes the color of each one's clothes
 const base = (wide = 0.8, tall = 0.72, belly = '#e6dcf0'): Bit[] => [
   [0, 0, 0.12, 0, wide, tall, 0.62, W], [0, 0, 0.12 + tall, 0, wide * 0.78, 0.14, 0.48, W], [0, -wide * 0.27, 0, 0, 0.22, 0.14, 0.42, '#b8a8c0'], [0, wide * 0.27, 0, 0, 0.22, 0.14, 0.42, '#b8a8c0'],
   [0, 0, 0.16, 0.3, wide * 0.6, tall * 0.4, 0.05, belly], [0, -0.17, 0.12 + tall * 0.56, 0.31, 0.1, 0.18, 0.05, EYE], [0, 0.17, 0.12 + tall * 0.56, 0.31, 0.1, 0.18, 0.05, EYE], [0, 0, 0.12 + tall * 0.46, 0.31, 0.12, 0.05, 0.05, EYE],
-  [0, -0.28, 0.12 + tall * 0.42, 0.31, 0.12, 0.07, 0.04, '#d88a98'], [0, 0.28, 0.12 + tall * 0.42, 0.31, 0.12, 0.07, 0.04, '#d88a98'], ...arms(wide)
+  [0, -0.28, 0.12 + tall * 0.42, 0.31, 0.12, 0.07, 0.04, '#d88a98'], [0, 0.28, 0.12 + tall * 0.42, 0.31, 0.12, 0.07, 0.04, '#d88a98'], ...arms(wide),
+  [4, 0, 2.3, 0, 0.24, 0.5, 0.14, '#ffe9b0'], [4, 0, 2.02, 0, 0.24, 0.18, 0.14, '#ffe9b0'], [4, 0, 1.94, -0.06, 0.42, 0.94, 0.08, '#33243f']
 ];
 const arms = (wide: number): Bit[] => [[1, -wide / 2 - 0.14, 0.44, 0.04, 0.34, 0.17, 0.19, W], [2, wide / 2 + 0.14, 0.44, 0.04, 0.34, 0.17, 0.19, W], [3, wide / 2 + 0.34, 0.5, 0.06, 0.05, 0.4, 0.05, '#4a3c58'], [3, wide / 2 + 0.34, 0.86, 0.06, 0.2, 0.22, 0.2, '#ffc068']];
 const KINDS: Record<FolkKind, () => Bit[]> = {
@@ -76,22 +77,22 @@ export class Folk {
           float z = mix(mod(spot.y + uTravel, uLoop) - uLoop + 8.0, spot.y, uStage);
           float out_ = smoothstep(who.y - 0.05, who.y + 0.05, uWake); // they come out one by one
           float beat = uBeat - own * 0.09 - uStage * abs(spot.x) * 0.012;
-          float hop = abs(sin(beat * 3.14159)) * uParty * (0.16 + own * 0.2) + uCheer * abs(sin(beat * 3.14159 + own)) * 0.35;
+          float hop = abs(sin(beat * 3.14159)) * uParty * (0.16 + own * 0.2) + uCheer * abs(sin(beat * 3.14159 + own)) * 0.35; hop = mix(hop, 0.0, uGasp); // everybody stops for a moment
           float sway = sin((uBeat / 4.0 + own * 0.3) * TAU) * (1.0 - uParty * 0.7);
           float near = (1.0 - uStage) * smoothstep(17.0, 8.0, abs(z + 6.0)); // they wave when Smidge runs past
           float greet = near * step(0.45, own);
           float clap = (1.0 - greet) * pow(0.5 + 0.5 * cos((beat - step(0.5, own)) * 3.14159), 5.0) * smoothstep(0.35, 0.6, uWake) * move;
           vec3 p = position;
-          float keep = part > 2.5 ? step(0.5, who.z) : 1.0;
-          if (part > 0.5) { // arms turn around the shoulder
+          float mark = step(3.5, part), keep = part > 3.5 ? smoothstep(0.05, 0.4, uGasp) * step(own, 0.72) : part > 2.5 ? step(0.5, who.z) : 1.0;
+          if (part > 0.5 && part < 3.5) { // arms turn around the shoulder
             float s = part < 1.5 ? -1.0 : 1.0; vec2 hinge = vec2(s * who.w * 0.5, 0.52);
             float up = mix(-0.75 + clap * 0.5, 0.75 + 0.45 * sin(beat * 3.14159 * 2.0) * move, uParty * step(0.3, own));
-            up = mix(up, 0.9 + 0.5 * sin(uIdle * 7.0 + own * 9.0) * move, greet * step(0.0, s)); up = mix(up, 1.15, max(uCheer, uPower * 0.7)); up = mix(up, 0.95, step(0.5, who.z) * step(0.0, s) * smoothstep(0.3, 0.7, uWake)); up = mix(up, 0.55, uGasp);
+            up = mix(up, 0.9 + 0.5 * sin(uIdle * 7.0 + own * 9.0) * move, greet * step(0.0, s)); up = mix(up, 1.15, max(uCheer, uPower * 0.7)); up = mix(up, 0.95, step(0.5, who.z) * step(0.0, s) * smoothstep(0.3, 0.7, uWake)); up = mix(up, 1.0, uGasp);
             float c = cos(up * s), n = sin(up * s); p.xy -= hinge; p.xy = vec2(p.x * c - p.y * n, p.x * n + p.y * c) + hinge;
-            p.x *= 1.0 - clap * 0.25 * step(part, 2.5) - uGasp * 0.3; p.z += clap * 0.22 + uGasp * 0.24;
+            p.x *= 1.0 - clap * 0.25 * step(part, 2.5) - uGasp * 0.42; p.z += clap * 0.22 + uGasp * 0.3; // hands to the cheeks
           }
-          p *= keep;
-          p.x += sway * 0.09 * p.y * move; p.y *= 1.0 + hop * 0.12 * move - uGasp * 0.1;
+          p = mix(vec3(0.0, 2.0, 0.0), p, mark > 0.5 ? keep : 1.0) * (mark > 0.5 ? step(0.01, keep) : keep);
+          p.x += sway * 0.09 * p.y * move; p.y *= 1.0 + hop * 0.12 * move - uGasp * 0.14;
           p.y += hop * move + (1.0 - out_) * -1.4; p *= mix(0.6, 1.0, out_);
           float turn = spot.z, c = cos(turn), n = sin(turn);
           vec3 at = vec3(p.x * c + p.z * n, p.y, -p.x * n + p.z * c) * spot.w * step(0.01, out_);
@@ -102,7 +103,7 @@ export class Folk {
           vec4 w = vec4(at + vec3(spot.x + side * uExtra, -0.1, z), 1.0);
           vec3 color = pow(look.rgb * mix(vec3(1.0), wear.rgb, step(0.25, fract(look.a))), vec3(2.2));
           vec3 light = mix(uBelow, uAbove, no.y * 0.5 + 0.5) + uSun * max(dot(no, uFrom), 0.0) + vec3(1.0, 0.62, 0.32) * uGlow * (0.16 + 0.2 * max(-no.x * side, 0.0));
-          vColor = part > 2.5 && look.r > 0.9 ? color * (0.35 + 1.05 * smoothstep(who.y, who.y + 0.15, uWake)) : color * light;
+          vColor = mark > 0.5 ? color : part > 2.5 && look.r > 0.9 ? color * (0.35 + 1.05 * smoothstep(who.y, who.y + 0.15, uWake)) : color * light;
           float ring = length(w.xz - vec2(side * 3.5, -3.6)) - uWave; vColor += uGold * exp(-ring * ring * 0.5) * 0.22;
           vColor = mix(vColor, vColor * vec3(1.25, 1.08, 0.9), uPower * 0.5);
           gl_Position = projectionMatrix * viewMatrix * w; fogged(w.xyz);
@@ -127,6 +128,10 @@ export class Folk {
           who.set([own, 0.06 + noise(group + 60) * 0.62 + (i % 3) * 0.04, noise(id + 33) > 0.66 ? 1 : 0, 0.7], i * 4);
         } else {
           const j = id - run * 3, s = j % 2 ? 1 : -1, row = (j >> 1) % 6, seat = Math.floor((j >> 1) / 6);
+          if (j < 6) { // a few stand right at the front corners, and turn round to wave at you
+            const n = j >> 1; spot.set([s * (3.95 + n * 0.55), 0.75 - n * (s > 0 ? 0.75 : 0.42), s > 0 ? -0.5 - n * 0.25 : 0.5 + n * 0.25, (s > 0 ? 0.72 : 0.6) + own * 0.08], i * 4); who.set([0.5 + own * 0.5, 0.05 + n * 0.12, n === 1 ? 1 : 0, 0.7], i * 4);
+            cloth.set([(c >> 16) * shade, ((c >> 8) & 255) * shade, (c & 255) * shade, 255].map((x) => Math.min(255, x)), i * 4); continue;
+          }
           spot.set([s * (4.3 + row * 1.22 + noise(j + 7) * 0.4), -4.6 + (row > 2 ? 2.4 : 0) - seat * 2.5 - noise(j + 3) * 0.9, Math.PI + s * (0.2 + noise(j + 8) * 0.35), 0.95 + noise(j + 12) * 0.4], i * 4);
           who.set([own, noise(j + 90) * 0.4, j % 3 === 0 ? 1 : 0, 0.7], i * 4);
         }
