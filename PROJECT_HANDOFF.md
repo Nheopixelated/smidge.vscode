@@ -392,7 +392,7 @@ No confirmed bug is open. Everything found in the 2026-12-28 review was fixed in
 - **The robots need Windows, Microsoft Edge and a graphics card**, and take about 5 minutes. They do not run on GitHub. The sound measurements (loudness, stereo width) are still not in the repository.
 - **No automated checks run on GitHub**, and there is no linter or type check for the extension's JavaScript.
 - **Nothing detects an outdated game build.** A test checks that the files exist, not that they match the source. Always run both builds in order after a game change.
-- **Licensing is incomplete.** `package.json` says MIT but there is no `LICENSE` file, and the built game contains no licence notices for the libraries bundled into it, such as React and Three.js. Resolve this before publishing.
+- **Licensing is incomplete.** `package.json` says MIT but there is no `LICENSE` file for the owner's own code. That is the owner's decision. The build writes the licences of the bundled libraries to `media/festival/LICENSES.txt`.
 - **Tested on one computer**: Windows 10, VS Code 1.151.1, RTX 2060 SUPER, 144 Hz. The declared minimum, VS Code 1.100, has not been tried.
 
 ---
@@ -548,7 +548,7 @@ These are recommendations, not approved work. Confirm with the owner before star
 1. **Get the owner's verdict on sound and timing.** Ask for a few songs on two difficulties. Tune styles in `song.ts`, instruments in `synth.ts` and windows in `difficulty.ts`.
 2. **Make one command build everything**: game tests, game build, extension tests, packing. This removes the risk of shipping an outdated game.
 3. **Add a GitHub check** that runs both test suites on Windows for each push.
-4. **Sort out licences** if the project will be shared: add a `LICENSE` file and notices for bundled libraries.
+4. **Sort out licences** if the project will be shared: ask the owner which licence their own code should have, and add a `LICENSE` file.
 5. **Split `extension.js`** when it next needs a large change. The terminal watcher, file scanner and XP timers are natural pieces. Avoid doing this without a reason; it works and the startup order is delicate.
 
 ---
