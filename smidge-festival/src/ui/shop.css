@@ -113,4 +113,5 @@
 @media (max-width: 699px) {
   .shop { grid-template: auto auto minmax(0, 1fr) auto / auto minmax(0, 1fr) auto; } .shop-purse { grid-area: 1 / 3; } .shop-sign { grid-area: 2 / 1 / 3 / -1; justify-self: start; font-size: var(--small); } .shop-sign b { font-size: var(--read); }
   .shop-items { grid-row: 3; } .shop-foot { grid-row: 4; } .shop-here { display: none; } .shop-day { grid-column: span 3; } .shop-big { grid-template-columns: 82px minmax(0, 1fr); }
+  .shop-small { grid-template-columns: 58px minmax(0, 1fr); } .shop-small .shop-plate { padding-right: 3px; } .shop-small .shop-pop b { left: 29px; }
 }
