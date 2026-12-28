@@ -1,0 +1,6 @@
+// stray.cjs: extra key presses after the last note, while its long tail still sounds and after it (Expert)
+const { open, robot, check, done, main, sleep, log } = require('./lib.cjs');
+main('stray', async () => { const p = await open({ limit: 60, w: 1280, h: 720 }); await p.past(); const r = robot(p);
+  for (const [name, wait] of [['while the last long note is held', 0.25], ['after the last long note', 0.8]]) { const i = await p.near('trampoline-traffic', 'expert', 4); await p.until(`festival.conductor.songTime()>=${i.last + wait}`, 9000);
+    const x = await p.run(`(()=>{const f=festival,j=f.judge,held=[0,1,2,3].filter(l=>j.isHolding(l)),free=[0,1,2,3].find(l=>!j.isHolding(l)),before=[j.combo,T.rec.filter(e=>e.type==='miss').length];f.press(free,performance.now());return {held:held.length,waiting:j.notes.filter(n=>n.state==='waiting').length,before,after:[j.combo,T.rec.filter(e=>e.type==='miss').length]}})()`); check('an extra key ' + name + ' is ignored', String(x.before) === String(x.after), x); await p.until("festival.screen==='results'", 9000); log('   results', await p.run('(()=>{const r=festival.ui.get().results;return {full:r.full,finished:r.finished,miss:r.counts.miss}})()')); await sleep(700); }
+  await r.stop(); await done(p, 'stray'); });
