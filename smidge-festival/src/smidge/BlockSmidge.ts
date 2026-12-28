@@ -207,6 +207,7 @@ export class BlockSmidge implements Performer {
     else if (act === 'power') face = u < 0.2 ? 'blink' : 'sparkle';
     else if (act === 'party' || act === 'twirl') face = u > 0.62 ? 'sparkle' : 'happy';
     else if (act === 'hooray') face = u < 0.55 ? 'happy' : 'open';
+    else if (act === 'phew') face = u < 0.45 ? 'open' : 'happy';
     else if (act === 'wave' || act === 'encourage') face = u > 0.3 && u < 0.75 ? 'happy' : 'open';
     else if (act === 'shrug') face = u > 0.2 && u < 0.7 ? 'wink' : 'open';
     else if (p.boost > 0.5) face = 'sparkle';

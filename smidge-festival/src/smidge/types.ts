@@ -5,6 +5,7 @@ import type { Outfit } from './outfits';
 // Moments that take over his whole body for a while. ACT_TIME in motion.ts says how long each one lasts
 export type Act = 'power' | 'exhale' // Smidge Power begins and ends
   | 'bow' | 'party' // the end of a song. party is for a full combo
+  | 'phew' // a hard passage is over
   | 'hooray' | 'wave' | 'shrug' | 'encourage' // the results, from S to D
   | 'twirl' | 'poke'; // bought something, clicked something
 

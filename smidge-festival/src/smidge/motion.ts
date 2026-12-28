@@ -250,8 +250,8 @@ function idle(m: Motion, p: Pose, w: number, size: number) {
 // Big moments that take over the whole body for a while. u goes from 0 to 1, and both ends are neutral.
 // How long each one takes, in seconds
 // ---------------------------------------------------------------------------
-export const ACT_TIME: Record<Act, number> = { power: 1.15, exhale: 1.1, bow: 2.4, party: 3.4, hooray: 2.4, wave: 2.4, shrug: 2.2, encourage: 2, twirl: 2, poke: 0.38 };
-const QUIET: Record<Act, number> = { power: 0.9, exhale: 0.6, bow: 1, party: 0.9, hooray: 0.8, wave: 0.6, shrug: 0.9, encourage: 0.7, twirl: 0.9, poke: 0 }; // how much the dancing stops for it
+export const ACT_TIME: Record<Act, number> = { power: 1.15, exhale: 1.1, bow: 2.4, party: 3.4, hooray: 2.4, wave: 2.4, shrug: 2.2, encourage: 2, twirl: 2, poke: 0.38, phew: 1.7 };
+const QUIET: Record<Act, number> = { power: 0.9, exhale: 0.6, bow: 1, party: 0.9, hooray: 0.8, wave: 0.6, shrug: 0.9, encourage: 0.7, twirl: 0.9, poke: 0, phew: 0.75 }; // how much the dancing stops for it
 
 function perform(m: Motion, act: Act, u: number, s: number, spins: boolean) {
   const arms = (l: number, r = l) => { m.armL += l * s; m.armR += r * s; };
@@ -303,6 +303,12 @@ function perform(m: Motion, act: Act, u: number, s: number, spins: boolean) {
       if (spins) m.spin += ease((u - 0.08) / 0.4) * TAU;
       break;
     }
+    case 'phew': { // that was hard! He wipes his forehead, and shows you a fist: we did it
+      const wipe = hold(u / 0.5, 0.3, 0.75), fist = hold((u - 0.46) / 0.54, 0.24, 0.66);
+      arms(wipe * 1.15, fist * 1.5); m.swingL += (wipe * 0.7 - Math.sin(clamp(u / 0.5, 0, 1) * TAU) * 0.35 * wipe) * s; m.tilt += (wipe * 0.1 - fist * 0.12) * s;
+      m.nod += (wipe * 0.12 + pulse(u, 0.55, 0.66, 0.8) * 0.16) * s; m.squash += (fist * 0.04 - pulse(u, 0.04, 0.2, 0.42) * 0.07 - pulse(u, 0.44, 0.5, 0.58) * 0.08) * s; m.lean -= fist * 0.1 * s;
+      break;
+    }
     case 'poke': m.squash -= pulse(u, 0, 0.25, 1) * 0.055 * s; m.nod += pulse(u, 0, 0.35, 1) * 0.1 * s; break; // noticed your click
   }
 }
@@ -341,6 +347,7 @@ export function motion(p: Pose, m: Motion = newMotion()): Motion {
     // Touching down on the beat, and also halfway if the song isn't too fast
     const run = stepsAt(p), pump = Math.cos(run * Math.PI) * music * size * (1 - 0.8 * rest);
     m.y += hop(run) * 0.12 * bounce;
+    m.squash += (hop(run) * 0.02 - onBeat(run) ** 4 * 0.045) * (0.5 + p.lively * 0.5) * music * size * runs; // every step carries his weight: flat as the foot lands, long in the air
     m.stride += music * (0.8 + p.lively * 0.2) * feet * runs;
     m.knee += music * (0.75 + p.lively * 0.35) * feet * mix(1 - rest, 1, runs);
     m.tilt += wave(run) * 0.045 * groove;

@@ -391,3 +391,11 @@ test('a bigger combo gets a bigger cheer', () => {
 test('in the menus he mostly stands about', () => {
   for (const mode of MODES) expect(travel(phraseOf({ mode, rest: 1, stand: 1 }))).toBeLessThan(travel(phraseOf({ mode })) * 0.6);
 });
+
+// A hard passage is over: he looks round to you with a fist in the air
+test('after a hard passage he lifts a fist, whatever he is dancing', () => {
+  for (const mode of MODES) for (const phrase of [0, 1, 2, 3]) {
+    const fist = motion(pose({ mode, phrase, beat: 5.3, act: 'phew', acting: 0.75 }));
+    expect(fist.armR, `${mode} in part ${phrase}`).toBeGreaterThan(1);
+  }
+});

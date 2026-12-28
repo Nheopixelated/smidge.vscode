@@ -152,6 +152,8 @@ export class Game {
   private lookBack = 1;
   private stand = 1; // no running in the menus
   private dense = 0; // 0 to 1, how close together the notes are
+  private hard = 0; // seconds of a hard passage without a miss. When it is over, he looks back at you
+  private phewAt = -99;
   private rest = 1; // in the menus he mostly stands about
   private still = 1;
   private lively = 0.3;
@@ -782,6 +784,8 @@ export class Game {
     this.lookBack = Math.min(1, Math.max(0, this.lookBack + Math.min(turn, Math.max(-turn, facing - this.lookBack))));
     this.stand = glide(this.stand, this.live ? 0 : 1, 6);
     this.dense = glide(this.dense, Math.min(1, Math.max(0, (soon - 5) / 8)), 4);
+    if (!this.live || stumble) this.hard = 0; else if (this.dense > 0.6) this.hard += dt;
+    if (this.hard > 3 && this.dense < 0.3) { this.hard = 0; if (!this.act && !cheer && !this.judge.boosting && wall - this.phewAt > 20) { this.phewAt = wall; this.perform('phew'); } }
     // Behind a song preview he dances, behind the other menus he mostly waits for you
     this.rest = glide(this.rest, this.live ? 0 : this.plan.song ? 0.1 : 0.8, 4);
     this.still = glide(this.still, !this.conductor || this.conductor.paused ? 1 : 0, 5);
