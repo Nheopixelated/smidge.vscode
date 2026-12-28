@@ -1,0 +1,110 @@
+/* The shop: a market stall. The awning hangs over the whole board, and every item stands in its own box.
+   The frame and the back wall of a box have the color of its rarity. Gold is only for the box you are at. */
+.shop { position: relative; height: 100%; padding: calc(clamp(12px, 2.8vh, 34px) + 26px) var(--pad) clamp(12px, 2.4vh, 28px); display: grid; grid-template: auto auto minmax(0, 1fr) auto / minmax(0, 1fr); gap: 12px; }
+/* The second pattern cuts one pixel out of every stripe, so the edge hangs in scallops */
+.shop::before { content: ''; position: absolute; inset: 0 0 auto; height: 26px; background: repeating-linear-gradient(90deg, var(--plum) 0 4px, transparent 4px 28px, var(--plum) 28px 32px) 0 100% / 100% 4px no-repeat, linear-gradient(#00000038, #00000038) 0 0 / 100% 5px no-repeat, repeating-linear-gradient(90deg, #b8433f 0 32px, var(--cream) 32px 64px); }
+
+/* ---------- Top: name, purse, tabs, the clock ---------- */
+.shop-top, .shop-bar-row { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); min-width: 0; }
+.shop-purse { --face: var(--night); display: flex; align-items: center; gap: 9px; margin: 3px; padding: 1px 11px 2px 8px; background: var(--face); box-shadow: 3px 0 var(--face), -3px 0 var(--face), 0 3px var(--face), 0 -3px var(--face); }
+.shop-purse .coins { font-size: 23px; line-height: 1.3; } .shop-purse small { font-size: var(--small); color: var(--muted); }
+.shop-bar-row { min-height: 42px; }
+.shop-sign { display: grid; justify-items: end; line-height: 1.3; text-align: right; }
+.shop-sign p { font-weight: 600; } .shop-sign b { margin-left: 3px; font-size: var(--lead); font-variant-numeric: tabular-nums; } .shop-sign small { font-size: var(--small); color: var(--muted); }
+
+/* ---------- The boxes ---------- */
+.shop-items { overflow: hidden auto; margin-inline: -10px; padding: 7px 10px 10px; scrollbar-width: thin; scrollbar-color: var(--high) transparent; scroll-padding-block: 12px; }
+.walk-right { animation: walk-right 0.16s steps(4); } .walk-left { animation: walk-left 0.16s steps(4); }
+@keyframes walk-right { from { transform: translateX(28px); } } @keyframes walk-left { from { transform: translateX(-28px); } }
+/* Two big ones, then three in a row. The rows share the height there is */
+.shop-shelf { min-height: 100%; display: grid; grid-template: minmax(178px, 1.45fr) / repeat(6, minmax(0, 1fr)); grid-auto-rows: minmax(126px, 1fr); gap: 18px; }
+.shop-big { grid-column: span 3; } .shop-day { grid-column: span 2; }
+.shop-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(142px, 1fr)); gap: 18px; }
+.shop section + section { margin-top: 26px; }
+.shop-kind { display: flex; align-items: baseline; gap: var(--s3); margin-bottom: 9px; } .shop-kind h2 { font-size: var(--lead); font-weight: 700; line-height: 1.3; } .shop-kind small { font-size: var(--small); color: var(--muted); }
+.shop-none { padding: 20px; background: var(--night); color: var(--muted); }
+
+.r-common { --frame: #6d6488; --wall: #453b5f; --lit: #554a72; --gem: #cfc3dd; }
+.r-rare { --frame: #3f7fa6; --wall: #24506e; --lit: #30678b; --gem: #8fd0f0; }
+.r-epic { --frame: #8356bd; --wall: #4a2d78; --lit: #5f3d95; --gem: #cfa3f7; }
+.r-legendary { --frame: #b87b2c; --wall: #70431a; --lit: #8b5722; --gem: #ffcf70; }
+.r-special { --frame: #ab4f76; --wall: #642a49; --lit: #7f385d; --gem: #ff9fcc; }
+/* Not for sale today: the lamp in its box is off */
+.is-away { --frame: #3d3056; --lit: color-mix(in srgb, var(--wall) 62%, var(--night)); } .is-away .shop-stage { background: color-mix(in srgb, var(--wall) 42%, var(--night)); } .is-away .shop-picture { opacity: 0.62; }
+
+/* The notched frame is the same color again, three pixels to each side. Below it lies the hard shadow */
+.shop-item { --plate: var(--raised); --up: 0px; position: relative; min-width: 0; margin: 3px; padding: 0; display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); line-height: 1.3; background: var(--plate); transition: transform 0.1s steps(2);
+  box-shadow: 3px 0 var(--frame), -3px 0 var(--frame), 0 -3px var(--frame), 0 3px var(--frame), 3px calc(6px + var(--up)) var(--drop), -3px calc(6px + var(--up)) var(--drop), 0 calc(9px + var(--up)) var(--drop); }
+.shop-stage { position: relative; overflow: hidden; background: var(--wall); }
+.shop-wall { position: absolute; inset: 0; width: 100%; height: 100%; color: var(--lit); }
+.shop-picture { position: absolute; left: 6px; top: 9px; width: calc(100% - 12px); height: calc(100% - 9px); }
+.shop-plate { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 3px 6px; padding: 7px 9px 8px 11px; }
+.shop-name { grid-column: 1 / -1; font-size: 15px; font-weight: 700; }
+.shop-rarity { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: var(--gem); } .shop-rarity svg { flex: none; width: 11px; }
+.shop-state { display: flex; align-items: center; gap: 8px; min-height: 24px; font-size: var(--small); font-weight: 600; white-space: nowrap; }
+.shop-big .shop-plate { padding: 12px 12px 10px 14px; gap: 6px 8px; } .shop-big .shop-name { font-size: 20px; } .shop-big .shop-rarity { font-size: var(--small); } .shop-big .shop-state { min-height: 30px; font-size: 18px; }
+.shop-small { grid-template-rows: 82px auto; } .shop-small .shop-plate { grid-template-columns: minmax(0, 1fr); } .shop-small .shop-state { margin-top: 2px; }
+
+/* A paper tag with a cut corner and a hole. Brown paper with a bar: you are still saving for it */
+.shop-price { --paper: var(--cream); display: grid; grid-template-columns: auto; padding: 1px 8px 2px 18px; background: radial-gradient(circle, #0000, #0000), linear-gradient(var(--ink), var(--ink)) 8px 50% / 4px 4px no-repeat, var(--paper); clip-path: polygon(6px 0, 100% 0, 100% 100%, 6px 100%, 6px calc(100% - 3px), 3px calc(100% - 3px), 3px calc(100% - 6px), 0 calc(100% - 6px), 0 6px, 3px 6px, 3px 3px, 6px 3px); }
+.shop-price .coins { color: var(--ink); gap: 4px; }
+.is-poor .shop-price { --paper: #c3a284; }
+.shop-bar { display: block; height: 4px; background: #00000059; } .shop-bar i { display: block; height: 100%; background: currentColor; }
+.shop-price .shop-bar { margin-bottom: 2px; background: #6b4f4380; color: var(--ink); }
+.shop-goal { display: grid; gap: 2px; min-width: 58px; } .shop-goal .shop-bar { color: var(--gem); }
+.shop-on, .shop-sure { padding: 1px 9px 2px; background: var(--gold); color: var(--ink); }
+.shop-yours { display: inline-flex; align-items: center; gap: 6px; }
+.shop-yours::before { content: ''; width: 12px; height: 10px; background: currentColor; clip-path: polygon(0 40%, 17% 40%, 17% 60%, 33% 60%, 33% 80%, 50% 80%, 50% 60%, 67% 60%, 67% 40%, 83% 40%, 83% 20%, 100% 20%, 100% 0, 83% 0, 83% 20%, 67% 20%, 67% 40%, 50% 40%, 50% 60%, 33% 60%, 33% 40%, 17% 40%, 17% 20%, 0 20%); }
+.shop-later { color: var(--muted); font-weight: 400; }
+
+/* The box you are at: gold, a little higher, and the item hops once */
+.shop-item:hover { --plate: #392b52; }
+.shop-item[aria-current], .shop-item:focus-visible { --plate: var(--gold); --frame: var(--gold); --up: 4px; outline: 0; color: var(--ink); transform: translateY(-4px); }
+.shop-item:active { --up: 0px; transform: none; }
+.shop-item[aria-current] .shop-picture { opacity: 1; animation: shop-hop 0.26s steps(5); }
+.shop-item[aria-current] .pixel-shadow { display: none; }
+.shop-item[aria-current] :is(.shop-rarity, .shop-later, .shop-goal .shop-bar) { color: inherit; } .shop-item[aria-current] :is(.shop-on, .shop-sure) { background: var(--ink); color: var(--gold); }
+@keyframes shop-hop { 40% { transform: translateY(-9px); } 80% { transform: translateY(2px); } }
+
+/* ---------- Bottom: what the shopkeeper says, on paper ---------- */
+.shop-foot { display: flex; align-items: center; gap: var(--s3); min-height: 62px; } .shop-foot .small-button { flex: none; }
+.shop-note { flex: 1; min-width: 0; min-height: 62px; display: grid; align-content: center; gap: 6px; padding: 8px 14px 9px; line-height: 1.35; background: var(--cream); color: var(--ink); box-shadow: 0 4px var(--drop); }
+.shop-note .pixel { font-size: var(--px-label); } .shop-note .pixel-shadow { display: none; } .shop-news { font-weight: 600; color: var(--stamp); }
+
+/* Sold: coins drop on it, then the stamp comes down. The stamp goes away by itself */
+.shop-pop { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.shop-pop i { position: absolute; left: calc(50% - 27px + var(--n) * 15px); top: 0; width: 9px; height: 9px; background: var(--gold); box-shadow: 0 3px #b8791a; animation: pay-in 0.3s steps(6) calc(var(--n) * 0.06s) both; }
+.shop-pop i:nth-child(1) { --n: 0; } .shop-pop i:nth-child(2) { --n: 2; } .shop-pop i:nth-child(3) { --n: 1; } .shop-pop i:nth-child(4) { --n: 3; }
+.shop-pop b { position: absolute; left: 50%; top: 18%; padding: 9px 11px 8px; background: var(--cream); border: 3px solid var(--stamp); color: var(--stamp); font-size: 20px; translate: -50% 0; animation: sold 1.9s 0.4s both; } .shop-big .shop-pop b { font-size: 30px; } .shop-pop .pixel-shadow { display: none; }
+@keyframes pay-in { from { transform: translateY(-14px); opacity: 1; } 99% { opacity: 1; } to { transform: translateY(62px); opacity: 0; } }
+@keyframes sold { 0% { transform: scale(1.8); opacity: 0; animation-timing-function: steps(3); } 7% { transform: none; opacity: 1; } 99% { opacity: 1; } 100% { opacity: 0; } }
+
+/* ---------- Sizes ---------- */
+@container menu (max-width: 620px) { .shop-sign small { display: none; } .shop-bar-row { min-height: 34px; } }
+@container menu (max-width: 540px) {
+  .shop-purse small { display: none; } .shop-foot { font-size: var(--small); }
+  .shop-shelf, .shop-list { gap: 14px; } .shop-big .shop-name { font-size: 15px; }
+}
+@media (min-width: 1700px) and (min-height: 900px) {
+  .shop { gap: 18px; padding-top: 66px; } .shop::before { height: 34px; }
+  .shop-shelf, .shop-list { gap: 24px; } .shop-list { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); } .shop-small { grid-template-rows: 112px auto; }
+  .shop-name { font-size: 19px; } .shop-rarity { font-size: 16px; } .shop-rarity svg { width: 14px; } .shop-plate { padding: 10px 13px 12px 15px; } .shop-big .shop-plate { padding: 17px 17px 14px 19px; } .shop-big .shop-name { font-size: 30px; } .shop-big .shop-state { font-size: 23px; }
+  .shop-purse .coins { font-size: 30px; } .shop-foot, .shop-note { min-height: 78px; }
+}
+/* In a narrow window the camera of the shop puts Smidge in the middle above, so there the board lies at the bottom.
+   He shows the item big up there, so the boxes lie down: picture on the left, words on the right */
+@media (max-width: 860px) {
+  .place.at-shop { --board: 100vw; } .at-shop .board, .menu.menu-shop { top: auto; height: 54%; } .at-shop .board { transition: none; } .at-shop .board::after { display: none; }
+  .shop { grid-template: auto minmax(0, 1fr) auto / auto auto minmax(0, 1fr) auto; align-items: center; gap: 5px var(--s3); padding-block: 24px 10px; } .shop::before { height: 18px; }
+  .shop-top, .shop-bar-row { display: contents; } .shop .head { font-size: 20px; } .shop .tabs { grid-area: 1 / 2; } .shop-sign { grid-area: 1 / 3; } .shop-purse { grid-area: 1 / 4; margin: 0 3px; } .shop-purse small, .shop-sign small { display: none; } .shop-purse .coins { font-size: 18px; }
+  .shop-items { align-self: stretch; } .shop-items, .shop-foot { grid-column: 1 / -1; min-height: 46px; } .shop-note { min-height: 50px; padding: 5px 12px 6px; gap: 4px; }
+  .shop-shelf { min-height: 0; grid-template-rows: none; grid-auto-rows: auto; } .shop-shelf, .shop-list { gap: 14px; } .shop-list { grid-template-columns: repeat(auto-fill, minmax(196px, 1fr)); } .shop section + section { margin-top: 20px; }
+  .shop-item { grid-template: minmax(76px, auto) / 82px minmax(0, 1fr); } .shop-picture { top: 6px; height: calc(100% - 6px); }
+  .shop-item .shop-plate { grid-template-columns: minmax(0, 1fr); align-content: center; gap: 2px; padding: 5px 8px 6px 10px; } .shop-small .shop-state { margin: 0; }
+  .shop-big { grid-template-columns: 44% minmax(0, 1fr); } .shop-big .shop-name { margin-bottom: 4px; } .shop-big .shop-state { min-height: 24px; font-size: 16px; }
+  .shop-pop b, .shop-big .shop-pop b { top: 14px; left: 41px; padding: 5px 6px 4px; font-size: 15px; } .shop-pop i { left: calc(10px + var(--n) * 15px); }
+}
+@media (max-width: 699px) {
+  .shop { grid-template: auto auto minmax(0, 1fr) auto / auto minmax(0, 1fr) auto; } .shop-purse { grid-area: 1 / 3; } .shop-sign { grid-area: 2 / 1 / 3 / -1; justify-self: start; font-size: var(--small); } .shop-sign b { font-size: var(--read); }
+  .shop-items { grid-row: 3; } .shop-day { grid-column: span 3; } .shop-big { grid-template-columns: 82px minmax(0, 1fr); }
+}
