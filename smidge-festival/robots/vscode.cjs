@@ -14,11 +14,11 @@ const press = async (text) => { const r = await run(`const b=[...document.queryS
   for (const type of ['mousePressed', 'mouseReleased']) await game.send('Input.dispatchMouseEvent', { type, x: r[0], y: r[1], button: 'left', clickCount: 1 }); await sleep(450); };
 const text = () => run("return document.body.innerText+' | '+[...document.querySelectorAll('svg')].map(s=>s.getAttribute('aria-label')).join(' , ')");
 const keyLabels = () => run("return [...document.querySelectorAll('.lane-key')].map(b=>b.textContent).join('')");
-const cardText = async (l) => l.inner("return [...document.querySelectorAll('.card')].find(c=>c.innerText.includes('Smidge Festival'))?.innerText");
+const cardText = async (l) => l.inner("return document.querySelector('.poster')?.closest('.card').innerText");
 (async () => { try {
   const e = fs.readdirSync(path.join(d.sandbox,'ext')).find((x)=>x.startsWith('cursed')); const ff = path.join(d.sandbox,'ext',e,'src','festival.js'); fs.writeFileSync(ff, fs.readFileSync(ff,'utf8').replace('this.panel = null;', "this.panel = null; if (!context.globalState.get(PLACE)) context.globalState.update(PLACE, { purse: { earned: 1500, bought: { wings: 700 }, daily: { day: '', streak: 0, best: 0 } } });"));
   d.start(); await d.connect(); let lobby = await frame('lobby'); await sleep(1500);
-  log('card:', (await cardText(lobby)).replace(/\n+/g, ' / ')); await lobby.inner("[...document.querySelectorAll('.card')].find(c=>c.innerText.includes('Smidge Festival')).scrollIntoView({block:'center'})"); await shot('1-card');
+  log('card:', (await cardText(lobby)).replace(/\n+/g, ' / ')); await lobby.inner("document.querySelector('.poster').scrollIntoView({block:'center'})"); await shot('1-card');
   await d.command('Play Smidge Festival'); check('game opened in a tab', await findGame()); await sleep(1500); await shot('0-intro'); for (let i=0;i<8 && !(await run("return document.querySelector('.sheet.front .boxes')?1:0")); i++) { await key('f'); await sleep(900); } await shot('0-main');
   const purse = async () => Number((await run("return document.querySelector('.shop-purse .unseen').textContent")).replace(/\D/g, ''));
   const enter = async () => { await sleep(1200); for (let i=0;i<8 && !(await run("return document.querySelector('.sheet.front .boxes')?1:0")); i++) { await key('f'); await sleep(900); } };

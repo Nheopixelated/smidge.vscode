@@ -1,7 +1,7 @@
 # Project handoff: The Cursed Arcade and Smidge Festival
 
 **Audience:** an AI assistant taking over as technical reviewer and prompt engineer.
-**Last updated:** 2026-12-28, for extension v1.11.0 and game v1.7.0.
+**Last updated:** 2026-12-29, for extension v1.12.0 and game v1.8.0.
 **State:** complete and working. Nothing is half-built. See section 4 for what comes next.
 
 This repository holds two connected products:
@@ -274,8 +274,8 @@ Game.pose() ──> Pose ──> motion() ──> block, .glb or .png Smidge
 | `src/ui/Intro.tsx`, `MadeBy.tsx`, `count.ts` | The short intro, the "Developed by Nheopix" box, a number that counts up |
 | `public/smidge/` | Where a custom character file goes |
 | `public/songs/` | The two recordings as scripts holding base64 MP3 sound, and `LICENSE.txt` |
-| `test/` | 317 tests: music, songs, classics, recordings, charts, levels, judging and Smidge Power, coins and the daily song, the shop, looking back at a run, outfits, movement, settings, grades, the font, the seven places, random play |
-| `robots/` | Programs that play the built game in a hidden Edge window: frame rate, random input, saves, endings, previews, hammering, Endless, five lanes, pictures of every screen, and a run in a separate VS Code. See its README |
+| `test/` | 321 tests: music, songs, classics, recordings, charts, levels, judging and Smidge Power, coins and the daily song, the shop, looking back at a run, the race against your best, the stamp card, outfits, movement, settings, grades, the font, the seven places, random play |
+| `robots/` | Programs that play the built game in a hidden Edge window: frame rate, random input, saves, endings, previews, hammering, Endless, five lanes, the stamp card, pictures of every screen, and a run in a separate VS Code. See its README |
 | `vite.config.ts` | Builds into `../media/festival` as a plain script |
 
 ---
@@ -351,7 +351,7 @@ Game.pose() ──> Pose ──> motion() ──> block, .glb or .png Smidge
 
 ## 4. Features currently being developed
 
-None half-built. The owner gave a standing order on 2026-12-28: keep improving the game (looks first), test, commit and push each piece. Finished from that list: the save file, the browser robots, a new Endless screen and the tap test.
+None half-built. The owner gave a standing order on 2026-12-28: keep improving the game (looks first), test, commit and push each piece. Finished from that list: the save file, the browser robots, a new Endless screen, the tap test, the race against your best, the stamp card and the poster on the dashboard.
 
 ### Still open: the owner's verdict
 
@@ -395,7 +395,7 @@ No confirmed bug is open. Everything found in the 2026-12-28 review was fixed in
 
 ### Gaps in testing and upkeep
 
-- **The robots need Windows, Microsoft Edge and a graphics card**, and take about 5 minutes. They do not run on GitHub. The sound measurements (loudness, stereo width) are still not in the repository.
+- **The robots need Windows, Microsoft Edge and a graphics card**, and take about 6 minutes. They do not run on GitHub. The sound measurements (loudness, stereo width) are still not in the repository.
 - **No automated checks run on GitHub**, and there is no linter or type check for the extension's JavaScript.
 - **Nothing detects an outdated game build.** A test checks that the files exist, not that they match the source. Always run both builds in order after a game change.
 - **Licensing is incomplete.** `package.json` says MIT but there is no `LICENSE` file for the owner's own code. That is the owner's decision. The build writes the licences of the bundled libraries to `media/festival/LICENSES.txt`.
@@ -409,6 +409,7 @@ Git history begins on 2026-12-27 with v1.3.0, so earlier work is not recorded th
 
 | Commit | Version | What changed |
 | --- | --- | --- |
+| Commit titled "Release Cursed Arcade 1.12.0" and the commits before it | 1.12.0 | Smidge Festival 1.8.0: race against your best score, stamp card, poster on the dashboard (details below) |
 | Commit titled "Release Cursed Arcade 1.11.0" and the commits before it | 1.11.0 | Smidge Festival 1.7.0: setlist for Endless, count-in before a song, licences of the libraries (details below) |
 | Commit titled "Release Cursed Arcade 1.10.0" and the commits before it | 1.10.0 | Smidge Festival 1.6.0: save file, tap test, new Endless screen (details below) |
 | Commit titled "Release Cursed Arcade 1.9.0" and the commits before it | 1.9.0 | Smidge Festival 1.5.0: a new look for everything, seven places, own font, new music (details below) |
@@ -423,6 +424,16 @@ Git history begins on 2026-12-27 with v1.3.0, so earlier work is not recorded th
 | `f247596` | 1.4.0 | Finished the game and connected it to the dashboard: `src/festival.js`, the card, and the build into `media/festival` |
 | `623303a` | 1.3.0 | Added `.gitignore` and the unfinished game source |
 | `557845a` | 1.3.0 | First upload of the extension |
+
+Changed in 1.12.0 (game 1.8.0):
+
+1. While you play, a line shows how far you are ahead of or behind your best score (`pace.ts`, rules in section 3).
+2. The stamp card: one stamp for each of the 48 songs and difficulties (`stamps.ts`, `Card.tsx`). It only reads the saved scores and stores nothing.
+3. The difficulty boxes of Song Select show the grade you have. Raindrops fade in front of the camera. The halo is a real ring, and the results camera stands higher.
+4. The card on the dashboard has a drawn poster. The name of the game is part of that picture and no longer text, so find the card by `.poster`.
+5. An effect in React must not return the value of `scrollIntoView()`. New versions of Edge return something there, and React then calls it as a clean-up function and crashes.
+
+Test results on 2026-12-29: 31 of 31 extension tests and 321 of 321 game tests pass, and the type check is clean. All 18 robot runs pass. The tap test failed once while other browsers were running beside it, passed alone, and now always runs alone. A full run in a separate VS Code passes too.
 
 Changed in 1.11.0 (game 1.7.0):
 
