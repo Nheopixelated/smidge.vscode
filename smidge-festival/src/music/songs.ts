@@ -17,6 +17,7 @@ export interface SongInfo {
   kind?: 'classic' | 'recording';
   artist?: string; // who made it, shown next to the title
   credit?: Credit; // must be shown for recordings
+  fourLanes?: true; // has no notes for the fifth lane, so it is always played with four
 }
 
 // How long a picked song is, counted in bars. A fast song needs more bars to last as long as a slow one.

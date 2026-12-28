@@ -14,30 +14,31 @@ const IDS = Object.keys(STYLES) as StyleId[];
 const ALL_STYLES = 280; // enough sections to hear every style once
 
 interface Played { name: string; sections: Section[]; notes: Note[]; length: number }
-const play = (name: string, sections: Section[], d: Difficulty, seed: number): Played => {
-  const writer = new ChartWriter(d, seed);
+const play = (name: string, sections: Section[], d: Difficulty, seed: number, lanes = 4): Played => {
+  const writer = new ChartWriter(d, seed, lanes);
   return { name, sections, notes: sections.flatMap((s) => writer.write(s)), length: sections.at(-1)!.end - sections[0].start };
 };
-const endless = (seed: number, d: Difficulty, count = ALL_STYLES) => {
+const endless = (seed: number, d: Difficulty, count = ALL_STYLES, lanes = 4) => {
   const song = new SongWriter(seed);
-  return play(`seed ${seed}`, Array.from({ length: count }, (_, i) => song.section(i)), d, seed);
+  return play(`seed ${seed}`, Array.from({ length: count }, (_, i) => song.section(i)), d, seed, lanes);
 };
 // A picked song, with a few of the silent sections that follow it
-const picked = (info: SongInfo, d: Difficulty) => {
+const picked = (info: SongInfo, d: Difficulty, lanes = 4) => {
   const song = openSong(info.seed, { song: info });
   const sections: Section[] = [];
   for (let i = 0, silent = 0; silent < 3; i++) {
     sections.push(song.section(i));
     if (sections[i].start >= song.endsAt - 1e-6) silent++;
   }
-  return { ...play(info.id, sections, d, info.seed), length: song.endsAt };
+  return { ...play(info.id, sections, d, info.seed, lanes), length: song.endsAt };
 };
 // Written once for each level, because several tests look at the same notes
-const written = new Map<Difficulty, Played[]>();
-const everything = (d: Difficulty): Played[] => {
-  if (!written.has(d)) written.set(d, [...SEEDS.map((seed) => endless(seed, d)), ...SONGS.map((info) => picked(info, d))]);
-  return written.get(d)!;
+const written = new Map<string, Played[]>();
+const everything = (d: Difficulty, lanes = 4): Played[] => {
+  if (!written.has(d + lanes)) written.set(d + lanes, [...SEEDS.map((seed) => endless(seed, d, ALL_STYLES, lanes)), ...SONGS.map((info) => picked(info, d, lanes))]);
+  return written.get(d + lanes)!;
 };
+const BOTH = DIFFICULTIES.flatMap((d) => [4, 5].map((lanes) => [d, lanes] as const));
 // All of Song Select, and only the songs written by the game itself
 const allSongs = (d: Difficulty) => SONGS.map((info, i) => ({ info, ...everything(d)[SEEDS.length + i] }));
 const ourSongs = (d: Difficulty) => allSongs(d).filter((c) => !c.info.kind);
@@ -60,15 +61,15 @@ test.each(DIFFICULTIES)('%s: every note sits on a sound you can hear', (d) => {
   for (const { sections } of everything(d).slice(0, SEEDS.length)) expect(new Set(sections.map((s) => s.style)).size).toBe(IDS.length);
 });
 
-test.each(DIFFICULTIES)('%s: always possible to play', (d) => {
-  for (const { name, notes } of everything(d)) {
+test.each(BOTH)('%s with %i lanes: always possible to play', (d, lanes) => {
+  for (const { name, notes } of everything(d, lanes)) {
     // Collected in a list, because asking expect() about every single note is slow
     const wrong: string[] = [];
     const rule = (ok: boolean, what: string, n: Note) => { if (!ok) wrong.push(`${name}: ${what} at ${n.time}`); };
-    const busy = [-1, -1, -1, -1], hit = [-1, -1, -1, -1], quick = [0, 0, 0, 0];
+    const busy = Array(lanes).fill(-1), hit = Array(lanes).fill(-1), quick = Array(lanes).fill(0);
     let last = -1;
     for (const n of notes) {
-      rule([0, 1, 2, 3].includes(n.lane), 'no such lane', n);
+      rule(Number.isInteger(n.lane) && n.lane >= 0 && n.lane < lanes, 'no such lane', n);
       rule(n.time >= last, 'not in order', n);
       rule(n.time - busy[n.lane] > 0.1, 'on top of a note or hold', n);
       quick[n.lane] = n.time - hit[n.lane] < 0.199 ? quick[n.lane] + 1 : 1;
@@ -78,7 +79,10 @@ test.each(DIFFICULTIES)('%s: always possible to play', (d) => {
       last = n.time;
       rule(busy.filter((b) => b >= n.time).length <= 3, 'more than three fingers', n);
     }
-    for (const group of Map.groupBy(notes, (n) => n.time).values()) rule(group.length <= 2, 'more than a double', group[0]);
+    // Only the biggest beats on Expert have three notes
+    const groups = [...Map.groupBy(notes, (n) => n.time).values()];
+    for (const group of groups) rule(group.length <= (d === 'expert' ? 3 : 2), 'too many notes at once', group[0]);
+    expect(groups.filter((g) => g.length === 3).length / groups.length, name).toBeLessThan(0.02);
     expect(wrong).toEqual([]);
     // Very fast streams are short, and the slower levels have none
     const times = moments(notes);
@@ -118,8 +122,8 @@ test('the same seed gives the same notes to play', () => {
 
 // Notes per second. The promise used to be compared with the average of all styles, but that average moves
 // whenever a slow or fast style is added. So now each level has its own fixed number to compare with.
-const USUAL: Record<Difficulty, number> = { easy: 1.35, normal: 2.7, hard: 4.2, expert: 6.2 };
-const FAST: Record<Difficulty, number> = { easy: 1.7, normal: 3.5, hard: 5.5, expert: 8.5 }; // the most for 150 BPM and up
+const USUAL: Record<Difficulty, number> = { easy: 1.35, normal: 2.7, hard: 4.2, expert: 7.3 };
+const FAST: Record<Difficulty, number> = { easy: 1.7, normal: 3.5, hard: 5.5, expert: 10 }; // the most for 150 BPM and up
 test.each(DIFFICULTIES)('%s: no style is much busier or emptier than its difficulty promises', (d) => {
   const count = new Map(IDS.map((id) => [id, { notes: 0, time: 0 }]));
   for (const seed of SEEDS) {
@@ -193,5 +197,100 @@ test('an endless run of the same fast note still gives your fingers a rest and o
     const times = moments(notes);
     expect(times.length / length).toBeLessThan(d === 'hard' ? 8 : 10.5);
     expect(new Set(notes.map((n) => n.lane)).size).toBeGreaterThan(2);
+  }
+});
+
+// ---------- Expert ----------
+const chords = (notes: Note[]) => [...Map.groupBy(notes, (n) => n.time).values()];
+const most = (times: number[], seconds: number) => {
+  let top = 0;
+  for (let i = 0, from = 0; i < times.length; i++) {
+    while (times[i] - times[from] > seconds) from++;
+    top = Math.max(top, i - from + 1);
+  }
+  return top;
+};
+
+test('Expert is clearly harder than Hard in every song, slow ones too', () => {
+  const offBeat = (c: Played) => {
+    const steps = new Map(c.sections.flatMap((s) => s.events.map((e) => [e.time, e.step])));
+    const times = moments(c.notes);
+    return times.filter((t) => steps.get(t)! % 4 !== 0).length / times.length;
+  };
+  const doubles = (c: Played) => chords(c.notes).filter((g) => g.length > 1).length;
+  const changes = (c: Played) => chords(c.notes).map((g) => g.map((n) => n.lane).sort().join('')).filter((x, i, all) => i && x !== all[i - 1]).length;
+  let off = 0;
+  for (const [i, hard] of allSongs('hard').entries()) {
+    const expert = allSongs('expert')[i], id = hard.info.id;
+    expect(expert.notes.length, id).toBeGreaterThan(hard.notes.length * 1.33);
+    expect(doubles(expert), id).toBeGreaterThan(doubles(hard) * 2);
+    expect(changes(expert), id).toBeGreaterThan(changes(hard) * 1.1);
+    expect(offBeat(expert), id).toBeGreaterThanOrEqual(offBeat(hard));
+    off += (offBeat(expert) - offBeat(hard)) / SONGS.length;
+  }
+  expect(off).toBeGreaterThan(0.08);
+});
+
+test.each([4, 5])('Expert with %i lanes stays possible for two hands', (lanes) => {
+  for (const { name, notes } of everything('expert', lanes)) {
+    const times = notes.map((n) => n.time);
+    // Good players manage about 16 notes in a short burst with four fingers, but far fewer for long
+    expect(most(times, 1), name).toBeLessThanOrEqual(16);
+    expect(most(times, 8) / 8, name).toBeLessThanOrEqual(12);
+    expect(most(times, 30) / 30, name).toBeLessThanOrEqual(11);
+    // With five lanes the right hand has three fingers to use
+    for (const left of [true, false]) expect(most(notes.filter((n) => n.lane < 2 === left).map((n) => n.time), 1), name).toBeLessThanOrEqual(left ? 11 : lanes + 7);
+    for (let lane = 0; lane < lanes; lane++) expect(most(notes.filter((n) => n.lane === lane).map((n) => n.time), 1), name).toBeLessThanOrEqual(6);
+    // At most two lanes held, and doubles leave time to lift your fingers
+    const holds = notes.filter((n) => n.dur);
+    let held = 0, before = -9;
+    holds.forEach((n, i) => { held = Math.max(held, holds.slice(Math.max(0, i - 9), i + 1).filter((o) => o.time + o.dur > n.time).length); });
+    expect(held, name).toBeLessThanOrEqual(2);
+    for (const g of chords(notes)) if (g.length > 1) { expect(g[0].time - before, name).toBeGreaterThan(0.13); before = g[0].time; }
+    // A stream ends in a real rest
+    let run = 1, longest = 1;
+    moments(notes).forEach((t, i, all) => { run = i && t - all[i - 1] < 0.135 ? run + 1 : 1; longest = Math.max(longest, run); });
+    expect(longest, name).toBeLessThanOrEqual(40);
+  }
+});
+
+test('Expert gets harder as a song goes on', () => {
+  const steps: number[] = [];
+  for (const { info, sections, notes } of allSongs('expert')) {
+    const big = sections.filter((s) => s.kind === 'chorus' || s.kind === 'climax').map((s) => notes.filter((n) => n.time >= s.start && n.time < s.end).length / (s.end - s.start));
+    if (big.length > 1) steps.push(big.at(-1)! / big[0]);
+    expect(big.at(-1)! / big[0], info.id).toBeGreaterThan(0.8); // the music itself may calm down
+  }
+  expect(steps.reduce((a, b) => a + b, 0) / steps.length).toBeGreaterThan(1.1);
+  expect(steps.filter((x) => x >= 1).length / steps.length).toBeGreaterThan(0.85);
+});
+
+// ---------- The optional fifth lane ----------
+test.each(DIFFICULTIES)('%s: five lanes have the same rhythm, and notes of their own in every lane', (d) => {
+  const all = [0, 0, 0, 0, 0];
+  for (const [i, five] of everything(d, 5).entries()) {
+    const four = everything(d)[i], { name, notes } = five;
+    const a = new Set(moments(four.notes)), b = new Set(moments(notes));
+    expect([...a].filter((t) => !b.has(t)).length + [...b].filter((t) => !a.has(t)).length, name).toBeLessThanOrEqual(a.size * 0.01);
+    expect(Math.abs(notes.length / four.notes.length - 1), name).toBeLessThan(0.05);
+    for (let lane = 0; lane < 5; lane++) {
+      const share = notes.filter((n) => n.lane === lane).length / notes.length;
+      all[lane] += share / everything(d).length;
+      expect(share, `${name} lane ${lane}`).toBeGreaterThan(lane === 4 ? 0.09 : 0.05);
+      expect(share, `${name} lane ${lane}`).toBeLessThan(0.36);
+    }
+    // Lane 5 comes back all the time, not only somewhere
+    const last = notes.filter((n) => n.lane === 4).map((n) => n.time);
+    if (i >= SEEDS.length) expect(Math.max(...last.map((t, k) => t - (last[k - 1] ?? 0))), name).toBeLessThan(30);
+    const doubles = chords(notes).filter((g) => g.length > 1);
+    if (doubles.length > 20) expect(doubles.some((g) => g.some((n) => n.lane === 4)), name).toBe(true);
+  }
+  for (const share of all) expect(share).toBeGreaterThan(0.15);
+});
+
+test('four lanes are exactly the same with and without saying so', () => {
+  for (const d of DIFFICULTIES) {
+    const song = new SongWriter(7), a = new ChartWriter(d, 7), b = new ChartWriter(d, 7, 4);
+    for (let i = 0; i < 40; i++) { const s = song.section(i); expect(a.write(s)).toEqual(b.write(s)); }
   }
 });

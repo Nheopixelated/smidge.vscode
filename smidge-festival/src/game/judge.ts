@@ -8,8 +8,8 @@ const WORTH: Record<Judgment, number> = { perfect: 1, great: 0.75, good: 0.5, mi
 // Pressing a key with no note near is a stray press. Each one breaks the combo. A few slips don't touch the
 // accuracy, but many do, so hammering all the keys can't earn a grade.
 const LATE = 0.1; // seconds after a missed note in which a late press is not counted as stray too
-export const accuracyOf = (worth: number, judged: number, strays: number) =>
-  (judged ? worth / (judged + Math.max(0, strays - 5 - judged * 0.2) * 0.5) : 1);
+export const accuracyOf = (worth: number, judged: number, strays: number, cost = 0.5) =>
+  (judged ? worth / (judged + Math.max(0, strays - 5 - judged * 0.2) * cost) : 1);
 // Smidge Power
 export const POWER = { needs: 0.5, lasts: 15, times: 2 }; // charge to start, seconds for a full meter, points multiplier
 const CHARGE: Record<Judgment, number> = { perfect: 0.02, great: 0.015, good: 0.01, miss: 0 }; // each times rules.charge
@@ -39,13 +39,15 @@ export class Judge {
   boosts = 0; // times Smidge Power was used
   boostPoints = 0; // extra points it gave
   private offBy = 0; // total of (press time - note time), to suggest a timing offset
-  private holding: (LiveNote | null)[] = [null, null, null, null];
+  private holding: (LiveNote | null)[];
   private charge = 0; // while boosting: how full the meter was at the start
   private active = false;
   private boostFrom = 0; // song times. Kept after a boost ends, for a press that arrives a moment late
   private boostUntil = 0;
 
-  constructor(readonly rules: Rules, private emit: (e: GameEvent) => void = () => {}) {}
+  constructor(readonly rules: Rules, private emit: (e: GameEvent) => void = () => {}, lanes = 4) {
+    this.holding = Array.from({ length: lanes }, () => null);
+  }
 
   add(notes: Note[]) {
     for (const n of notes) this.notes.push({ ...n, state: 'waiting', paid: 0 });
@@ -56,7 +58,7 @@ export class Judge {
   get accuracy() {
     let sum = 0;
     for (const j of Object.keys(WORTH) as Judgment[]) sum += WORTH[j] * this.counts[j];
-    return accuracyOf(sum, this.judged, this.strays);
+    return accuracyOf(sum, this.judged, this.strays, this.rules.strayCost);
   }
   // Positive means you tend to press late.
   get averageOffset() {

@@ -5,6 +5,7 @@ import { Input } from '../src/game/input';
 import { Judge, POINTS, POWER, type GameEvent } from '../src/game/judge';
 import { findSong } from '../src/music/songs';
 import { openSong } from '../src/music/source';
+import { DEFAULTS, laneKeys } from '../src/settings';
 
 const tap = (id: number, time: number, lane = 0, dur = 0) => ({ id, time, lane, dur });
 const make = (d: keyof typeof RULES = 'normal') => {
@@ -75,12 +76,34 @@ test('a late press for a missed note, and picking up a dropped long note, are no
   expect([judge.strays, judge.combo]).toEqual([2, 0]);
 });
 
-test('hammering all four keys earns no combo, no grade and hardly any points, however fast', () => {
-  for (const d of DIFFICULTIES) for (const gap of [0.03, 0.08, 0.13, 0.2]) {
-    const music = openSong(2323, { song: findSong('rain-on-the-fast-lane') }), chart = new ChartWriter(d, 2323);
-    const { judge } = make(d);
+test('five lanes: taps, doubles, long notes, letting go and stray presses in the last lane', () => {
+  const log: GameEvent[] = [], judge = new Judge(RULES.normal, (e) => log.push(e), 5);
+  judge.add([tap(1, 1, 4), tap(2, 2, 0), tap(3, 2, 4), tap(4, 3, 4, 1), tap(5, 5, 4, 1), tap(6, 9, 1)]);
+  expect(judge.isHolding(4)).toBe(false);
+  judge.press(4, 1);
+  judge.press(4, 2); judge.press(0, 2.01); // a double with lane 5
+  judge.press(4, 3);
+  expect(judge.isHolding(4)).toBe(true);
+  judge.update(4.1);
+  expect([judge.isHolding(4), log.at(-1)]).toMatchObject([false, { type: 'holdEnd', full: true }]);
+  judge.release(4, 4.1);
+  expect([judge.combo, judge.strays, judge.counts.perfect]).toEqual([4, 0, 4]);
+  judge.press(4, 5);
+  judge.release(4, 5.3); // let go too early
+  expect(log.at(-1)).toMatchObject({ type: 'holdEnd', full: false });
+  judge.press(4, 7);
+  expect([judge.strays, judge.combo]).toEqual([1, 0]);
+  expect(log.at(-1)).toEqual({ type: 'miss', note: null, lane: 4 });
+  judge.update(10);
+  expect(judge.counts.miss).toBe(1);
+});
+
+test('hammering all keys earns no combo, no grade and hardly any points, however fast', () => {
+  for (const id of ['rain-on-the-fast-lane', 'trampoline-traffic']) for (const lanes of [4, 5]) for (const d of DIFFICULTIES) for (const gap of [0.03, 0.08, 0.13, 0.17, 0.2]) {
+    const song = findSong(id)!, music = openSong(song.seed, { song }), chart = new ChartWriter(d, song.seed, lanes);
+    const judge = new Judge(RULES[d], () => {}, lanes);
     for (let i = 0; music.section(i).start < music.endsAt - 1e-6; i++) judge.add(chart.write(music.section(i)));
-    for (let time = 0; time < music.endsAt; time += gap) for (let lane = 0; lane < 4; lane++) { judge.press(lane, time); judge.release(lane, time + 0.02); }
+    for (let time = 0; time < music.endsAt; time += gap) for (let lane = 0; lane < lanes; lane++) { judge.press(lane, time); judge.release(lane, time + 0.02); }
     expect(judge.accuracy, `${d} every ${gap}`).toBeLessThan(0.4); // the daily song needs more than this
     expect(judge.bestCombo, `${d} every ${gap}`).toBeLessThan(judge.judged / 4);
   }
@@ -370,4 +393,22 @@ test('the Smidge Power key fires once per press, and only while playing', () => 
   playing = true;
   expect(key('keydown', 'Space', { ctrlKey: true })).toBe(false);
   expect(log.length).toBe(5);
+});
+
+test('the fifth key only does something while the fifth lane is in use', () => {
+  const page = new EventTarget(), log: string[] = [];
+  vi.stubGlobal('window', page);
+  let lanes = 4;
+  const input = new Input(() => laneKeys(DEFAULTS, lanes), (l) => log.push(`down ${l}`), (l) => log.push(`up ${l}`), () => true, () => 'Space', () => {});
+  vi.unstubAllGlobals();
+  const key = (type: string) => {
+    const e = Object.assign(new Event(type, { cancelable: true }), { code: 'KeyL' });
+    page.dispatchEvent(e);
+    return e.defaultPrevented;
+  };
+  expect([key('keydown'), key('keyup'), log.length, input.down[4]]).toEqual([false, false, 0, false]);
+  lanes = 5;
+  expect([key('keydown'), input.down[4]]).toEqual([true, true]);
+  key('keyup');
+  expect([log, input.down[4]]).toEqual([['down 4', 'up 4'], false]);
 });

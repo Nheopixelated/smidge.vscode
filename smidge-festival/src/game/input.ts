@@ -1,10 +1,10 @@
 // The keyboard. Reports which lane went down or up, or the Smidge Power key, and the exact moment it happened.
 export class Input {
-  readonly down = [false, false, false, false];
+  readonly down = [false, false, false, false, false]; // the last one is the optional fifth lane
   private physical = new Set<string>();
 
   constructor(
-    private keys: () => string[],
+    private keys: () => string[], // only of the lanes in use
     private onPress: (lane: number, at: number) => void,
     private onRelease: (lane: number, at: number) => void,
     private active: () => boolean,
