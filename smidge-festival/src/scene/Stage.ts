@@ -29,7 +29,7 @@ const PORTRAITS: Partial<Record<Screen, Portrait>> & { other: Portrait } = {
   main: { around: 0.3, up: 0.07, away: 6.5, aim: 0.95, slide: 0.45, yaw: 0.25 },
   songs: { around: 0.12, up: 0.14, away: 9.6, aim: 0.95, slide: -0.11, yaw: 0.05 }, // between the marked song and the wheel, with room to dance
   shop: { around: 0.2, up: 0.1, away: 7.7, aim: 0.95, slide: 0.6, yaw: 0.1 }, // like a mirror
-  results: { around: 0.36, up: -0.03, away: 7.6, aim: 1.1, slide: 0.6, yaw: 0.2 }, // from below: he is the star
+  results: { around: 0.24, up: 0.05, away: 7.6, aim: 1.08, slide: 0.6, yaw: 0.2 }, // low, so he is the star, but the kerb must not hide his feet
   mode: { around: 0.22, up: 0.12, away: 6.5, aim: 1, slide: 0.45, yaw: 0.3 },
   play: { around: 0.1, up: 0.15, away: 6.9, aim: 1, slide: 0.45, yaw: 0.35 },
   other: { around: 0.26, up: 0.2, away: 7.6, aim: 1.05, slide: 0.57, yaw: 0.35 }
