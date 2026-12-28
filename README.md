@@ -33,7 +33,7 @@ New here? Press **Ctrl+Shift+P**, type *First Steps* and press Enter for a short
 | Work for 2 minutes (you or Claude) | 1 |
 | Bonk Smidge | 1, at most once every 2 minutes |
 
-The small chart beside your level shows how long you worked on each of the last seven days. Clicking Smidge himself makes him react, but gives no XP.
+Clicking Smidge himself makes him react, but gives no XP.
 
 Work only counts while you are using VS Code or Claude is busy. To add your own quest ideas, edit `src/ideas.js`.
 
@@ -56,7 +56,7 @@ The game's source code is in the `smidge-festival` folder, with its own README.
 ## Good to know
 
 - VS Code doesn't allow add-ons to rename its own panels, so the friendly names (My Files, Command Center, Things to Fix) are used inside the Arcade.
-- A VS Code theme can only change colours. The pixel letters, pictures and animations appear in the Arcade's own panels.
+- A VS Code theme can only change colours. The glow, pixel fonts and animations appear in the Arcade's own panels.
 - Setting up the cozy workspace hides VS Code's built-in AI chat (Copilot) so only Claude is on the right. To bring back just that, turn off `chat.disableAIFeatures` in Settings.
 - Error explanations and next steps come from simple rules, not AI. When a rule doesn't fit, it says so.
 - The Arcade sees problems in files you open and in commands started with Play Project. In other terminals, Windows' script safety setting can stop it from seeing errors.

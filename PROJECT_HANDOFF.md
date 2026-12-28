@@ -1,7 +1,7 @@
 # Project handoff: The Cursed Arcade and Smidge Festival
 
 **Audience:** an AI assistant taking over as technical reviewer and prompt engineer.
-**Last updated:** 2026-12-29, for extension v1.14.0 and game v1.10.0.
+**Last updated:** 2026-12-29, for extension v1.14.1 and game v1.10.0.
 **State:** complete and working. Nothing is half-built. See section 4 for what comes next.
 
 This repository holds two connected products:
@@ -101,8 +101,8 @@ Panels, all served with a nonce-based Content Security Policy:
 | Panel | Id | Scripts |
 | --- | --- | --- |
 | Companion (sidebar, Arcade Mode only) | `cursedArcade.mascot` | `font.js`, `mascot.js`, `companion.js` |
-| Dashboard (sidebar) | `cursedArcade.dashboard` | `font.js`, `mascot.js`, `dashboard.js` |
-| Lobby (editor tab, same dashboard) | `cursedArcade.lobby` | `font.js`, `mascot.js`, `dashboard.js` |
+| Dashboard (sidebar) | `cursedArcade.dashboard` | `mascot.js`, `dashboard.js` |
+| Lobby (editor tab, same dashboard) | `cursedArcade.lobby` | `mascot.js`, `dashboard.js` |
 | Smidge Festival (editor tab) | `cursedArcade.festival` | `media/festival/festival.js` |
 
 Messages:
@@ -202,8 +202,8 @@ Game.pose() ──> Pose ──> motion() ──> block, .glb or .png Smidge
 | `dashboard.js` | Dashboard and Lobby: tabs Now, Quests, Inventory and Help. The card of the game has a poster drawn by `poster()`; pressing it opens the game |
 | `companion.js`, `companion.css` | Companion panel: picture, speech bubble, SMASH button, and what Smidge says when you click him |
 | `mascot.js` | Smidge in 2D: 112 × 72 pixel canvas at 14 frames a second, moods, reactions, small idle acts, eyes that follow the mouse, clicks (`onpoke`), pixel title letters |
-| `look.css` | Loaded first in every panel: the colours, letters and buttons of the game. Square blocks with a hard shadow; no glow, no round corners, no gradients |
-| `arcade.css` | The dashboard and Lobby |
+| `look.css` | Only for the companion panel, loaded before `companion.css`: the colours, letters and buttons of the game. Square blocks with a hard shadow; no glow, no round corners, no gradients |
+| `arcade.css` | All styling of the dashboard and Lobby, with their own colour palette |
 | `font.js` | **Generated** by `node tools/build-font.mjs` from the game's `src/ui/font.ts` (needs Node 23.6 or newer; run it only when a letter changes). Sharp at 16, 24 and 32 px only. Long texts, paths and error messages use VS Code's own font (`--reading`) |
 | `guide/` | Pictures of the first-steps guide |
 | `festival/` | **Generated.** The built game. Every game build empties this folder first |
@@ -301,7 +301,7 @@ Game.pose() ──> Pose ──> motion() ──> block, .glb or .png Smidge
 - **Levels**: level `L` starts at `50 × L × (L − 1)` XP and needs `100 × L` more. 11 achievements and 10 titles.
 - **Mascot**: idle, thinking and waiting moods, plus bonk, success, error and level-up reactions. Respects the animation setting and reduced motion.
 - **Claude link** (Windows only) through seven hook events: `UserPromptSubmit`, `PreToolUse` (Edit, Write, NotebookEdit), `PostToolUseFailure`, `Notification`, `Stop`, `StopFailure`, `Interrupt`.
-- **This week**: seven columns under the level bar and the number of days in a row (`weekOf()` in `save.js`). Each work XP adds 2 minutes to today, by the clock of the computer. A day without work so far does not end the streak. Bonks don't count.
+- **Minutes of work per day** are saved, and the state holds `week` with the last seven days and the streak (`weekOf()` in `save.js`). **No panel shows it since v1.14.1.** Each work XP adds 2 minutes to today, by the clock of the computer. A day without work so far does not end the streak. Bonks don't count.
 - **Bottom bar**: the Arcade button shows the level, the Claude button shows *Claude is working* or *Claude needs you*.
 - **First steps**: a VS Code walkthrough with five steps (`contributes.walkthroughs`), also through the command *Show the First Steps*.
 - **Clicking Smidge** makes him react. It gives no XP and sends nothing to the extension, on purpose: rewards must not come from spamming.
@@ -365,7 +365,9 @@ Game.pose() ──> Pose ──> motion() ──> block, .glb or .png Smidge
 
 ## 4. Features currently being developed
 
-None half-built. The owner gave a standing order on 2026-12-28: keep improving the game (looks first), test, commit and push each piece. Finished from that list: the save file, the browser robots, a new Endless screen, the tap test, the race against your best, the stamp card and the poster on the dashboard.
+None half-built. The owner gave a standing order on 2026-12-28: keep improving the game (looks first), test, commit and push each piece. Finished from that list: the save file, the browser robots, a new Endless screen, the tap test, the race against your best, the stamp card, the poster on the dashboard, the dressing room, the rebuilt worlds and the new companion.
+
+**Not now: publishing the extension.** The owner said on 2026-12-28 that it is too unpolished to publish as a plugin and that they still want to do a lot in the game. Do not prepare a store listing until they ask.
 
 ### Still open: the owner's verdict
 
@@ -379,7 +381,10 @@ Mark entries **Confirmed** (reproduced) or **From code** (found by reading only)
 
 ### Bugs
 
-No confirmed bug is open. Everything found in the 2026-12-28 review was fixed in v1.4.2, and the missing bonks in v1.4.3 (section 6).
+- **Confirmed, looks only:** in the shop, at a window width of about 790 px (the game in a VS Code tab with side panels open), the Smidgets counter covers the end of the countdown (`.shop-sign` and `.shop-purse` in `shop.css`).
+- **Confirmed, looks only:** at the same width in Customize, the "Developed by Nheopix" box covers the end of the note at the bottom (`.made-by` in `festival.css`; it is already hidden there in the shop).
+
+Everything else found in the 2026-12-28 review was fixed in v1.4.2, and the missing bonks in v1.4.3 (section 6).
 
 ### Limitations
 
@@ -423,6 +428,7 @@ Git history begins on 2026-12-27 with v1.3.0, so earlier work is not recorded th
 
 | Commit | Version | What changed |
 | --- | --- | --- |
+| Commit titled "Release Cursed Arcade 1.14.1" and the commits before it | 1.14.1 | The earlier dashboard, theme and file icons are back; the new companion stays (details below) |
 | Commit titled "Release Cursed Arcade 1.14.0" and the commits before it | 1.14.0 | The panels, theme and icons in the style of the game; week chart, bottom bar, first-steps guide; Smidge Festival 1.10.0 (details below) |
 | Commit titled "Release Cursed Arcade 1.13.0" and the commits before it | 1.13.0 | Smidge Festival 1.9.0: dressing room with free paint, rebuilt worlds, lessons for the first song, notice about newer versions (details below) |
 | Commit titled "Release Cursed Arcade 1.12.0" and the commits before it | 1.12.0 | Smidge Festival 1.8.0: race against your best score, stamp card, poster on the dashboard (details below) |
@@ -441,7 +447,17 @@ Git history begins on 2026-12-27 with v1.3.0, so earlier work is not recorded th
 | `623303a` | 1.3.0 | Added `.gitignore` and the unfinished game source |
 | `557845a` | 1.3.0 | First upload of the extension |
 
-Changed in 1.14.0 (game 1.10.0):
+Changed in 1.14.1:
+
+The owner tried 1.14.0 and said the earlier style was better, except for the companion and his animation, which they like. So `dashboard.js`, `arcade.css`, the theme, the file icons and `tools/build-icons.js` are exactly those of 1.13.0 again. Kept from 1.14.0: the companion panel, the new drawing and moves of Smidge (also in the Lobby), the bottom bar and the first-steps guide. The other design is in commit `cddeebb`. **Do not restyle the dashboard again without showing the owner a picture first.**
+
+Checks of 1.14.1: 35 of 35 extension tests. The full run in a real, separate VS Code (`robots/vscode.ps1`) passed all 17 checks: opening the game, buying, the closet, four and five lanes, closing and reopening the tab, saving and loading a file. In the same kind of window the Lobby, the bottom bar and the first-steps guide were looked at. The game did not change since 1.14.0, so its 335 tests and 21 robot runs were not repeated.
+
+That VS Code run was skipped for 1.13.0 and 1.14.0 and needed repairs in the robot first: it gave up on the Lobby too early, and it pressed the Backpack tile when it looked for *Back*. In one earlier run a click on a shop item also got lost. The robot then clicked without moving the mouse first; since it moves the mouse, buying worked, and it also worked 6 of 6 times in a browser of the same size. The exact cause was not found, so look at it again if the owner reports a lost click.
+
+**Not checked:** the companion panel inside a real VS Code (only in a hidden browser), a screen reader, the light high-contrast theme, and the frame rate without another game running.
+
+Changed in 1.14.0 (game 1.10.0), points 1 and 2 partly undone in 1.14.1:
 
 1. The owner found the panels generic ("AI slop") and asked to improve them, not to redesign them fully. So the tabs, card titles and functions stayed; colours, letters, pictures and order of importance changed. The first next step is the one gold box; when Claude waits for the user, that card is red and, in one column, on top. Keep to the rules at the head of `look.css`.
 2. Smidge's forest scene, the file icons and the colour theme were redrawn or calmed. Same subjects, same 240 theme keys. The GIFs still show the old drawing; `tools/make-gifs.js` works with the new one.
