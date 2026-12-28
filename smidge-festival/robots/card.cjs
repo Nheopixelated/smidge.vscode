@@ -10,6 +10,6 @@ main('card', async () => { const p = await open({ limit: 70, w: 480, h: 640 }); 
  await p.run("festival.go('card')"); await sleep(300); await p.tap('Escape'); await sleep(300); check('Esc goes back to Play', (await p.scr()) === 'mode');
  // Behind, then past the old best
  await p.run("festival.ui.set({songBests:{'can-can':{hard:{score:2500,accuracy:.9,combo:9,full:false}}}});festival.playSong('can-can','hard')"); await sleep(300); check('the race starts at 0', (await hud('race')) === 0 && (await hud('best')) === 2500);
- await p.run('T.bot(0)'); await p.until('festival.hud.get().beaten', 20000); check('past the best: the real lead', (await hud('race')) === (await hud('score')) - 2500, [await hud('race'), await hud('score')]); check('a ribbon says so', /NEW BEST/.test(await hud('banner')));
+ await p.run('T.bot(0)'); await p.until('festival.hud.get().beaten', 20000); const now = await p.run('(()=>{const h=festival.hud.get();return [h.race,h.score]})()'); /* both at once: a note may land in between */ check('past the best: the real lead', now[0] === now[1] - 2500, now); check('a ribbon says so', /NEW BEST/.test(await hud('banner')));
  await p.run("festival.ui.set({songBests:{}});festival.restart()"); await sleep(300); check('no race without a best', (await hud('best')) === 0 && !(await p.run("!!document.querySelector('.hud-race')")));
  await p.run("festival.ui.set({bests:{hard:{score:700,accuracy:.9,combo:9}}});festival.play('hard')"); await sleep(300); check('Endless counts down', (await hud('race')) === -700); await done(p, 'card'); });
