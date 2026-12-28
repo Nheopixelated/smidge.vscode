@@ -1,0 +1,77 @@
+/* ---------- Song Select ----------
+   A bar above and below. Between them on the left the marked song, on the right the wheel, and Smidge dances in the middle.
+   --song is the color of a song, --level the color of the difficulty */
+.at-songs { --board: clamp(330px, 32vw, 640px); --pad: clamp(16px, 2.4vw, 48px); }
+.at-songs .board { transition: none; }
+.menu-songs { width: 100%; overflow: hidden; }
+.songs { --cover: 192px; height: 100%; display: grid; grid-template: auto minmax(0, 1fr) auto / var(--board) minmax(0, 1fr); }
+.songs-bar, .songs-foot { grid-column: 1 / -1; z-index: 1; display: flex; align-items: center; gap: var(--s2) var(--s4); padding: 10px var(--pad); background: var(--plum); }
+.songs-bar { min-height: 64px; box-shadow: 0 4px var(--drop); } .songs-foot { min-height: 60px; box-shadow: 0 -4px var(--drop); }
+.songs-bar .head { font-size: 25px; } .songs-bar .tabs { margin: 0; } .songs-tools { display: flex; gap: var(--s3); margin-left: auto; font-size: var(--small); }
+
+/* The marked song */
+.pick { position: relative; z-index: 0; min-height: 0; padding: 20px var(--pad) 18px; display: flex; flex-direction: column; justify-content: space-between; gap: 12px; }
+.marked { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 20px 0; animation: marked 0.14s steps(4); }
+@keyframes marked { from { transform: translateX(-20px); } }
+.pick::before { content: ''; position: absolute; z-index: -1; inset: 0 0 auto; height: calc(var(--cover) * 0.72 + 20px); background: conic-gradient(#0000 25%, #120b1b2e 0 50%, #0000 0 75%, #120b1b2e 0) 0 0 / 16px 16px, color-mix(in srgb, var(--song) 62%, #1d1330); }
+.cover, .disc { display: block; image-rendering: pixelated; }
+.sleeve { position: relative; width: calc(var(--cover) * 1.36); height: var(--cover); }
+.sleeve .cover { position: relative; width: var(--cover); height: var(--cover); outline: 5px solid var(--cream); box-shadow: 5px 10px var(--drop); }
+.sleeve .disc { position: absolute; left: calc(var(--cover) * 0.4); top: calc(var(--cover) * 0.04); width: calc(var(--cover) * 0.92); height: calc(var(--cover) * 0.92); animation: out 0.2s 0.1s steps(4) backwards; }
+.disc.turning { animation: turn 1.8s steps(12) infinite; }
+@keyframes out { from { transform: translateX(-60px); } } @keyframes turn { to { transform: rotate(1turn); } }
+.daily { flex: none; padding: 0 7px; background: var(--stamp); color: var(--cream); font-size: 13px; line-height: 20px; }
+.sleeve .daily { position: absolute; left: -5px; top: 12px; padding: 2px 10px; }
+.best-song { align-self: end; justify-self: end; display: grid; justify-items: end; text-align: right; line-height: 1.3; font-variant-numeric: tabular-nums; }
+.best-song small { color: var(--muted); font-size: var(--small); } .best-song b { font-size: var(--lead); } .best-song em { font-style: normal; font-weight: 700; font-size: var(--small); color: var(--gold); }
+.best-song .grade { margin-bottom: 8px; padding: 9px 9px 9px 10px; background: var(--cream); color: var(--ink); font-size: 35px; box-shadow: 0 5px var(--drop); } .best-song .pixel-shadow { display: none; } .best-song .grade-S { background: var(--gold); } .best-song .no { background: var(--raised); color: var(--muted); }
+.about-song { grid-column: 1 / -1; line-height: 1.35; } .about-song p { color: var(--muted); }
+.lines { display: grid; gap: 0.36em; min-width: 0; } .about-song .lines { font-size: var(--px-name); margin-bottom: 9px; }
+.facts-song { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 7px; } .facts-song span { padding: 1px 9px; background: var(--raised); color: var(--cream); font-size: var(--small); font-weight: 600; }
+.pips { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(12, 1fr); gap: 4px; } .pips i { height: 10px; background: var(--night); } .pips .on { background: var(--level); }
+
+.levels { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin: 0 3px; }
+.level { --face: var(--raised); --sink: 6px; display: grid; justify-items: center; gap: 9px; padding: 9px 2px 8px; font-size: 10px; background: var(--face); box-shadow: 3px 0 var(--face), -3px 0 var(--face), 0 -3px var(--own), 0 3px var(--face), 3px var(--sink) var(--drop), -3px var(--sink) var(--drop), 0 calc(var(--sink) + 3px) var(--drop); }
+.level-number { font-size: 25px; color: var(--own); } .level:hover { --face: var(--high); }
+.level[aria-pressed='true'] { --face: var(--own); --sink: 9px; color: var(--ink); transform: translateY(-4px); } .level[aria-pressed='true'] .level-number { color: inherit; } .level[aria-pressed='true'] .pixel-shadow { display: none; }
+.level:active { --sink: 3px; transform: translateY(2px); }
+.level-about { color: var(--muted); font-size: var(--small); line-height: 1.3; text-align: center; }
+.play-song { --face: var(--gold); --sink: 7px; display: flex; align-items: center; justify-content: center; gap: 14px; min-height: 52px; margin: 0 4px 10px; color: var(--ink); font-size: 25px; background: var(--face); box-shadow: 4px 0 var(--face), -4px 0 var(--face), 0 -4px var(--face), 0 4px var(--face), inset 0 -5px #d9962f, 4px var(--sink) var(--drop), -4px var(--sink) var(--drop), 0 calc(var(--sink) + 4px) var(--drop); }
+.play-song svg:first-child { height: 25px; } .play-song .pixel-shadow { display: none; } .play-song:hover { --face: #ffdc8c; } .play-song:active { transform: translateY(4px); --sink: 3px; }
+
+/* The wheel. Cards run out of the picture on the right. The marked one is a cream ticket that sticks out */
+.wheel { container-type: size; min-width: 0; justify-self: end; width: min(100%, clamp(430px, 43vw, 860px)); }
+.song-list { position: relative; height: 100%; overflow: hidden auto; padding: calc(50cqh - 38px) 0 calc(50cqh - 38px) 40px; display: grid; grid-auto-rows: 68px; gap: 9px; scrollbar-width: none; }
+.song { position: relative; display: block; min-width: 0; height: 68px; outline: 0; }
+.song-face { height: 100%; display: flex; align-items: center; gap: 14px; padding-right: 16px; background: var(--plum); box-shadow: -6px 0 var(--song), 0 4px var(--drop), -6px 4px var(--drop); transition: transform 0.1s steps(3); }
+.song .cover { flex: none; width: 64px; height: 64px; margin-left: 2px; }
+.song-title { flex: 1; min-width: 0; display: grid; gap: 6px; font-size: var(--px-label); } .song-title small { display: flex; align-items: center; gap: 7px; font-size: var(--small); line-height: 1.25; color: var(--muted); white-space: nowrap; }
+.song-level { flex: none; width: 52px; align-self: stretch; margin: 4px -12px 4px 0; display: grid; align-content: center; justify-items: center; gap: 6px; background: var(--night); color: var(--level); font-size: 20px; } .song-level small { font-size: 13px; line-height: 1; color: var(--muted); }
+.song .grade { flex: none; display: grid; font-size: 20px; } .song .grade-S { color: var(--gold); }
+.song:hover .song-face { background: var(--raised); transform: translateX(-10px); }
+.song[aria-current] { z-index: 1; } .song[aria-current] .song-face { margin-block: -5px; height: 78px; background: var(--cream); color: var(--ink); transform: translateX(-28px); margin-right: -28px; padding-right: 44px; box-shadow: -8px 0 var(--song), 0 6px var(--drop), -8px 6px var(--drop); }
+.song[aria-current] :is(.song-title small, .grade) { color: var(--paper-soft); } .song[aria-current] .daily { color: var(--cream); } .song[aria-current] .song-title .pixel-shadow, .song[aria-current] .grade .pixel-shadow { display: none; }
+.song:focus-visible .song-face { outline: 3px solid var(--gold); outline-offset: 0; }
+
+.songs-foot .hints { display: flex; flex-wrap: wrap; gap: var(--s1) var(--s3); font-size: var(--small); color: var(--muted); }
+.songs-foot [role='status']:empty { display: none; }
+.song-note { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s1) var(--s3); font-weight: 600; } .song-note.bad { color: var(--bad); } .song-note .small-button { min-height: 28px; padding: 1px 11px; }
+
+/* ---------- Sizes ---------- */
+@media (min-width: 1700px) and (min-height: 900px) {
+  .songs { --cover: 320px; } .songs-bar { min-height: 86px; } .songs-bar .head { font-size: 35px; } .songs-foot { min-height: 78px; } .pick { padding-block: 28px; gap: 18px; } .marked { gap: 30px 0; }
+  .song-list { grid-auto-rows: 100px; gap: 12px; padding-block: calc(50cqh - 50px); padding-left: 56px; } .song { height: 100px; } .song .cover { width: 96px; height: 96px; } .song-face { gap: 20px; } .song[aria-current] .song-face { height: 112px; margin-block: -6px; } .song-level { width: 70px; font-size: 30px; } .song-level small { font-size: 15px; } .song .grade { font-size: 30px; }
+  .best-song .grade { font-size: 55px; padding: 13px; } .level { font-size: 15px; padding-block: 14px 12px; gap: 12px; } .level-number { font-size: 35px; } .play-song { min-height: 72px; font-size: 35px; } .play-song svg:first-child { height: 35px; } .pips i { height: 14px; }
+}
+@media (max-height: 740px) { .songs { --cover: 128px; } .pick { gap: 9px; } .marked { gap: 13px 0; } .best-song .grade { font-size: 25px; } }
+@media (max-width: 960px) {
+  .songs-foot .hints { display: none; } .songs-bar { flex-wrap: wrap; } .songs-bar .head { font-size: 20px; } .tab { padding-inline: 7px; } .songs-bar .small-button { padding-inline: 8px; white-space: nowrap; }
+  .levels { gap: 10px; } .song-title { font-size: 10px; } .song-list { padding-left: 32px; } .wheel { width: 100%; }
+}
+/* A tall, narrow window: the marked song above the wheel */
+@media (max-width: 699px) {
+  .at-songs { --board: 100vw; } .songs { --cover: 96px; grid-template: auto auto minmax(0, 1fr) auto / minmax(0, 1fr); } .pick { padding-block: 12px 14px; background: var(--plum); z-index: 1; } .at-songs .board { visibility: hidden; }
+  .songs-bar { min-height: 0; padding-block: 8px; } .songs-tools { gap: 10px; }
+  .marked { grid-template-columns: auto minmax(0, 1fr) auto; gap: 9px 14px; } .about-song { grid-area: 1 / 2; align-self: end; } .about-song .lines { font-size: 15px; } .about-song p:not(.facts-song) { display: none; } .best-song { grid-area: 1 / 3; } .best-song small, .best-song em { display: none; } .sleeve { width: calc(var(--cover) + 18px); } .sleeve .disc { left: 24px; }
+  .level-about { display: none; } .level { padding-block: 6px; gap: 6px; } .level-number { font-size: 20px; } .play-song { min-height: 38px; font-size: 20px; } .play-song svg:first-child { height: 20px; }
+}
