@@ -3,7 +3,7 @@ import { DIFFICULTIES, RULES } from '../game/difficulty';
 import { balance, dailyBonus, dailySong, dayOf, finishDaily, streakNow } from '../game/coins';
 import type { Game, Screen } from '../game/Game';
 import { LINES, type Grade } from '../game/grade';
-import { bestId } from '../game/lanes';
+import { bestId, songOf } from '../game/lanes';
 import { levelOf } from '../game/levels';
 import { allPerfect, hardest, partName, type Part, type Timing } from '../game/review';
 import { useStore } from '../game/store';
@@ -445,14 +445,26 @@ const ModePick = ({ game }: P) => {
 // Everything about looks. Customize is this, and so is a page of the settings
 const Looks = ({ game }: P) => <><ModePick game={game} /><div className="two"><MovesRow game={game} /><GlowRow game={game} /></div><HighwayColors game={game} /><NoteColors game={game} /></>;
 
-const PAGES = [['play', 'Playing'], ['sound', 'Sound'], ['looks', 'Looks']] as const;
+// Your progress in one file. Not in a paused song, because the song is not in your scores yet
+const SaveFile = ({ game }: P) => {
+  const { fileNews, songBests, purse } = useStore(game.ui);
+  const has: [number, string][] = [[new Set(Object.keys(songBests).map(songOf).filter((id) => id !== 'endless')).size, 'songs played'], [balance(purse), 'Smidgets'], [Object.keys(purse.bought).length, 'things bought']];
+  return <>
+    <dl className="holds">{has.map(([n, what]) => <div key={what}><dt>{what}</dt><dd><PixelText text={String(n)} /></dd></div>)}</dl>
+    <Row label="Save to a file" hint="Your scores, Smidgets, clothes, daily streak and settings"><button className="small-button" onClick={() => { game.click(); game.saveFile(); }}>Save my game</button></Row>
+    <Row label="Load a file" hint="On your new computer. Better scores stay, nothing gets lost"><button className="small-button" onClick={() => { game.click(); game.pickFile(); }}>Choose a file</button></Row>
+    <p className="file-news" role="status">{fileNews}</p>
+  </>;
+};
+
+const PAGES = [['play', 'Playing'], ['sound', 'Sound'], ['looks', 'Looks'], ['file', 'Save file']] as const;
 export const SettingsScreen = ({ game }: P) => {
-  const { settings: s } = useStore(game.ui);
+  const { settings: s, back } = useStore(game.ui);
   const [page, setPage] = useState<(typeof PAGES)[number][0]>('play');
   return (
     <div className="sheet settings">
       <div className="settings-top"><Head title="Settings" />
-        <div className="tabs" role="group" aria-label="Settings pages">{PAGES.map(([id, name]) => <button key={id} className="tab" aria-pressed={page === id} onClick={() => { game.click(); setPage(id); }}>{name}</button>)}</div></div>
+        <div className="tabs" role="group" aria-label="Settings pages">{PAGES.filter(([id]) => id !== 'file' || back !== 'paused').map(([id, name]) => <button key={id} className="tab" aria-pressed={page === id} onClick={() => { game.click(); setPage(id); }}>{name}</button>)}</div></div>
       <div className="body" key={page}>
         {page === 'play' && <>
           <KeyRow game={game} />
@@ -464,8 +476,9 @@ export const SettingsScreen = ({ game }: P) => {
           <Slider label="Sound effects" hint="Hits, menus and Smidge" min={0} max={1} step={0.05} value={s.sfx} show={`${Math.round(s.sfx * 100)}%`} onChange={(sfx) => { game.change({ sfx }); game.click(); }} />
         </>}
         {page === 'looks' && <><Choice<Effects> label="Visual effects" hint="Choose Low if the game stutters" value={s.effects} options={[['low', 'Low'], ['medium', 'Medium'], ['high', 'High']]} onChange={(effects) => game.change({ effects })} /><Looks game={game} /></>}
+        {page === 'file' && <SaveFile game={game} />}
       </div>
-      <div className="foot"><Back game={game} to="back" /><button className="small-button" onClick={() => game.change({ ...DEFAULTS, keys: [...DEFAULTS.keys], noteColors: [...DEFAULTS.noteColors], outfit: s.outfit })}>Reset everything</button></div>
+      <div className="foot"><Back game={game} to="back" />{page !== 'file' && <button className="small-button" onClick={() => game.change({ ...DEFAULTS, keys: [...DEFAULTS.keys], noteColors: [...DEFAULTS.noteColors], outfit: s.outfit })}>Reset settings</button>}</div>
     </div>
   );
 };

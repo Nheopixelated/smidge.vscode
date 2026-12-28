@@ -30,6 +30,9 @@ export class Till {
     if (answer) this.answer(answer);
   }
 
+  // A save file was loaded: this is what is stored from now on
+  restock(purse: Purse) { this.real = purse; this.changed(this.purse); }
+
   get purse() { return [...this.sent.map((s) => s.gain), this.owed].reduce(withGain, this.real); }
 
   answer({ n, purse, saved, refused }: Answer) {

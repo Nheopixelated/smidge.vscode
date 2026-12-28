@@ -9,8 +9,9 @@ import { findSong, type SongInfo } from '../music/songs';
 import { openSong } from '../music/source';
 import { Stage } from '../scene/Stage';
 import type { View } from '../scene/view';
-import { laneKeys, load, save, type Best, type Saved, type Settings, type SongBest } from '../settings';
+import { cleanSaved, laneKeys, load, pickFile, save, saveFile, type Best, type FileAnswer, type Saved, type Settings, type SongBest } from '../settings';
 import { ChartWriter } from './chart';
+import { FILE_NEWS } from './backup';
 import { DAILY_NEEDS, dailySong, dayNumber, dayOf, endlessPay, finishDaily, payFor, refusal, type Gain, type Pay, type Refusal } from './coins';
 import { DAY, resetsAt, shopDay } from './shop';
 import { Till, type Answer } from './till';
@@ -41,6 +42,7 @@ export interface Results extends Best { difficulty: Difficulty; counts: Record<J
 export interface Ui extends Saved { intro: boolean; screen: Screen; back: Screen; results: Results | null; count: number;
   loading: string | null; // id of the picked song whose recording is being loaded
   problem: string; // shown when that failed, otherwise empty
+  fileNews: string; // how it went with your save file
 }
 export interface Hud {
   score: number; combo: number; multiplier: number; accuracy: number; difficulty: Difficulty;
@@ -142,7 +144,7 @@ export class Game {
     const { settings } = saved;
     const start: Screen = window.__FESTIVAL_START__ === 'settings' ? 'settings' : 'title';
     const intro = start === 'title' && (!location.search.includes('debug') || location.search.includes('intro')); // tests go straight to the title
-    this.ui = new Store<Ui>({ ...saved, intro, screen: start, back: 'main', results: null, count: 3, loading: null, problem: '' });
+    this.ui = new Store<Ui>({ ...saved, intro, screen: start, back: 'main', results: null, count: 3, loading: null, problem: '', fileNews: '' });
     this.till = new Till(saved.purse, (n, gain) => save(this.ui.get(), gain, n), (purse) => this.ui.set({ purse }), (id, refused) => this.bought(id, refused));
     this.stage = new Stage(canvas);
     this.stage.apply(settings);
@@ -170,6 +172,7 @@ export class Game {
     window.addEventListener('message', (e: MessageEvent) => {
       if (e.data?.type === 'festival-visible') seen(Boolean(e.data.visible));
       if (e.data?.type === 'festival-purse') this.till.answer(e.data as Answer);
+      if (e.data?.type === 'festival-file') this.filed(e.data as FileAnswer);
       if (e.data?.type !== 'festival-open' || e.data.screen !== 'settings') return;
       if (this.screen === 'playing' || this.screen === 'countdown') this.pause();
       if (this.screen !== 'settings') this.go('settings', this.live ? 'paused' : 'main');
@@ -183,7 +186,7 @@ export class Game {
   // ---------- Screens ----------
   go(screen: Screen, back?: Screen) {
     if (this.ui.get().loading) this.request++; // leaving while a song loads means you don't want it any more
-    this.ui.set({ intro: false, screen, back: back ?? this.ui.get().back, loading: null, problem: '' });
+    this.ui.set({ intro: false, screen, back: back ?? this.ui.get().back, loading: null, problem: '', fileNews: '' });
     this.mixVolumes();
   }
 
@@ -465,6 +468,23 @@ export class Game {
     if (other && !this.live && this.conductor) this.show(); // the menu shows the new road right away
     this.mixVolumes();
     this.store();
+  }
+
+  // ---------- Your save file, for another computer ----------
+  saveFile() {
+    this.store(); // so the file has everything up to now
+    const answer = saveFile(this.ui.get());
+    if (answer) this.filed(answer);
+  }
+  pickFile() { if (!this.live) pickFile((answer) => this.filed(answer)); }
+  private filed({ result, data }: FileAnswer) {
+    if (result === 'loaded') {
+      const { settings, bests, songBests, purse } = cleanSaved(data);
+      this.till.restock(purse);
+      this.ui.set({ bests, songBests });
+      this.change(settings);
+    }
+    this.ui.set({ fileNews: FILE_NEWS[result] ?? '' });
   }
 
   private mixVolumes() {

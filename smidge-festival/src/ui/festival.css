@@ -134,6 +134,8 @@ input:focus-visible, button:focus-visible { outline: 2px solid var(--cream); out
 .row { display: grid; grid-template-columns: minmax(0, 200px) minmax(0, 1fr); gap: var(--s2) var(--s4); align-items: center; padding: 9px 0; }
 .row-label span { display: block; font-weight: 600; line-height: 1.35; }
 .row-label small { display: block; color: var(--muted); font-size: var(--small); line-height: 1.35; }
+.holds { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 0; } .holds div { display: flex; flex-direction: column-reverse; justify-content: flex-end; gap: var(--s1); padding: 12px 14px; background: var(--night); } .holds dt { font-size: var(--small); color: var(--muted); } .holds dd { margin: 0; color: var(--gold); }
+.file-news { min-height: 24px; margin: 0; color: var(--gold); }
 .row-control { display: flex; align-items: center; gap: var(--s3); min-width: 0; }
 output { min-width: 62px; text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
 /* one hard edge between the filled and the empty part */
