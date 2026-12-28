@@ -24,7 +24,7 @@ test('every style of music has a place, and every place has music', () => {
 
 test.each(ids)('%s is full, but not too heavy, and is built in small steps', (id) => {
   const { built, steps } = whole(id), triangles = (g: THREE.BufferGeometry) => (g.index?.count ?? 0) / 3;
-  expect(built.stretches).toHaveLength(6);
+  expect(built.stretches).toHaveLength(10);
   for (const g of built.stretches) { expect(triangles(g)).toBeGreaterThan(800); expect(triangles(g)).toBeLessThan(40000); }
   expect(triangles(built.far)).toBeLessThan(60000);
   expect(built.place.folk).toHaveLength(3);

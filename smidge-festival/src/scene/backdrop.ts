@@ -16,8 +16,11 @@ export const STRIP_X = ROAD / 2 + 1.25; // where the runner runs
 export const STAGE = { z: -35, y: 2.3 }; // where the singer stands
 const EDGE = { left: ROAD / 2 + 0.12, right: STRIP_X + 0.95 }; // where the roadside begins, on each side
 const PLAZA = 11.2; // half the width of the square in front of the stage
-const RIGHT = 6, LEFT = 5; // stretches before a side repeats. They differ, so the two sides together repeat only after 30
 const SEEN = 5; // stretches you can see on each side
+// What comes after what. The left side is half a round ahead, so with ten stretches you never see the same one twice at a time
+export const ORDER = [0, 6, 3, 8, 1, 9, 4, 7, 2, 5];
+export const which = (nth: number, side: number) => ORDER[mod(nth + (side > 0 ? 0 : ORDER.length / 2), ORDER.length)];
+const CROWD = 6 * LONG; // after this many units the same people come by again
 const KEEP = 3; // places that stay in memory
 const ease = (x: number) => { const t = Math.min(1, Math.max(0, x)); return t * t * (3 - 2 * t); };
 const mod = (a: number, n: number) => ((a % n) + n) % n;
@@ -138,7 +141,7 @@ export class Backdrop {
     this.warm.visible = false; this.warm.scale.setScalar(0);
     this.stage.position.set(0, STAGE.y, STAGE.z);
     for (const x of [-6, 7]) { const lamp = new THREE.PointLight('#ffa050', 8, 20, 1.6); lamp.position.set(x, 3, -5); this.lamps.push(lamp); this.object.add(lamp); }
-    for (let i = 0; i < 6; i++) this.floors.push(groundPiece(i));
+    for (let i = 0; i < ORDER.length; i++) this.floors.push(groundPiece(i));
     for (const side of [-1, 1]) for (let slot = 0; slot < SEEN; slot++) {
       const group = new THREE.Group(), solid = new THREE.Mesh(undefined, this.solid), ground = new THREE.Mesh(this.floors[0], this.ground);
       group.scale.x = side; group.position.y = -0.1; group.add(solid, ground);
@@ -245,7 +248,7 @@ export class Backdrop {
     const few = { low: 0.5, medium: 0.8, high: 1 }[v.effects];
     this.folk.clear(camera, smidge, singer ? 2.6 : 1.15, v.menu || v.ending ? (singer ? 9 : 5.5) : singer ? 3.4 : 6.2);
     light.uLens.value = v.menu ? 3.4 : 0;
-    this.folk.update(singer, few, { travel: this.travel, loop: RIGHT * LONG, extra: this.extra, beat: show.beat, party: show.party, cheer: Math.max(ease(this.cheer * 2), v.pose.cheer * 0.6), gasp: ease(this.gasp * 1.6), idle: v.pose.idle });
+    this.folk.update(singer, few, { travel: this.travel, loop: CROWD, extra: this.extra, beat: show.beat, party: show.party, cheer: Math.max(ease(this.cheer * 2), v.pose.cheer * 0.6), gasp: ease(this.gasp * 1.6), idle: v.pose.idle });
     this.air.update(v.dt, { low: 0.35, medium: 0.7, high: 1 }[v.effects], singer ? 0 : this.travel, this.extra, Math.max(v.boost, v.ending || (this.party > 0.5 && combo >= 200) ? 0.6 : 0), calm);
 
     const s = this.strip.uniforms, beatLen = v.beatLen / pace(v.pose);
@@ -265,7 +268,7 @@ export class Backdrop {
     }
     const gone = singer ? 0 : this.travel, first = Math.floor((gone - 12) / LONG), { extra } = this;
     for (const p of this.pieces) {
-      const nth = first + p.slot, is = mod(p.side > 0 ? nth : nth * 2 + 3, p.side > 0 ? RIGHT : LEFT), z = gone - nth * LONG;
+      const nth = first + p.slot, is = which(nth, p.side), z = gone - nth * LONG;
       if (p.is !== is) { p.is = is; p.solid.geometry = this.now.stretches[is]; p.ground.geometry = this.floors[is]; }
       const x = singer ? (z < -30 ? 16.5 : PLAZA) : p.side > 0 ? EDGE.right : EDGE.left;
       p.group.position.set(p.side * (x + extra), -0.1, z);
