@@ -27,6 +27,7 @@ npm run robots -- saves     only one
 | `loading` | Recordings that load slowly or not at all |
 | `mash`, `stray` | Hammering all keys must not pay, and a late extra press must not hurt |
 | `arrows` | Walking through the shop with the arrow keys |
+| `dress` | The dressing room: mixing clothes, paint, turning Smidge, kept looks, and all of it after a reload |
 
 Not part of `npm run robots`:
 

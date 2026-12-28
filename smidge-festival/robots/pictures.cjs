@@ -4,7 +4,7 @@ const [, , out = 'pictures', w = 1366, h = 768, mode = 'runner'] = process.argv;
 const PLACES = { market: 'blanket-fort-rave', forest: 'mosslight-stampede', neon: 'shopping-cart-drift', toys: 'my-first-tree-fort', castle: 'final-form-probably', sky: 'ladder-to-the-moon', street: 'my-robot-skipped-school' };
 main('pictures', async () => {
   const p = await open({ limit: 400, w: +w, h: +h }); await p.past(); const snap = (name) => p.shot(`${out}/${name}.jpg`);
-  for (const screen of ['main', 'mode', 'card', 'play', 'songs', 'shop', 'customize', 'settings', 'help', 'credits']) { await p.run(`festival.go('${screen}')`); await sleep(900); await snap(screen); }
+  for (const screen of ['main', 'mode', 'card', 'play', 'songs', 'shop', 'dress', 'customize', 'settings', 'help', 'credits']) { await p.run(`festival.go('${screen}')`); await sleep(900); await snap(screen); }
   await p.run(`festival.go('main');festival.change({smidge:'${mode}'})`);
   for (const [place, id] of Object.entries(PLACES)) {
     await p.run(`festival.playSong('${id}','hard')`); const r = robot(p);
