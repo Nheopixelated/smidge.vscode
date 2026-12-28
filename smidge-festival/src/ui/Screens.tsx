@@ -294,7 +294,7 @@ export const Help = ({ game }: P) => {
       ] as [string, string, ReactNode][]).map(([id, name, what]) => <section key={id} className="lesson"><Picture id={id} draw={drawScene} w={56} h={30} className="scene" /><h2><PixelText text={name} /></h2><p>{what}</p></section>)}</div>
       <h2 className="more"><PixelText text="Good to know" /></h2>
       <div className="tips">{([
-        ['heart', 'No game over', "You can't fail. Miss as many notes as you like."],
+        ['heart', 'No game over', <>You can't fail. For a fresh start, hold <kbd>R</kbd> during a song.</>],
         ['grades', 'Grades', <>Accuracy decides: <b>S</b> 95%, <b>A</b> 90%, <b>B</b> 80%, <b>C</b> 70%.</>],
         ['race', 'Your best', 'While you play, the top right shows how far ahead of it you are.'],
         ['stamps', 'Stamp card', 'Every finished song gets a stamp. A full combo makes it gold.'],

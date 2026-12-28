@@ -1,4 +1,4 @@
-import { memo, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { memo, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import type { Game, Hud } from '../game/Game';
 import { RULES } from '../game/difficulty';
 import { gradeOf } from '../game/grade';
@@ -58,9 +58,32 @@ const PowerMeter = memo(function PowerMeter({ power, charge, boostKey }: Pick<Hu
   );
 });
 
+// Hold R to start the song over. Holding, because a slip of the finger must not cost you a good run
+const RETRY = 'KeyR', HOLD_MS = 450;
+function Retry({ game }: { game: Game }) {
+  const [held, setHeld] = useState(false);
+  useEffect(() => {
+    let timer = 0;
+    const stop = () => { clearTimeout(timer); setHeld(false); };
+    const down = (e: KeyboardEvent) => {
+      if (e.code !== RETRY || e.repeat || e.ctrlKey || e.metaKey || e.altKey || !game.canRetry) return;
+      clearTimeout(timer);
+      setHeld(true);
+      timer = window.setTimeout(() => { setHeld(false); if (game.canRetry) game.restart(); }, HOLD_MS);
+    };
+    const up = (e: KeyboardEvent) => { if (e.code === RETRY) stop(); };
+    window.addEventListener('keydown', down);
+    window.addEventListener('keyup', up);
+    window.addEventListener('blur', stop);
+    return () => { clearTimeout(timer); window.removeEventListener('keydown', down); window.removeEventListener('keyup', up); window.removeEventListener('blur', stop); };
+  }, [game]);
+  return <p className={held ? 'retry held' : 'retry'}><kbd>R</kbd> hold to restart</p>;
+}
+
 export function HudView({ game }: { game: Game }) {
   const h = useStore(game.hud);
-  const { boostKey, powerGlow, smidge } = useStore(game.ui).settings;
+  const { keys, fifthLane, fifthKey, boostKey, powerGlow, smidge } = useStore(game.ui).settings;
+  const taken = [...keys, boostKey, ...(fifthLane ? [fifthKey] : [])].includes(RETRY); // R is one of your own keys
   const [old] = useState(h); // coming back from the settings must not repeat old messages
   const fill = h.multiplier === 4 ? 10 : h.combo % 10;
   return (
@@ -104,7 +127,7 @@ export function HudView({ game }: { game: Game }) {
       </div>
       {h.call && <div className={`count call-${h.call}`} key={h.call}><PixelText text={h.call === 'go' ? 'Go!' : 'Ready'} /></div>}
       {h.banner && h.bannerId !== old.bannerId && <div className="banner-place"><Replay id={h.bannerId} frames={BANNER} ms={2600} hide className="banner"><PixelText text={h.banner} /><p>{h.note}</p></Replay></div>}
-      <div className="hud-hint"><kbd>Esc</kbd> pause</div>
+      <div className="hud-hint">{h.song && !taken && <Retry game={game} />}<p><kbd>Esc</kbd> pause</p></div>
     </div>
   );
 }

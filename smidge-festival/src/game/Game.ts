@@ -334,6 +334,8 @@ export class Game {
     return plan.song || lanes === 5 ? songBests[bestId(plan.song?.id ?? null, lanes)]?.[difficulty] : bests[difficulty];
   }
   restart() { if (this.last) this.run(...this.last); } // same song again
+  // The key for starting over while you play. Not in Endless and not once the song is as good as finished, because that would throw away what you earned
+  get canRetry() { return (this.screen === 'playing' || this.screen === 'countdown') && Boolean(this.plan.song) && !this.complete; }
 
   // The last chord of a picked song is ringing and there is nothing left to hit (you may still hold the last note), so it counts as finished
   private get complete() {
