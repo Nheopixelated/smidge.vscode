@@ -72,6 +72,7 @@ export function HudView({ game }: { game: Game }) {
       <div className="hud-side"><div className="hud-right">
         <div><span className="tag">ACCURACY</span><PixelText text={percent(h.accuracy)} /></div>
         <div><span className="tag">DIFFICULTY</span><span className="hud-level" style={{ color: RULES[h.difficulty].color }}><PixelText text={RULES[h.difficulty].name} /></span></div>
+        {h.progress !== null && <div className={`hud-clean ${h.clean}`} aria-hidden={!h.clean}><span className="tag">SO FAR</span><b>{h.clean === 'perfect' ? 'All Perfect' : 'Full combo'}</b></div>}
       </div>
         {h.recap && h.recapId !== old.recapId && <Replay id={h.recapId} frames={RECAP} ms={5000} hide className="recap"><p role="status">{h.recap}</p></Replay>}</div>
       <div className="hud-combo">
