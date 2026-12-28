@@ -52,7 +52,7 @@ function Replay({ id, frames, ms, hide, className, children }: { id: number; fra
 const SAYS: Record<Lesson, (keys: ReactNode[], power: ReactNode) => ReactNode> = {
   tap: ([key]) => <>Press {key} when the note lands on its pad!</>,
   hold: ([key]) => <>A long one! Keep {key} down until it ends.</>,
-  double: ([a, b]) => <>A white line? Press {a} and {b} together.</>,
+  double: ([a, b]) => <>Tied by a rope? Press {a} and {b} together.</>,
   power: (_, key) => <>My power is ready! Press {key} for double points.</>,
   wait: () => <>Wait for the notes. An extra press breaks your combo.</>
 };

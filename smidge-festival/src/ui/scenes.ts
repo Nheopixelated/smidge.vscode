@@ -4,9 +4,14 @@ import { FONT } from './PixelText';
 
 // Four lanes seen from above, with the pads at the bottom. lit: the pads that are pressed
 const LANES = ['#ff4fd8', '#ffc95c', '#9dff5c', '#4fe3ff'];
+const laneAt = (lane: number) => 10 + lane * 9 + (lane > 1 ? 1 : 0);
+// The sign on the drums of a lane: star, crossed sticks, moon, wave
+const SIGNS = ['.##./####', '#..#/.##.', '.##./##..', '##../..##'];
+const sign = (p: Pencil, color: string, lane: number, x: number, y: number) => p.s(color, x, y, SIGNS[lane]);
 function lanes(p: Pencil, lit: number[] = []) {
-  p.r('#1d1330', 0, 0, 56, 30); p.r('#0d0818', 9, 0, 38, 30); p.r('#a86aff', 8, 0, 1, 30); p.r('#a86aff', 47, 0, 1, 30); [18, 28, 37].forEach((x) => p.r('#2c1b4c', x, 0, 1, 30));
-  LANES.forEach((c, i) => { const x = 10 + i * 9 + (i > 1 ? 1 : 0), on = lit.includes(i); p.r(on ? c : '#403060', x, 23, 8, 4); p.r(on ? '#fff' : '#0d0818', x + 1, 24, 6, 2); if (on) { p.r(c + '55', x, 14, 8, 9); p.r(c + '55', x - 1, 27, 10, 2); } });
+  p.r('#3a2a4c', 0, 0, 56, 30); for (let i = 0; i < 9; i++) p.r('#4a3760', (i * 19) % 50, i * 3 + 1, 5, 1); p.r('#1f1828', 9, 0, 38, 30); for (let i = 0; i < 8; i++) p.r('#2a2134', 10 + ((i * 13) % 30), i * 4, 7, 1);
+  for (const x of [6, 47]) { p.r('#7a6480', x, 0, 3, 30); for (let y = 2; y < 30; y += 6) p.r('#54425c', x, y, 3, 1); } [18, 28, 37].forEach((x) => p.r('#120d18', x, 0, 1, 30));
+  LANES.forEach((c, i) => { const x = laneAt(i), on = lit.includes(i); p.r(c, x, 22, 8, 6); p.r('#0a0611' + (on ? '30' : 'a8'), x + 1, 23, 6, 4); sign(p, on ? '#fff0d2' : c + '90', i, x + 2, 24); for (const [a, b] of [[x, 22], [x + 7, 22], [x, 27], [x + 7, 27]]) p.r('#6e4428', a, b, 1); });
 }
 // A small road that runs to the back, with notes on it: which lane, and how far down
 function road(p: Pencil, land: string, edge: string, notes: [number, number][]) {
@@ -15,7 +20,8 @@ function road(p: Pencil, land: string, edge: string, notes: [number, number][]) 
   for (let y = top; y < 24; y++) { const h = side(y); p.r('#0d0818', Math.round(x - h), y, Math.round(h * 2), 1); for (let k = 0; k <= 4; k++) p.r(k % 4 ? '#ffffff30' : edge, Math.round(x - h + (k * h) / 2), y, 1); }
   for (const [lane, y] of notes) { const h = side(y); p.r(LANES[lane], Math.round(x - h + (lane * h) / 2) + 1, y, Math.max(1, Math.round(h / 2) - 1), y > 16 ? 2 : 1); }
 }
-const note = (p: Pencil, lane: number, y: number) => { const x = 10 + lane * 9 + (lane > 1 ? 1 : 0); p.r(LANES[lane], x, y, 8, 3); p.r('#ffffffaa', x + 1, y, 6, 1); };
+// A little drum: cream rim, colored skin with its sign, and a dark side
+const note = (p: Pencil, lane: number, y: number) => { const x = laneAt(lane); p.r('#fff0d2', x, y, 8, 4); p.r(LANES[lane], x + 1, y, 6, 4); p.r('#fff0d2', x + 1, y - 1, 6, 1); sign(p, '#1d1330', lane, x + 2, y + 1); p.r('#0a0611', x + 1, y + 4, 6, 1); p.r(LANES[lane], x + 1, y + 4, 6, 1); p.r('#0a061166', x + 1, y + 4, 6, 1); };
 function words(p: Pencil, color: string, text: string, x: number, y: number, size: number) { for (const ch of text) { const rows = FONT[ch].split('/'); rows.forEach((row, j) => { for (let i = 0; i < row.length; i++) if (row[i] === '#') p.r(color, x + i * size, y + j * size, size); }); x += (rows[0].length + 1) * size; } }
 
 export const SCENES: Record<string, [w: number, h: number, draw: (p: Pencil) => void]> = {
@@ -47,8 +53,8 @@ export const SCENES: Record<string, [w: number, h: number, draw: (p: Pencil) => 
     p.r('#120b1b', 0, 24, 64, 6); for (let i = 0; i < 10; i++) { p.o(['#3b2560', '#2c1b4c', '#4a2f6e'][i % 3], 3 + i * 6.5, 28, 3); if (i % 3 === 0) p.r(LANES[i % 4], 5 + i * 6, 22, 1, 3); } }],
   // The lessons of How to play
   tap: [56, 30, (p) => { lanes(p, [1]); note(p, 0, 3); note(p, 2, 9); note(p, 3, 1); note(p, 1, 20); p.r('#ffc95c', 17, 17, 1, 2); p.r('#ffc95c', 29, 17, 1, 2); p.r('#ffc95c', 15, 21, 2, 1); p.r('#ffc95c', 30, 21, 2, 1); }],
-  hold: [56, 30, (p) => { lanes(p, [2]); p.r('#5fa838', 31, 2, 4, 21); p.r('#d8ffb8', 32, 2, 1, 21); note(p, 2, 21); note(p, 0, 6); p.r('#9dff5c', 27, 19, 1, 3); p.r('#9dff5c', 38, 19, 1, 3); }],
-  double: [56, 30, (p) => { lanes(p, [0, 3]); p.r('#fff', 12, 11, 32, 1); note(p, 0, 10); note(p, 3, 10); p.r('#ffffff55', 12, 3, 32, 1); note(p, 1, 2); note(p, 2, 2); }],
+  hold: [56, 30, (p) => { lanes(p, [2]); const x = laneAt(2); p.r('#9dff5c', x + 1, 4, 6, 18); for (let y = 5; y < 21; y += 2) for (let i = 0; i < 2; i++) p.r('#5fa838', x + 2 + i * 2 + ((y >> 1) % 2), y, 1, 2); p.r('#9dff5c', x, 2, 2, 3); p.r('#9dff5c', x + 6, 2, 2, 3); p.r('#fff0d2', x + 2, 3, 4, 1); note(p, 2, 20); note(p, 0, 6); }],
+  double: [56, 30, (p) => { lanes(p, [0, 3]); p.r('#d9b98a', 14, 13, 28, 1); p.r('#fff0d2', 26, 12, 4, 3); p.r('#a8794c', 27, 13, 2, 1); note(p, 0, 11); note(p, 3, 11); p.r('#d9b98a', 22, 4, 12, 1); note(p, 1, 2); note(p, 2, 2); }],
   combo: [56, 30, (p) => { p.sky('#33265a', '#403060'); p.dots('#ffc95c', 14, 11); words(p, '#0a0611', '×4', 13, 6, 4); words(p, '#ffc95c', '×4', 13, 5, 4); for (let i = 0; i < 10; i++) p.r(i < 8 ? '#ffc95c' : '#1d1330', 9 + i * 4, 26, 3, 2); }],
   power: [56, 30, (p) => { p.sky('#5a2478', '#8a2f86'); for (let i = 0; i < 9; i++) p.l('#ff6ec744', 28, 12, i * 7, i % 2 ? 0 : 30); p.v('#ffe9a0', 29, 2, 9, 0.55); p.r('#ffe9a0', 25, 9, 9, 3); p.s('#ffe9a0', 24, 11, '....#####/...#####./..#####../..####.../.####..../.###...../.##....../.#.......'); p.r('#c79c6b', 0, 21, 56, 1); for (let i = 0; i < 10; i++) { const x = 3 + i * 5; p.r('#0a0611', x, 22, 4, 6); p.r(i < 7 ? '#ff6ec7' : '#35264c', x + 1, 22, 2, 5); if (i < 7) p.r('#ffb0e0', x + 1, 23, 1, 2); } }],
   calm: [56, 30, (p) => { lanes(p); note(p, 1, 2); LANES.forEach((_, i) => { const x = 10 + i * 9 + (i > 1 ? 1 : 0); p.r('#e8485c', x, 23, 8, 4); }); p.l('#ff8a7a', 22, 8, 32, 18, 2); p.l('#ff8a7a', 32, 8, 22, 18, 2); }],

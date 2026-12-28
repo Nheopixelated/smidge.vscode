@@ -292,7 +292,7 @@ export const Help = ({ game }: P) => {
       <div className="keys-row">{laneKeys(settings, lanes).map((k, i) => <kbd key={k} className="lane-key" style={{ ['--tint' as string]: colors[i] }}>{keyName(k)}</kbd>)}
         <span className="power-key"><kbd className="lane-key">{keyName(settings.boostKey)}</kbd>Smidge Power</span></div>
       <div className="lessons">{([
-        ['tap', 'Tap', 'Press a key when its note reaches the pad.'], ['hold', 'Hold', 'Long tail? Keep the key down until it ends.'], ['double', 'Double', 'Joined by a white line: press both together.'],
+        ['tap', 'Tap', 'Press a key when its drum reaches the pad.'], ['hold', 'Hold', 'A long ribbon? Keep the key down until it ends.'], ['double', 'Double', 'Tied by a rope: press both together.'],
         ['combo', 'Combo', '10 hits in a row raise your points, up to ×4. A miss sets it back.'], ['power', 'Power', <>Five lanterns lit? Press <kbd>{keyName(settings.boostKey)}</kbd> for double points.</>], ['calm', 'No spamming', 'A press without a note breaks your combo.']
       ] as [string, string, ReactNode][]).map(([id, name, what]) => <section key={id} className="lesson"><Picture id={id} draw={drawScene} w={56} h={30} className="scene" /><h2><PixelText text={name} /></h2><p>{what}</p></section>)}</div>
       <h2 className="more"><PixelText text="Good to know" /></h2>
