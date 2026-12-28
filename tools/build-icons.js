@@ -7,71 +7,71 @@ const root = path.join(__dirname, '..');
 const outDir = path.join(root, 'icons');
 
 const C = {
-  k: '#3A2763', p: '#A855F7', P: '#7A35C4', g: '#B6FF65', G: '#6FBF3A',
-  m: '#FF4FD8', M: '#B52C97', c: '#55EFFF', C: '#2AA5B8', y: '#FFD166',
-  o: '#FF9F5A', O: '#C96A30', w: '#F1EBFF', l: '#C9BCEB', d: '#8F82B8',
-  b: '#B0744A', B: '#7C4A2D', r: '#FF5C86'
+  k: '#1D1230', l: '#CDBFE4', d: '#9D90BC', D: '#6D5E86', x: '#FFFFFF', w: '#FFF0D2', W: '#D9BFA6', s: '#E6C384',
+  y: '#FFC95C', Y: '#C98A3C', b: '#B0703F', B: '#8A5238', n: '#4D2C29', o: '#F2934A',
+  p: '#9C55DC', P: '#7430B4', Q: '#511E87', m: '#FF6EC7', M: '#C04A8E', t: '#5CC8B8', T: '#2F7F7B', g: '#94C973', G: '#5A8A4E', r: '#F87878'
 };
 
+// 16 x 16, so they are sharp in the file list
 const icons = {
   // A plain parchment scroll
   file: [
-    '............', '..llllll....', '..lwwwwll...', '..lwwwwlll..', '..lwwwwwwl..', '..lwddddwl..',
-    '..lwwwwwwl..', '..lwddddwl..', '..lwwwwwwl..', '..lwdddwwl..', '..llllllll..', '............'
+    '................', '..wwwwwwwwwwww..', '..WWWWWWWWWWWW..', '...wwwwwwwwww...', '...wDDDDDwwww...', '...wwwwwwwwww...', '...wDDDDDDDDw...', '...wwwwwwwwww...',
+    '...wDDDDDDwww...', '...wwwwwwwwww...', '...wDDDDDDDww...', '...wwwwwwwwww...', '...WWWWWWWWWW...', '..wwwwwwwwwwww..', '..WWWWWWWWWWWW..', '................'
   ],
   // Folders are treasure chests
   folder: [
-    '............', '............', '..bbbbbbbb..', '.bBbbbbbbBb.', '.bBbbbbbbBb.', '.yyyyyyyyyy.',
-    '.BBBByyBBBB.', '.bBbbyybbBb.', '.bBbbbbbbBb.', '.bBbbbbbbBb.', '.BBBBBBBBBB.', '............'
+    '................', '................', '...bbbbbbbbbb...', '..bbbbbbbbbbbb..', '.ybbbbbbbbbbbby.', '.ybBBBBBBBBBBby.', '.ybbbbbbbbbbbby.', '.nnnnnnyynnnnnn.',
+    '.yBBBBywwyBBBBy.', '.ybbbbyYYybbbby.', '.ybbbbbyybbbbby.', '.yBBBBBBBBBBBBy.', '.ybbbbbbbbbbbby.', '.YBBBBBBBBBBBBY.', '.nnnnnnnnnnnnnn.', '................'
   ],
   'folder-open': [
-    '..bbbbbbbb..', '.bBBBBBBBBb.', '.bBkkkkkkBb.', '.yyyyyyyyyy.', '..gyygyyyg..', '.yyygyygyyy.',
-    '.BBBByyBBBB.', '.bBbbyybbBb.', '.bBbbbbbbBb.', '.bBbbbbbbBb.', '.BBBBBBBBBB.', '............'
+    '................', '...bbbbbbbbbb...', '..bbbbbbbbbbbb..', '.ybBBBBBBBBBBby.', '.ynnnnnnnnnnnny.', '.nnnnnyynnnynnn.', '.nnyyywyyywyynn.', '.nyywyyyyyyywyn.',
+    '.yYYYYyyyyYYYYy.', '.yBBBBywwyBBBBy.', '.ybbbbyYYybbbby.', '.ybbbbbyybbbbby.', '.yBBBBBBBBBBBBy.', '.YbbbbbbbbbbbbY.', '.nnnnnnnnnnnnnn.', '................'
   ],
-  // JavaScript: a golden potion
+  // JavaScript: a golden potion in a round bottle
   js: [
-    '....bbbb....', '....llll....', '.....ll.....', '.....ll.....', '....lwwl....', '...lwyyll...',
-    '..lyyyyyyl..', '..lywyyyyl..', '..lyyyywyl..', '..lyyyyyyl..', '...llllll...', '............'
+    '......BBBB......', '......bbbb......', '.....llllll.....', '......l..l......', '......l..l......', '.....ll..ll.....', '....l......l....', '...lyyyyyyyyl...',
+    '..lyxxyyyyyyyl..', '..lyxyyyyyyyyl..', '..lyyyyyyyyYyl..', '..lyyyyyyyYYyl..', '...lyyyyyYYYl...', '....lYYYYYYl....', '.....llllll.....', '................'
   ],
-  // TypeScript: a cyan potion
+  // TypeScript: a teal potion in a pointed bottle
   ts: [
-    '....bbbb....', '....llll....', '.....ll.....', '.....ll.....', '....lwwl....', '...lwccll...',
-    '..lccccccl..', '..lcwccccl..', '..lccccwcl..', '..lccccccl..', '...llllll...', '............'
+    '......BBBB......', '......bbbb......', '.....llllll.....', '......l..l......', '......l..l......', '......l..l......', '.....l....l.....', '.....lttttl.....',
+    '....ltxttttl....', '....ltxttttl....', '...ltxttttTtl...', '...lttttttTtl...', '..lttttttttTTl..', '..lTTTTTTTTTTl..', '...llllllllll...', '................'
   ],
-  // Web pages: a glowing portal
+  // Web pages: a portal to another world
   html: [
-    '............', '...mmmmmm...', '..mMMMMMMm..', '.mMoooooMMm.', '.mMoyyyoMMm.', '.mMoywyooMm.',
-    '.mMoyyyooMm.', '.mMooooooMm.', '.mMMooooMMm.', '..mMMMMMMm..', '...mmmmmm...', '............'
+    '................', '.....mmmmmm.....', '...mmMMMMMMmm...', '..mMMQQQQQQMMm..', '..mMQQPPPPQQMm..', '.mMQQPPooPPQQMm.', '.mMQPPoyyoPPQMm.', '.mMQPoyxxyoPQMm.',
+    '.mMQPoyxxyoPQMm.', '.mMQPPoyyoPPQMm.', '.mMQQPPooPPQQMm.', '..mMQQPPPPQQMm..', '..mMMQQQQQQMMm..', '...mmMMMMMMmm...', '.....mmmmmm.....', '................'
   ],
-  // Styles: a gem
+  // Styles: a cut gem
   css: [
-    '............', '............', '...cccccc...', '..cwwccccC..', '.cwwccccccC.', '.CCCCCCCCCC.',
-    '..cwcccccC..', '...cwcccC...', '....cccC....', '.....cC.....', '............', '............'
+    '................', '................', '...tttttttttt...', '..txxtttttttTT..', '.txxttttttttTTT.', '.ttttttttttTTTT.', '.TTTTTTTTTTTTTT.', '..ttttTtttTTTT..',
+    '...tttTtttTTT...', '....ttTttTTT....', '.....tTttTT.....', '......tttT......', '.......tT.......', '................', '................', '................'
   ],
   // Data: a key
   json: [
-    '............', '....yyyy....', '...yy..yy...', '...y....y...', '...yy..yy...', '....yyyy....',
-    '.....yy.....', '.....yy.....', '.....yyyy...', '.....yy.....', '.....yyyy...', '............'
+    '................', '................', '................', '..yyyyy.........', '.yywyyyy........', '.yyY.Yyyyyyyyyy.', '.yy...yyyyyyyyy.', '.yyY.YyYYYYYYyy.',
+    '.yyyyyyY..yy.yy.', '..yyyyY...yy.yy.', '..........YY.YY.', '................', '................', '................', '................', '................'
   ],
   // Notes: a spellbook
   md: [
-    '............', '..pppppppp..', '..pPPPPPPp..', '..pPPyyPPp..', '..pPyyyyPp..', '..pPPyyPPp..',
-    '..pPPPPPPp..', '..pPPPPPPp..', '..pppppppp..', '..pwwwwwww..', '..pppppppp..', '............'
+    '................', '..QPpppppppppp..', '..QPpppppppppp..', '..QPppppyppppp..', '..QPpppyyypppp..', '..QPpyyywyyypp..', '..QPpppyyypppp..', '..QPppyypyyppp..',
+    '..QPpppppppppp..', '..QPpppppppppp..', '..QPPPPPPPPPPP..', '..Qwwwwwwwwwww..', '..QWWWWWWWWWWP..', '..QPpppppppppp..', '................', '................'
   ],
   // Python: a friendly snake
   py: [
-    '............', '...gggg.....', '..gkggkg....', '..gggggg....', '..rGgggg....', '....ggg.....',
-    '...ggg...g..', '..ggg...gg..', '..gggggggg..', '..GggggggG..', '...GGGGGG...', '............'
+    '................', '....ggggggg.....', '...ggggggggg....', '...gkgggkggg....', '...gkgggkggg....', '...ggggggggG....', '..rr.gggggG.....', '......ggggG.....',
+    '....gggggG......', '..ggggggG....gg.', '.gggGGGG....gggG', '.ggggggggggggggG', '.GgggggggggggGG.', '..GGGGGGGGGGGG..', '................', '................'
   ],
   // Pictures: a framed night scene
   image: [
-    '............', '.yyyyyyyyyy.', '.ykkkkkkkky.', '.ykkkkkwwky.', '.yklkkkwwky.', '.ykkkkkkkky.',
-    '.ykkkGkkkky.', '.ykkGgGkGky.', '.yGGgggGgGy.', '.yyyyyyyyyy.', '............', '............'
+    '................', '................', '.yyyyyyyyyyyyyy.', '.yQQQQQQQQQQQQy.', '.yQxQQQQQQwwQQy.', '.yQQQQQQQwwwsQy.', '.yQQQQQQQwwssQy.', '.yPPPxPPPPssPPy.',
+    '.yPPPPPPPPPPPPy.', '.yPPPTPPPPPPTPy.', '.yPPTTTPPPPTTTy.', '.yPTTTTTPPTTTTy.', '.yTTTTTTTTTTTTy.', '.YYYYYYYYYYYYYY.', '................', '................'
   ],
   // Settings files: a gear
   config: [
-    '............', '.....ll.....', '..l.llll.l..', '..llllllll..', '...llddll...', '.llld..dlll.',
-    '.llld..dlll.', '...llddll...', '..llllllll..', '..l.llll.l..', '.....ll.....', '............'
+    '................', '......llll......', '..ll..llll..ll..', '..llllllllllll..', '...llllllllll...', '...lllDDDDlll...', '.llllD....Dllll.', '.llllD....Dllll.',
+    '.ddddD....Ddddd.', '.ddddD....Ddddd.', '...dddDDDDddd...', '...dddddddddd...', '..dddddddddddd..', '..DD..dddd..DD..', '......DDDD......', '................'
   ]
 };
 
