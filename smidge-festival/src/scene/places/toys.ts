@@ -1,7 +1,7 @@
 // The toy town: a carpet world of painted wooden blocks, with a clockwork train and a box that keeps a surprise.
 import { hash, type Builder } from './build';
 import { crate, CREAM, DARK, HONEY, lamps, lantern, picture, scatter } from './kit';
-import type { Place } from './place';
+import { perch, type Place } from './place';
 
 const RED = '#b8566a', BLUE = '#5277a8', GREEN = '#5c9470', YELLOW = '#d0a25a', VIOLET = '#7e64a8', WOODEN = '#c79a70', PALE = '#ddc6a0';
 const PAINT = [RED, BLUE, GREEN, YELLOW, VIOLET];
@@ -70,23 +70,23 @@ export const toys: Place = {
   actors: [
     { // the box, and what lives in it: it pops up for every chorus
       build(b) { cube(b, 0, 0, 0, 9, 0); b.box(0, 8.8, 0, 9.6, 0.6, 9.6, YELLOW); b.box(5, 3.6, 1, 1, 0.8, 0.8, WOODEN); b.box(5.8, 3.6, 1, 0.8, 2.6, 0.8, WOODEN); b.box(6.4, 5.6, 1, 1.6, 0.8, 0.8, RED); },
-      move(o) { o.position.set(-25, -0.5, -76); }
+      move(o, s) { perch(o, s, -13.4, -1.6, 0.84, -77); }
     },
     {
       build(b) { // a star on a spring, with a sleepy face
         for (let i = 0; i < 12; i++) b.box((i % 2 ? 1 : -1) * 0.5, -10 + i * 0.86, 0, 4, 0.46, 4, i % 2 ? '#8a8ab0' : '#a8a8c8');
         for (const [w, y, h] of [[2, 9.4, 2], [3.6, 7.6, 2], [11, 5.2, 2.6], [8.6, 3.2, 2.2], [7.4, 1.6, 1.8]] as const) b.box(0, y, 0, w, h, 3, '#e8bf6a'); for (const s of [-1, 1]) { b.box(s * 3.2, 0, 0, 2.8, 2, 3, '#e8bf6a'); b.box(s * 1.6, 4.6, 1.6, 0.8, 1.4, 0.3, DARK); b.box(s * 3, 3.6, 1.6, 1.1, 0.7, 0.2, '#d98a7a'); } b.box(0, 3.7, 1.6, 1.6, 0.5, 0.3, DARK); b.glow(0, 9.8, 1.6, 1, 1, 0.2, '#fff0c0', 0.5);
       },
-      move(o, s) { const up = s.party + s.cheer * 0.2; o.position.set(-25, -2.6 + up * 13, -76); o.rotation.z = s.calm ? 0 : Math.sin(s.beat * Math.PI / 2) * 0.09 * s.party; o.visible = up > 0.02; }
+      move(o, s) { const up = s.party + s.cheer * 0.2; perch(o, s, -13.4, -4.4 + up * 11.6, 0.84, -77); o.rotation.z = s.calm ? 0 : Math.sin(s.beat * Math.PI / 2) * 0.13 * s.party; o.visible = up > 0.02; }
     },
     { // a clockwork train that drives round behind the town
       build(b) {
         b.box(0, 0.9, 0, 6, 2.4, 3, RED); b.box(-1.8, 3.2, 0, 2.6, 2.4, 3, CREAM); b.glow(-1.8, 3.7, 1.55, 1.6, 1.2, 0.1, '#ffc070', 0); b.box(-1.8, 5.6, 0, 3.4, 0.5, 3.6, BLUE); b.box(2, 3.2, 0, 1, 1.8, 1, DARK); b.box(2, 4.8, 0, 1.6, 0.5, 1.6, YELLOW); b.glow(3.1, 1.6, 0.6, 0.2, 1, 1, HONEY, 0); for (const x of [-2, 0.2, 2.2]) b.box(x, 0, 1.5, 1.7, 1.7, 0.4, YELLOW);
         for (let k = 1; k < 5; k++) { const x = -k * 6.6; b.box(x, 0.9, 0, 5.4, 1.4, 3, PAINT[k % 5]); b.box(x, 2.2, 0, 4.4, 0.8, 2.4, PALE); for (let i = 0; i < 3; i++) { b.box(x - 1.4 + i * 1.4, 2.8, 0.2, 1, 1.2, 1, PAINT[(k + i + 1) % 5]); b.box(x - 1.4 + i * 1.4, 3.4, 0.74, 0.6, 0.2, 0.06, DARK); } for (const w of [-1.6, 1.6]) b.box(x + w, 0, 1.5, 1.5, 1.5, 0.4, YELLOW); b.box(x + 3.2, 1.2, 0, 1.2, 0.4, 0.4, DARK); }
       },
-      move(o, s) { o.position.set(((s.time * 7 + 20) % 190) - 80, 3.1, -71); if (s.calm) o.position.x = 34; }
+      move(o, s) { o.position.set(((s.time * 7 + 20) % 150) - 60, 2.4, -72); o.scale.setScalar(0.72); if (s.calm) o.position.x = 22; }
     },
-    { build(b) { b.box(0, 2.2, 0, 180, 0.7, 4, WOODEN); for (let i = 0; i < 30; i++) if (Math.abs(i - 14.5) > 1.6) { pillar(b, (i - 14.5) * 6, 0, 1.5, 2.8, PAINT[i % 5]); } }, move(o) { o.position.set(0, -0.6, -71); } }
+    { build(b) { b.box(0, 2.2, 0, 180, 0.7, 4, WOODEN); for (let i = 0; i < 30; i++) if (Math.abs(i - 14.5) > 1.6) { pillar(b, (i - 14.5) * 6, 0, 1.5, 2.8, PAINT[i % 5]); } }, move(o) { o.position.set(0, -0.5, -72); o.scale.set(1, 0.8, 0.8); } }
   ],
   folk: ['windup', 'duckling', 'knight'], tints: ['#d89aa0', '#9ab4d8', '#a8d0a8', '#e8cc90'],
   air: { kind: 'fall', colors: ['#e8c88a', '#c9a8d8'], count: 70, size: 0.09 }, flyers: '#b098c8',

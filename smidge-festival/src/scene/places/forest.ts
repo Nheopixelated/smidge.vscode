@@ -1,7 +1,7 @@
 // The mushroom forest: a village between giant toadstools. A snail as big as a hill sleeps behind it, with houses on its shell.
 import { cloudy, hash, type Builder } from './build';
 import { bush, CREAM, flower, hill, HONEY, lamps, lantern, pine, scatter, stone, tree, tuft } from './kit';
-import type { Place } from './place';
+import { perch, type Place } from './place';
 
 const LEAF = ['#25504c', '#33695a', '#58906a'] as const, TEAL = ['#23495a', '#2f6270', '#5a9490'] as const, STEM = '#cbbca4', SHADE = '#a08f86', BARK = '#4c3a48', GLOW = '#8fe0c0';
 const CAPS = [['#7d4f86', '#9a6aa2', '#c9a0cf'], ['#a3573f', '#bf7350', '#e6b48a'], ['#3f6f86', '#568ca0', '#a5d0d0'], ['#8f4560', '#ad5f78', '#e0a8b4']] as const;
@@ -72,16 +72,20 @@ export const forest: Place = {
     { // the snail: body and a shell with a little village on it
       build(b) {
         b.box(2, 0, 0, 23, 2.6, 7, '#7d9a86'); b.box(3, 2.4, 0, 17, 1.4, 6, '#8caa92'); b.box(-12, 0, 0, 6, 1.4, 5, '#6d8a7a');
-        for (let i = 0; i < 9; i++) { const a = i / 9, w = 15 * Math.sqrt(1 - a * a); b.box(3.5, 3 + i * 1.35, -0.4, w, 1.4, 8 * Math.sqrt(1 - a * a), i % 2 ? '#8a6278' : '#765268'); }
-        for (let i = 0; i < 30; i++) { const a = i * 0.42, r = 5.6 - i * 0.17; b.box(3.5 + Math.cos(a) * r, 7.6 + Math.sin(a) * r * 0.86, 3.6 + i * 0.03, 1.1, 1.1, 0.5, '#b88a94'); }
+        for (let i = 0; i < 9; i++) { const a = i / 9, w = 15 * Math.sqrt(1 - a * a); b.box(3.5, 3 + i * 1.35, -0.4, w, 1.4, 8 * Math.sqrt(1 - a * a), i % 2 ? '#a8708c' : '#8e5c7a'); }
+        for (let i = 0; i < 30; i++) { const a = i * 0.42, r = 5.6 - i * 0.17; b.box(3.5 + Math.cos(a) * r, 7.6 + Math.sin(a) * r * 0.86, 3.6 + i * 0.03, 1.1, 1.1, 0.5, '#dcaab0'); }
         for (const [x, y] of [[-1, 12.6], [3.2, 15], [7.6, 12.8]]) { b.box(x, y, 0.8, 1.9, 2, 1.8, STEM); b.box(x, y + 2, 0.8, 2.9, 0.6, 2.7, '#a3573f'); b.box(x, y + 2.6, 0.8, 1.9, 0.6, 1.8, '#bf7350'); b.glow(x, y + 0.7, 1.75, 0.6, 0.7, 0.1, HONEY, 0.05 + y * 0.02); }
         b.soft(() => { for (let i = 0; i < 14; i++) b.box(-3 + i, 11.8 + Math.sin(i / 4.2) * 2.6, 2.4, 1.1, 0.7, 1, LEAF[2]); }, 0.3);
       },
-      move(o, s) { o.position.set(27, -0.6, -78); o.scale.y = 1 + (s.calm ? 0 : Math.sin(s.time * 0.8) * 0.012); } // breathes
+      move(o, s) { perch(o, s, 13, -0.6, 0.86); if (!s.calm) o.scale.y *= 1 + Math.sin(s.time * 0.8) * 0.012; } // breathes
     },
     { // its head, which comes out to listen when the song opens up
-      build(b) { b.box(0, 0, 0, 5, 5, 5, '#8caa92'); b.box(-0.6, 0.8, 1, 5, 2.6, 4, '#98b69c'); b.box(-2.2, 1, 2.6, 1.6, 0.4, 0.5, '#4d6a5e'); for (const z of [-1, 1.6]) { b.box(-0.8, 5, z, 0.7, 3.4, 0.7, '#8caa92'); b.box(-0.8, 8.2, z, 1.7, 1.7, 1.7, '#d8dcc0'); b.box(-1.5, 8.5, z + 0.4, 0.6, 0.9, 1, '#2c3a40'); } },
-      move(o, s) { const up = 0.25 + 0.75 * s.party; o.position.set(13.5 - up * 1.8, -1.6 + up * 2.6, -77); o.rotation.z = (1 - up) * 0.3 + (s.calm ? 0 : Math.sin(s.beat * Math.PI / 4) * 0.05 * s.party); }
+      build(b) { b.box(0, 0, 0, 5, 5, 5, '#a8c8a8'); b.box(-0.6, 0.8, 1, 5, 2.6, 4, '#b8d4b0'); for (const x of [-1.9, 1.3]) { b.box(x, 4.8, 0.8, 0.7, 3, 0.7, '#a8c8a8'); b.box(x, 7.6, 0.8, 1.9, 1.9, 1.9, '#f0ecc8'); b.box(x - 0.2, 8, 1.8, 0.8, 1.1, 0.2, '#2c3a40'); } for (const x of [-2, 1.6]) b.box(x, 1.7, 3.02, 0.9, 0.5, 0.1, '#e0a098'); b.box(-0.3, 1.2, 3.04, 1.8, 0.36, 0.1, '#4d6a5e') },
+      move(o, s) { const up = 0.2 + 0.8 * s.party; perch(o, s, 13 - (13 + up * 1.6) * 0.86, -1.6 + up * 3.8, 0.96, -74); o.rotation.z = (1 - up) * 0.3 + (s.calm ? 0 : Math.sin(s.beat * Math.PI / 4) * 0.09 * s.party); }
+    },
+    { // and then every window on its shell gets a garland of light
+      build(b) { for (let i = 0; i < 26; i++) { const t = i / 25, a = t * Math.PI; b.glow(3.5 - Math.cos(a) * 8.6, 3 + Math.sin(a) * 13.4 - Math.abs(Math.sin(t * 15.7)) * 1.4, 3, 0.8, 0.8, 0.5, i % 2 ? HONEY : GLOW, 0); } },
+      move(o, s) { perch(o, s, 13, -0.6, 0.86); o.scale.y *= Math.max(0.01, s.party); o.visible = s.party > 0.03; }
     }
   ],
   folk: ['capling', 'sprig', 'moth'], tints: ['#e0c8a8', '#b8d0b0', '#c8b0d8', '#d8b0a8'],

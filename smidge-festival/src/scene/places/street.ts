@@ -1,7 +1,7 @@
 // The back street: brick walls full of paint, garages with amplifiers, and a black cat as big as a house on top of the water tower.
 import { cloudy, hash, type Builder } from './build';
 import { AMBER, awning, barrel, bush, crate, CREAM, DARK, fence, HONEY, house, lamps, lantern, picture, scatter, stone, tree, tuft } from './kit';
-import { tower, type Place } from './place';
+import { perch, tower, type Place } from './place';
 
 const BRICK = ['#7a4a4c', '#6a4450', '#5c4a5c', '#80563f'], EDGE = '#3f3040', IRON = '#4c4a60', RUST = '#9a5c44', TEAL = '#4c8288', OCHRE = '#c08f4c', PLUM = '#6e4c78', LEAF = ['#35504c', '#456a5c', '#648a68'] as const;
 const ART: string[][] = [
@@ -66,13 +66,16 @@ export const street: Place = {
     for (let i = 0; i < 15; i++) b.box((i - 7) * 13, 0, -78, 0.4, 8, 0.4, EDGE); for (const y of [7, 7.6]) b.box(0, y, -78, 190, 0.1, 0.1, EDGE);
   },
   actors: [
-    { build(b) { for (const [x, z] of [[-3.4, 2], [3.4, 2], [-3.4, -2], [3.4, -2]]) b.box(x, 0, z, 0.7, 10, 0.7, IRON); for (const y of [3, 6.4]) { b.box(0, y, 2, 7, 0.4, 0.4, IRON); } b.box(0, 9.8, 0, 9.4, 0.6, 6.6, IRON); b.box(0, 10.4, 0, 8.4, 5.6, 6, RUST); b.box(0, 10.4, 0.2, 7, 5.6, 6.6, '#a86a4e'); for (const y of [11.4, 14.4]) b.box(0, y, 0.2, 8.7, 0.4, 6.8, EDGE); b.box(0, 16, 0, 8.8, 0.5, 6.8, EDGE); picture(b, 0, 11.9, 3.62, 0.5, ['#...#', '##.##', '#.#.#', '#...#'], { '#': CREAM }, 0.2, 0.1); }, move(o) { o.position.set(-24, -0.6, -78); } },
+    { build(b) { for (const [x, z] of [[-3.4, 2], [3.4, 2], [-3.4, -2], [3.4, -2]]) b.box(x, 0, z, 0.7, 10, 0.7, IRON); for (const y of [3, 6.4]) { b.box(0, y, 2, 7, 0.4, 0.4, IRON); } b.box(0, 9.8, 0, 9.4, 0.6, 6.6, IRON); b.box(0, 10.4, 0, 8.4, 5.6, 6, RUST); b.box(0, 10.4, 0.2, 7, 5.6, 6.6, '#a86a4e'); for (const y of [11.4, 14.4]) b.box(0, y, 0.2, 8.7, 0.4, 6.8, EDGE); b.box(0, 16, 0, 8.8, 0.5, 6.8, EDGE); picture(b, 0, 11.9, 3.62, 0.5, ['.##..#', '#######', '#.####', '.##..#'], { '#': CREAM }, 0.2, 0.1); }, move(o, s) { perch(o, s, -9, -6, 0.78, -77); } },
     { // the cat sits up there and minds its own business
       build(b) { const C = '#3a3350', D = '#4a4264'; b.box(0, 0, 0, 5.4, 4.6, 3.8, C); b.box(0, 0, 0.6, 6, 1.6, 4, C); b.box(0, 4.2, 0.5, 4.8, 3.8, 3.6, C); for (const s of [-1, 1]) { b.box(s * 1.7, 7.8, 0.4, 1.3, 1.1, 0.9, C); b.box(s * 1.9, 8.8, 0.4, 0.7, 0.7, 0.8, C); b.box(s * 1.7, 7.9, 0.9, 0.7, 0.8, 0.1, '#7a5a78'); b.box(s * 1.5, 0, 2.4, 1.3, 1, 1.4, D); b.box(s * 1.05, 5.9, 2.34, 1.1, 0.24, 0.1, '#1e1a2c'); b.box(s * 2.7, 5, 2.2, 1.6, 0.14, 0.1, '#6a628a'); } b.box(0, 5.1, 2.34, 0.6, 0.4, 0.2, '#a86a78'); },
-      move(o, s) { o.position.set(-24, 15.9, -78); o.rotation.z = s.calm ? 0 : Math.sin(s.beat * Math.PI / 4) * 0.035 * s.party; }
+      move(o, s) { perch(o, s, -9, 6.8, 0.78, -77); o.rotation.z = s.calm ? 0 : Math.sin(s.beat * Math.PI / 4) * 0.08 * s.party; }
     },
-    { build(b) { for (const s of [-1, 1]) { b.glow(s * 1.05, 5.6, 2.42, 1.2, 1, 0.12, '#ffd060', 0); b.box(s * 1.05, 5.6, 2.52, 0.34, 1, 0.1, '#1e1a2c'); } }, move(o, s) { o.position.set(-24, 15.9, -78); o.rotation.z = s.calm ? 0 : Math.sin(s.beat * Math.PI / 4) * 0.035 * s.party; o.visible = s.party > 0.3; } },
-    { build(b) { for (let i = 0; i < 9; i++) b.box(Math.sin(i * 0.45) * 1.4, -i * 0.95, 0, 0.95, 1.05, 0.95, i > 6 ? '#5a5278' : '#3a3350'); }, move(o, s) { o.position.set(-20.6, 16.6, -74.6); o.rotation.z = s.calm ? 0.1 : Math.sin(s.beat * Math.PI / 2) * (0.1 + 0.22 * s.party); } } // its tail keeps time
+    { build(b) { for (const s of [-1, 1]) { b.glow(s * 1.05, 5.6, 2.42, 1.2, 1, 0.12, '#ffd060', 0); b.box(s * 1.05, 5.6, 2.52, 0.34, 1, 0.1, '#1e1a2c'); } }, move(o, s) { perch(o, s, -9, 6.8, 0.78, -77); o.rotation.z = s.calm ? 0 : Math.sin(s.beat * Math.PI / 4) * 0.08 * s.party; o.visible = s.party > 0.3; } },
+    { build(b) { for (let i = 0; i < 9; i++) b.box(Math.sin(i * 0.45) * 1.4, -i * 0.95, 0, 0.95, 1.05, 0.95, i > 6 ? '#5a5278' : '#3a3350'); }, move(o, s) { perch(o, s, -6, 7.6, 0.78, -74.4); o.rotation.z = s.calm ? 0.1 : Math.sin(s.beat * Math.PI / 2) * (0.1 + 0.34 * s.party); } }, // its tail keeps time
+    { // and in a chorus one paw holds up a paper lantern it found
+      build(b) { for (let i = 0; i < 5; i++) b.box(0, i * 0.9, 0, 1.2, 1, 1.2, i > 3 ? '#5a5278' : '#3a3350'); b.box(0, 4.8, 0.2, 0.16, 1, 0.16, '#6a628a'); b.glow(0, 5.7, 0.2, 2.1, 2.1, 1.6, AMBER, 0); b.box(0, 7.8, 0.2, 1.4, 0.3, 1.2, '#4c4a60'); b.box(0, 5.4, 0.2, 1.4, 0.3, 1.2, '#4c4a60'); },
+      move(o, s) { const up = s.party; perch(o, s, -12, 7.2 + up * 1.4, 0.8 * Math.max(0.01, up), -75); o.rotation.z = 0.3 + (s.calm ? 0 : Math.sin(s.beat * Math.PI / 4) * 0.2 * up); o.visible = up > 0.03; } }
   ],
   folk: ['alleycat', 'rat', 'hoodie'], tints: ['#c0a8b8', '#a8b4c8', '#d8b090', '#a8c0a8'],
   air: { kind: 'fall', colors: ['#d09a60', '#b87850'], count: 60, size: 0.09 }, flyers: '#54465c',

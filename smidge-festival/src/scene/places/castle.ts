@@ -1,7 +1,7 @@
 // The dragon's castle: old stone over rivers of lava. The dragon sleeps around the keep and opens one eye when it gets loud.
 import { cloudy, hash, type Builder } from './build';
 import { barrel, bush, crate, hill, HONEY, scatter, stone } from './kit';
-import { tower, type Place } from './place';
+import { perch, tower, type Place } from './place';
 
 const ROCK = ['#4a3e5e', '#5a4c70', '#6c5c82'], LAVA = '#e0693a', HOT = '#ff9a4a', IRON = '#3a3448', RED = '#8f3f52', GOLD = '#d0a050', BONE = '#c8b8a8', FIRE = '#ff8a3f';
 const wall = (b: Builder, x: number, z: number, w: number, h: number, d: number, i = 0) => { b.box(x, 0, z, w, h, d, ROCK[i % 2]); for (let k = 0; k < (w + d) * h * 0.35; k++) { const front = b.random() < w / (w + d), y = b.random() * (h - 0.6), a = b.random() - 0.5; if (front) b.box(x + a * (w - 0.8), y, z + d / 2, 0.8, 0.4, 0.08, ROCK[1 + (k % 2)]); else b.box(x - w / 2, y, z + a * (d - 0.8), 0.08, 0.4, 0.8, ROCK[1 + (k % 2)]); } const n = Math.floor(w / 1.1), m = Math.floor(d / 1.1); for (let k = 0; k < n; k++) if (k % 2 === 0) b.box(x + (k - (n - 1) / 2) * 1.1, h, z + d / 2 - 0.25, 0.9, 0.6, 0.5, ROCK[1]); for (let k = 0; k < m; k++) if (k % 2 === 0) b.box(x - w / 2 + 0.25, h, z + (k - (m - 1) / 2) * 1.1, 0.5, 0.6, 0.9, ROCK[1]); };
@@ -56,13 +56,18 @@ export const castle: Place = {
         for (let i = 0; i < 10; i++) b.box(14.6 + i * 0.9, i * 0.25, 1.4 + i * 0.1, 1.2, 1.4 - i * 0.1, 1.3 - i * 0.08, '#7d568c'); b.box(24, 2.4, 2.2, 1.4, 1.6, 0.6, '#d09060');
         for (let k = 0; k < 5; k++) b.box(3 + k * 1.5, 5 + k * 0.9, 1.6 - k * 0.4, 1.6, 3.6 - k * 0.5, 0.5, k % 2 ? '#8a5a80' : '#99688c'); // a folded wing
       },
-      move(o, s) { o.position.set(-25, -0.6, -80); o.scale.y = 1 + (s.calm ? 0 : Math.sin(s.time * 0.9) * 0.008); }
+      move(o, s) { perch(o, s, -17, -0.4, 0.8, -80); if (!s.calm) o.scale.y *= 1 + Math.sin(s.time * 0.9) * 0.01; }
     },
     { // its head, with the lid of one eye
-      build(b) { b.box(0, 0, 0, 6.4, 3.8, 5, '#7d568c'); b.box(4.2, 0, 0.2, 4.4, 2.4, 3.8, '#8a6298'); b.box(4.6, 0, 0.3, 4, 0.9, 4, '#b88a90'); b.box(5.8, 2.2, 1.2, 0.8, 0.5, 0.6, '#4a3050'); for (const z of [-1.2, 1.6]) { b.box(-2.6, 3.4, z, 1, 1.2, 0.9, BONE); b.box(-3.4, 4.4, z, 1, 1.2, 0.8, BONE); b.box(-4.2, 5.2, z, 0.8, 1, 0.6, BONE); } b.box(-3.6, 0.4, 2, 2, 2.6, 1.4, '#6f4a7e'); b.box(1.4, 2, 2.52, 2, 0.24, 0.16, '#4a3050'); for (let i = 0; i < 4; i++) b.box(2.8 + i * 1.1, 0.7, 2.2, 0.4, 0.6, 0.2, BONE); },
-      move(o, s) { const up = s.party; o.position.set(-12.4, -0.4 + up * 2.4, -75.4); o.rotation.z = up * 0.16 + (s.calm ? 0 : Math.sin(s.beat * Math.PI / 4) * 0.03 * up); }
+      build(b) { b.box(0, 0, 0, 6.4, 3.8, 5, '#a070b4'); b.box(4.2, 0, 0.2, 4.4, 2.4, 3.8, '#b484c4'); b.box(4.6, 0, 0.3, 4, 0.9, 4, '#d8a8a8'); b.box(5.8, 2.2, 1.2, 0.8, 0.5, 0.6, '#4a3050'); for (const z of [-1.2, 1.6]) { b.box(-2.6, 3.4, z, 1, 1.2, 0.9, BONE); b.box(-3.4, 4.4, z, 1, 1.2, 0.8, BONE); b.box(-4.2, 5.2, z, 0.8, 1, 0.6, BONE); } b.box(-3.6, 0.4, 2, 2, 2.6, 1.4, '#6f4a7e'); b.box(1.4, 2, 2.52, 2, 0.24, 0.16, '#4a3050'); for (let i = 0; i < 4; i++) b.box(2.8 + i * 1.1, 0.7, 2.2, 0.4, 0.6, 0.2, BONE);
+        for (let i = 0; i < 8; i++) { b.box(-2.6 - i * 0.9, -1.5 * (i + 1), -0.4, 3.8, 1.7, 3.6, i % 2 ? '#8a5e9c' : '#9a6cac'); b.box(-1.2 - i * 0.9, -1.5 * (i + 1), 1.2, 1.2, 1.5, 0.8, '#b88a90'); } }, // the neck stays under the ground until it looks up
+      move(o, s) { const up = s.party; perch(o, s, -6.6 + up, -0.4 + up * 7, 1.05); o.rotation.z = up * 0.12 + (s.calm ? 0 : Math.sin(s.beat * Math.PI / 4) * 0.07 * up); }
     },
-    { build(b) { b.glow(1.4, 1.8, 2.6, 1.9, 1.3, 0.16, '#ffd060', 0); b.box(1.5, 1.8, 2.72, 0.4, 1.3, 0.1, '#2a1830'); b.glow(6, 2, 3, 0.5, 0.4, 0.3, HOT, 0); }, move(o, s) { const up = s.party; o.position.set(-12.4, -0.4 + up * 2.4, -75.4); o.rotation.z = up * 0.16 + (s.calm ? 0 : Math.sin(s.beat * Math.PI / 4) * 0.03 * up); o.visible = up > 0.03; } }
+    { build(b) { b.glow(1.4, 1.8, 2.6, 1.9, 1.3, 0.16, '#ffd060', 0); b.box(1.5, 1.8, 2.72, 0.4, 1.3, 0.1, '#2a1830'); b.glow(6, 2, 3, 0.5, 0.4, 0.3, HOT, 0); }, move(o, s) { const up = s.party; perch(o, s, -6.6 + up, -0.4 + up * 7, 1.05); o.rotation.z = up * 0.12 + (s.calm ? 0 : Math.sin(s.beat * Math.PI / 4) * 0.07 * up); o.visible = up > 0.03; } },
+    { // and it hums a warm cloud of sparks, never a real fire
+      build(b) { for (let i = 0; i < 16; i++) { const t = i / 15; b.glow(1 + t * 9, Math.sin(i * 2.4) * t * 3.2, Math.cos(i * 1.7) * t * 2, 0.8 + t * 1.3, 0.8 + t * 1.3, 0.6, [HOT, '#ffc060', LAVA][i % 3], 0, 1.05 - t * 0.35); } },
+      move(o, s) { const up = s.party; perch(o, s, 2.4 + up, 1 + up * 8.4, 0.62 * Math.max(0.01, up) * (s.calm ? 1 : 0.86 + 0.14 * Math.sin(s.beat * Math.PI / 4)), -75); o.rotation.z = 0.3; o.visible = up > 0.05; }
+    }
   ],
   folk: ['imp', 'ember', 'bones'], tints: ['#c08ab0', '#e0a080', '#b0a0c8', '#d0b8a0'],
   air: { kind: 'rise', colors: ['#ff9a50', '#ffc870'], count: 130, size: 0.07 }, flyers: '#4a2c46',

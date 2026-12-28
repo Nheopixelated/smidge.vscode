@@ -1,7 +1,7 @@
 // The cloud islands: a wooden pier through a sea of clouds, windmills, and an airship shaped like a whale that swims past.
 import { cloudy, hash, type Builder } from './build';
 import { barrel, bush, crate, CREAM, fence, flower, HONEY, house, lamps, lantern, picture, scatter, tree, tuft } from './kit';
-import type { Place } from './place';
+import { perch, type Place } from './place';
 
 const PUFF = ['#7f7cb4', '#9a92c8', '#bcaed8'] as const, GRASS = ['#4a7a80', '#5f9488', '#86b494'] as const, EARTH = ['#6a5070', '#7e6080'], PLANK = '#a07f78', SAIL = '#dcc4b8', ROSE = '#c0748c', BLUE = '#6488b8', GOLD = '#d8ac68', LEAF = ['#3f7078', '#5a9088', '#8ab898'] as const;
 const puff = (b: Builder, x: number, y: number, z: number, s: number) => { b.box(x, y, z, 3 * s, 0.7 * s, 1.8 * s, PUFF[0]); b.box(x - 0.3 * s, y + 0.5 * s, z, 2 * s, 0.7 * s, 1.5 * s, PUFF[1]); b.box(x + 0.9 * s, y + 0.3 * s, z + 0.3 * s, 1.3 * s, 0.7 * s, 1.3 * s, PUFF[1]); b.box(x - 0.2 * s, y + 1.1 * s, z, 1.1 * s, 0.4 * s, 1 * s, PUFF[2]); };
@@ -53,16 +53,20 @@ export const sky: Place = {
   actors: [
     { // the whale: patched cloth over a wooden frame, with a long cabin below
       build(b) {
-        for (let i = 0; i < 16; i++) { const t = i / 15, w = 1.6, h = 2 + Math.sin(Math.min(1, t * 1.25) * Math.PI * 0.62) * 6.4 * (t > 0.8 ? 1 - (t - 0.8) * 1.4 : 1); b.box(11 - t * 24, -h / 2, 0, w + 0.05, h, h * 0.86, i % 4 === 1 ? '#7f93c4' : '#6e82b6'); b.box(11 - t * 24, -h / 2 - 0.05, 0.1, w + 0.05, h * 0.32, h * 0.88, '#d8cce0'); if (i % 3 === 0) b.box(11 - t * 24, h / 2, 0, 0.5, 0.5, 1.6, GOLD); }
+        for (let i = 0; i < 16; i++) { const t = i / 15, w = 1.6, h = 2 + Math.sin(Math.min(1, t * 1.25) * Math.PI * 0.62) * 6.4 * (t > 0.8 ? 1 - (t - 0.8) * 1.4 : 1); b.box(11 - t * 24, -h / 2, 0, w + 0.05, h, h * 0.86, i % 4 === 1 ? '#6a80c0' : '#566cae'); b.box(11 - t * 24, -h / 2 - 0.05, 0.1, w + 0.05, h * 0.32, h * 0.88, '#d8cce0'); if (i % 3 === 0) b.box(11 - t * 24, h / 2, 0, 0.5, 0.5, 1.6, GOLD); }
         b.box(-13.4, -2, 0, 1, 1.8, 6, '#d8cce0'); b.box(-8.6, 0.5, 3.4, 0.9, 1.1, 0.5, '#2c2a48'); b.box(-8.8, 1, 3.6, 0.4, 0.4, 0.4, '#f0f0ff'); b.box(-9.4, -0.9, 3.3, 2.4, 0.24, 0.6, '#2c2a48'); b.box(-7, -0.6, 3.5, 1, 0.5, 0.3, ROSE);
         b.box(1, -7.2, 0, 12, 1.8, 3, PLANK); b.box(1, -5.5, 0, 12.6, 0.4, 3.4, GOLD); for (let i = 0; i < 7; i++) b.glow(-4 + i * 1.7, -6.6, 1.5, 0.9, 0.8, 0.12, HONEY, i * 0.05); for (const x of [-4, 1, 6]) b.box(x, -5.2, 1, 0.24, 2.4, 0.24, PLANK); b.box(7.4, -6.8, 0, 1.4, 1.2, 1.2, GOLD);
         lamps(b, -8, -4.4, 3, 9, -3.4, 3, 12, 0.3, [HONEY, '#f0a070'], 1.2);
       },
-      move(o, s) { o.position.set(s.calm ? -30 : ((s.time * 1.6 + 60) % 170) - 85, 19 + (s.calm ? 0 : Math.sin(s.time * 0.35) * 0.9), -74); o.scale.x = -1; o.rotation.z = s.calm ? 0 : Math.sin(s.time * 0.35 + 1) * 0.04; o.scale.set(-1, 1, 1); }
+      move(o, s) { perch(o, s, (s.calm ? -9 : -9 + Math.sin(s.time * 0.07) * 5), 10.2 + (s.calm ? 0 : Math.sin(s.time * 0.35) * 0.6 + Math.sin(s.beat * Math.PI / 4) * 0.5 * s.party), 0.78); o.scale.x *= -1; o.rotation.z = s.calm ? 0 : Math.sin(s.time * 0.35 + 1) * 0.04; }
     },
     { // its tail and fins row with the bars
       build(b) { for (let i = 0; i < 5; i++) b.box(13 + i * 1.3, i * 0.6 - 0.6, 0, 1.5, 1.8 - i * 0.2, 2.2 - i * 0.2, '#6e82b6'); for (const z of [-1, 1]) for (let i = 0; i < 4; i++) b.box(19 + i * 0.7, 2 + i * 0.5, z * (1 + i * 0.9), 1.8, 0.6, 1.2, '#7f93c4'); for (let i = 0; i < 4; i++) b.box(-3 + i * 0.6, -3 - i * 0.7, 4 + i * 0.7, 3 - i * 0.4, 0.6, 1.4, '#7f93c4'); },
-      move(o, s) { o.position.set(s.calm ? -30 : ((s.time * 1.6 + 60) % 170) - 85, 19 + (s.calm ? 0 : Math.sin(s.time * 0.35) * 0.9), -74); o.scale.set(-1, 1, 1); o.rotation.z = s.calm ? 0 : Math.sin(s.beat * Math.PI / 4) * (0.05 + s.party * 0.05); }
+      move(o, s) { perch(o, s, (s.calm ? -9 : -9 + Math.sin(s.time * 0.07) * 5), 10.2 + (s.calm ? 0 : Math.sin(s.time * 0.35) * 0.6 + Math.sin(s.beat * Math.PI / 4) * 0.5 * s.party), 0.78); o.scale.x *= -1; o.rotation.z = s.calm ? 0 : Math.sin(s.beat * Math.PI / 4) * (0.05 + s.party * 0.1); }
+    },
+    { // in a chorus it blows a fountain of stars
+      build(b) { for (let i = 0; i < 26; i++) { const side = i % 2 ? 1 : -1, t = (i >> 1) / 12, x = side * t * 6.4 * (0.6 + (i % 3) * 0.2); b.glow(-4 + x, 4.4 + Math.sin(t * Math.PI * 0.82) * 5.6, (i % 3) - 1, 0.95 - t * 0.35, 0.95 - t * 0.35, 0.5, [HONEY, '#f4b0c0', '#c8e0f4'][i % 3], 0, 1); } for (let i = 0; i < 5; i++) b.glow(-4, 4 + i, 0, 0.7, 0.8, 0.5, '#ffe8c0', 0); },
+      move(o, s) { perch(o, s, (s.calm ? -9 : -9 + Math.sin(s.time * 0.07) * 5), 10.2 + (s.calm ? 0 : Math.sin(s.time * 0.35) * 0.6 + Math.sin(s.beat * Math.PI / 4) * 0.5 * s.party), 0.78); o.scale.x *= -1; o.scale.y *= Math.max(0.01, s.party) * (s.calm ? 1 : 1 + 0.08 * Math.sin(s.beat * Math.PI / 2)); o.visible = s.party > 0.03; }
     }
   ],
   folk: ['cloudlet', 'pilot', 'kite'], tints: ['#c8c4f0', '#f0c0c8', '#b8dce0', '#f0d8a8'],

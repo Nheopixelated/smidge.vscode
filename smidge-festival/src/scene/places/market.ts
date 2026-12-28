@@ -1,7 +1,7 @@
 // The night market: noodles, games and paper lanterns under a dusky sky, with a big wheel turning behind the roofs.
 import { cloudy, hash, type Builder } from './build';
 import { AMBER, awning, barrel, BEAM, bush, crate, CREAM, DARK, fence, hill, HONEY, house, lamps, lantern, PEACH, picture, pine, post, scatter, stall, stone, tree, tuft, WOOD } from './kit';
-import { tower, type Place } from './place';
+import { perch, tower, type Place } from './place';
 
 const ROSE = '#a34f62', MOSS = '#4b7466', PLUM = '#6a5096', STONE = '#6c6088', LEAF = ['#2f4a4c', '#3f625a', '#5a8268'] as const;
 const WALLS = ['#6a4a63', '#5b4a72', '#74525a', '#54506e'], ROOFS = [['#7f4458', '#97556a'], ['#4d4a78', '#625e90'], ['#6b4a3f', '#85604e']];
@@ -94,14 +94,19 @@ export const market: Place = {
   },
   actors: [
     { // the legs of the big wheel
-      build(b) { b.at(-27, -0.5, -80, () => { for (const s of [-1, 1]) for (let i = 0; i < 9; i++) b.box(s * (7 - i * 0.78), i * 1.55, 0, 0.9, 1.7, 0.9, '#6a5080'); b.box(0, 12.6, 0, 2, 2, 1.6, '#8a6a98'); b.box(0, 0, 0, 17, 1, 4, '#4a3860'); }); }
+      build(b) { for (const s of [-1, 1]) for (let i = 0; i < 9; i++) b.box(s * (7 - i * 0.78), i * 1.75 - 1, 0, 0.9, 1.9, 0.9, '#6a5080'); b.box(0, 13.6, 0, 2, 2, 1.6, '#8a6a98'); b.box(0, -1, 0, 17, 1.4, 4, '#4a3860'); },
+      move(o, s) { perch(o, s, -12.6, -2, 0.72, -77); }
     },
     { // and the wheel, with a lantern in every cabin
       build(b) {
-        for (let i = 0; i < 48; i++) { const a = (i / 48) * Math.PI * 2; b.box(Math.cos(a) * 12, Math.sin(a) * 12 - 0.4, 0, 1.3, 1.1, 0.8, i % 2 ? '#96648c' : '#7a5690'); if (i % 2) b.glow(Math.cos(a) * 11.2, Math.sin(a) * 11.2 - 0.2, 0.6, 0.45, 0.45, 0.3, i % 4 === 1 ? HONEY : '#ff9a6a', (i / 48) * 0.7); }
-        for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2; for (let r = 1; r < 11; r++) b.box(Math.cos(a) * r * 1.08, Math.sin(a) * r * 1.08 - 0.2, 0, 0.42, 0.42, 0.42, '#6a5080'); b.glow(Math.cos(a) * 13.4, Math.sin(a) * 13.4 - 0.9, 0.3, 1.7, 1.7, 1.5, [AMBER, '#ff8a5a', HONEY][i % 3], 0.05 + (i % 4) * 0.15); b.box(Math.cos(a) * 13.4, Math.sin(a) * 13.4 + 0.8, 0.3, 2, 0.4, 1.8, '#4a3860'); }
+        for (let i = 0; i < 48; i++) { const a = (i / 48) * Math.PI * 2; b.box(Math.cos(a) * 12, Math.sin(a) * 12 - 0.4, 0, 1.3, 1.1, 0.8, i % 2 ? '#96648c' : '#7a5690'); if (i % 2) b.glow(Math.cos(a) * 11.2, Math.sin(a) * 11.2 - 0.2, 0.6, 0.6, 0.6, 0.3, i % 4 === 1 ? HONEY : '#ff9a6a', (i / 48) * 0.6); }
+        for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2; for (let r = 1; r < 11; r++) b.box(Math.cos(a) * r * 1.08, Math.sin(a) * r * 1.08 - 0.2, 0, 0.42, 0.42, 0.42, '#6a5080'); b.glow(Math.cos(a) * 13.4, Math.sin(a) * 13.4 - 0.9, 0.3, 1.9, 1.9, 1.5, [AMBER, '#ff8a5a', HONEY][i % 3], 0.05 + (i % 4) * 0.12); b.box(Math.cos(a) * 13.4, Math.sin(a) * 13.4 + 1, 0.3, 2.2, 0.4, 1.8, '#4a3860'); }
       },
-      move(o, s) { o.position.set(-27, 13, -79); o.rotation.z = s.calm ? 0.2 : s.time * 0.07; }
+      move(o, s) { perch(o, s, -12.6, 8, 0.72); o.rotation.z = s.calm ? 0.2 : s.time * 0.09; }
+    },
+    { // in a chorus a big star of light opens in its middle and turns the other way
+      build(b) { for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2, far = i % 2 ? 6 : 9.4; for (let r = 1.4; r < far; r += 1) b.glow(Math.cos(a) * r, Math.sin(a) * r - 0.4, 0.9, 1.5 - r * 0.1, 1.5 - r * 0.1, 0.3, r > 5 ? AMBER : HONEY, 0, 0.9); } b.glow(0, -1.3, 1, 2.6, 2.6, 0.4, '#ffe6b0', 0); },
+      move(o, s) { perch(o, s, -12.6, 8, 0.72 * Math.max(0.01, s.party) * (s.calm ? 1 : 1 + 0.07 * Math.cos(s.beat * Math.PI / 2))); o.rotation.z = s.calm ? 0 : -s.time * 0.14; o.visible = s.party > 0.03; }
     }
   ],
   folk: ['puff', 'fan', 'scruff'], tints: ['#b5a9dc', '#d9b0c8', '#b0b8e6', '#e0c8a8'],

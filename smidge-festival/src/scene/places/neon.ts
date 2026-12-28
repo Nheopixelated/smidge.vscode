@@ -1,7 +1,7 @@
 // The rainy city: wet streets that carry the light of every sign, a train on a bridge, and a paper-thin jellyfish of light over the roofs.
 import { cloudy, hash, type Builder } from './build';
 import { awning, crate, CREAM, DARK, HONEY, house, lamps, picture, scatter } from './kit';
-import { tower, type Place } from './place';
+import { perch, tower, type Place } from './place';
 
 // Signs are softer than the notes on purpose
 const TEAL = '#4fa8b0', PINK = '#c0628e', LILAC = '#8f78c8', CORAL = '#d9785a', STEEL = '#4f5878', WALL = ['#3a3f60', '#443c62', '#34455f', '#4c3f58'];
@@ -65,10 +65,14 @@ export const neon: Place = {
     b.box(0, 7, -72, 200, 1.1, 4.4, '#454c74'); b.box(0, 8, -70, 200, 0.5, 0.3, '#5a628a'); for (let i = 0; i < 18; i++) if (i !== 8 && i !== 9) { b.box((i - 8.5) * 10, -0.5, -72, 1.8, 7.6, 2.4, '#3a4066'); b.glow((i - 8.5) * 10, 6.6, -69.8, 1, 0.24, 0.3, HONEY, 0.1); } // the bridge
   },
   actors: [
-    { build(b) { for (let k = 0; k < 6; k++) { const x = -k * 11; b.box(x, 0, 0, 10.4, 3.6, 3.2, '#8890b4'); b.box(x, 0.6, 1.62, 10.4, 0.5, 0.1, CORAL); b.box(x, 3.6, 0, 9.6, 0.4, 2.6, STEEL); for (let i = 0; i < 6; i++) b.glow(x - 4 + i * 1.6, 1.5, 1.6, 1.2, 1.3, 0.12, i % 3 === 1 ? '#ffc890' : '#ffe0b0', 0); } b.glow(5.3, 1.2, 0, 0.2, 0.8, 2, '#fff0c8', 0); }, move(o, s) { o.position.set(s.calm ? 60 : ((s.time * 17) % 330) - 110, 8, -72); } }, // the evening train
+    { build(b) { for (let k = 0; k < 6; k++) { const x = -k * 11; b.box(x, 0, 0, 10.4, 3.6, 3.2, '#8890b4'); b.box(x, 0.6, 1.62, 10.4, 0.5, 0.1, CORAL); b.box(x, 3.6, 0, 9.6, 0.4, 2.6, STEEL); for (let i = 0; i < 6; i++) b.glow(x - 4 + i * 1.6, 1.5, 1.6, 1.2, 1.3, 0.12, i % 3 === 1 ? '#ffc890' : '#ffe0b0', 0); } b.glow(5.3, 1.2, 0, 0.2, 0.8, 2, '#fff0c8', 0); }, move(o, s) { o.position.set(s.calm ? 26 : ((s.time * 17) % 230) - 80, 6.4, -72); o.scale.setScalar(0.8); } }, // the evening train
     { // the jellyfish: a big show of light above the roofs, floating with the bars
       build(b) { for (let i = 0; i < 6; i++) { const w = 11 * Math.sqrt(1 - (i / 6) ** 2); b.glow(0, i * 1.1, 0, w, 1.05, w * 0.6, i % 2 ? '#6a7cc0' : '#7f6ab8', 0.05 + i * 0.06, 0.72); } for (let i = 0; i < 9; i++) b.glow((i - 4) * 1.15, -0.6, 2.2, 0.6, 0.6, 0.4, '#b0a0e0', 0.1, 0.8); for (const s of [-1, 1]) b.glow(s * 1.7, 2, 3.1, 0.7, 1.2, 0.3, '#dce4ff', 0.02, 0.9); b.soft(() => { for (let i = 0; i < 6; i++) for (let k = 0; k < 7; k++) b.glow((i - 2.5) * 1.6 + Math.sin(k * 0.9 + i) * 0.5, -1.6 - k * 1.1, 0.6, 0.5, 0.9, 0.4, k % 2 ? '#6a9cc0' : '#9a7ac8', 0.1 + k * 0.08, 0.68 - k * 0.05); }); },
-      move(o, s) { const pump = s.calm ? 0 : Math.sin(s.beat * Math.PI / 4); o.position.set(-24 + (s.calm ? 0 : Math.sin(s.time * 0.1) * 3), 17 + pump * 0.7, -80); o.scale.set(1 + pump * 0.05, 1 - pump * 0.06, 1); }
+      move(o, s) { const pump = s.calm ? 0 : Math.sin(s.beat * Math.PI / 4), big = 0.74 + 0.14 * s.party; perch(o, s, -11.6 + (s.calm ? 0 : Math.sin(s.time * 0.1) * 1.6), 11 + s.party + pump * (0.4 + s.party * 0.6), big); o.scale.set(big * (1 + pump * (0.04 + s.party * 0.07)), big * (1 - pump * (0.05 + s.party * 0.07)), big); }
+    },
+    { // in a chorus rings of light spread out from it
+      build(b) { for (let i = 0; i < 28; i++) { const a = (i / 28) * Math.PI * 2; b.glow(Math.cos(a) * 11.4, Math.sin(a) * 9 + 1, -1, 1.1, 0.7, 0.3, i % 2 ? TEAL : PINK, 0, 1); if (i % 2) b.glow(Math.cos(a) * 14.6, Math.sin(a) * 11.6 + 1, -1, 0.7, 0.7, 0.3, '#b0a0e0', 0, 1); } },
+      move(o, s) { const big = 0.72 * Math.max(0.01, s.party) * (s.calm ? 1 : 1 + 0.08 * Math.sin(s.beat * Math.PI / 2)); perch(o, s, -11.6 + (s.calm ? 0 : Math.sin(s.time * 0.1) * 1.6), 11.6, big, -77); o.visible = s.party > 0.03; }
     }
   ],
   folk: ['boxbot', 'telly', 'brolly'], tints: ['#9aa8d8', '#d0a0c0', '#90c0c8', '#d8b898'],

@@ -4,10 +4,14 @@ import { noise, type Builder, type Paint } from './build';
 
 export type PlaceId = 'market' | 'forest' | 'neon' | 'toys' | 'castle' | 'sky' | 'street';
 // How awake and how loud everything is right now
-export interface Show { time: number; beat: number; wake: number; party: number; power: number; cheer: number; calm: boolean }
+export interface Show { time: number; beat: number; wake: number; party: number; power: number; cheer: number; calm: boolean; stage: boolean }
 export interface Actor { build(b: Builder): void; move?(o: THREE.Object3D, s: Show): void } // a big thing on the horizon that moves by itself
 export type FolkKind = 'puff' | 'fan' | 'scruff' | 'capling' | 'sprig' | 'moth' | 'boxbot' | 'telly' | 'brolly' | 'windup' | 'duckling' | 'knight' | 'imp' | 'ember' | 'bones' | 'cloudlet' | 'pilot' | 'kite' | 'alleycat' | 'rat' | 'hoodie';
 export interface Air { kind: 'drift' | 'rain' | 'rise' | 'fall'; colors: [string, string]; count: number; size: number }
+
+// Where a landmark stands. Beside the road only a narrow window above its far end is never hidden by houses, so it stands there,
+// next to the moon. In front of the singer's stage it moves out to the side instead
+export const perch = (o: THREE.Object3D, s: Show, x: number, y: number, size: number, z = -76) => { o.position.set(s.stage ? x + Math.sign(x) * 21 : x, s.stage ? y + 4 : y, z); o.scale.setScalar(size); };
 
 export interface Place {
   id: PlaceId;

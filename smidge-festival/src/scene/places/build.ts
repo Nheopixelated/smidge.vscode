@@ -30,7 +30,9 @@ export class Builder {
   private ox = 0; private oy = 0; private oz = 0; private cos = 1; private sin = 0; private scale = 1;
   private sway = 0;
   private seed = 1;
-  constructor(readonly fixed = false) {} // fixed: scenery on the horizon, which doesn't grow out of the ground as you come closer
+  // fixed: scenery on the horizon, which doesn't grow out of the ground as you come closer.
+  // star: a landmark. The haze leaves it alone, so you see what it does
+  constructor(readonly fixed = false, readonly star = false) {}
 
   random() { return (this.seed = (this.seed * 16807) % 2147483647) / 2147483647; }
   reseed(n: number) { this.seed = 1 + Math.floor(noise(n) * 2147483000); return this; }
@@ -63,7 +65,7 @@ export class Builder {
 
   private add(x: number, y: number, z: number, w: number, h: number, d: number, color: string, glow: number, strength: number, shade: number) {
     const s = this.scale, [px, pz] = this.spin(x * s, z * s);
-    this.boxes.push(this.ox + px, this.oy + y * s, this.oz + pz, w * s, h * s, d * s, rgb(color), this.cos, this.sin, glow, strength, this.sway, 0, shade, this.fixed ? 1 : 0);
+    this.boxes.push(this.ox + px, this.oy + y * s, this.oz + pz, w * s, h * s, d * s, rgb(color), this.cos, this.sin, glow, strength, this.sway, 0, shade, this.star ? 0.8 : this.fixed ? 1 : 0);
   }
   get count() { return this.boxes.length / SIZE; }
 

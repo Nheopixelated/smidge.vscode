@@ -1,7 +1,7 @@
 // What hangs, falls and flies in the air: fireflies, rain or leaves, birds, paper lanterns, and small fireworks far from the road.
 // Everything is worked out on the graphics card from a few numbers.
 import * as THREE from 'three';
-import { FOG, type WorldLight } from './paint';
+import { FOG, HUD, type WorldLight } from './paint';
 import { noise } from './places/build';
 import type { Air as Look } from './places/place';
 
@@ -27,7 +27,7 @@ export class Air {
   private first = 4; // the first pictures draw everything once, so nothing has to be prepared in the middle of a song
 
   constructor(light: WorldLight) {
-    this.own = { ...light, uShift: { value: 0 }, uKind: { value: 0 }, uSize: { value: 0.07 }, uOne: { value: new THREE.Color() }, uTwo: { value: new THREE.Color() }, uBird: { value: new THREE.Color() }, uExtra: { value: 0 }, uFloat: { value: 0 }, uBursts: { value: this.bursts } };
+    this.own = { ...light, uShift: { value: 0 }, uKind: { value: 0 }, uSize: { value: 0.07 }, uOne: { value: new THREE.Color() }, uTwo: { value: new THREE.Color() }, uBird: { value: new THREE.Color() }, uExtra: { value: 0 }, uFloat: { value: 0 }, uRise: { value: 0 }, uBursts: { value: this.bursts } };
     seeds(this.motes, MOTES, 1);
     const mesh = (g: THREE.InstancedBufferGeometry, vertexShader: string, fragmentShader: string, more = {}) => { const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: this.own, vertexShader, fragmentShader, ...more })); m.frustumCulled = false; this.object.add(m); return m; };
     const plain = `varying vec4 vColor; uniform float uMist; void main() { if (vColor.a < 0.02) discard; gl_FragColor = vec4(vColor.rgb, vColor.a * (1.0 - uMist));
@@ -52,15 +52,15 @@ export class Air {
     // Paper lanterns that people let go: with Smidge Power, and at the end of a great song
     const paper = from(new THREE.BoxGeometry(1, 1.25, 1)); seeds(paper, LANTERNS, 2000);
     this.lanterns = mesh(paper, `
-      attribute vec4 seed; uniform float uTime, uFloat, uExtra, uCalm, uShift; varying vec4 vColor; varying float vUp; ${FOG.vertex}
+      attribute vec4 seed; uniform float uFloat, uRise, uExtra, uCalm; varying vec4 vColor; varying float vUp; ${FOG.vertex}
       void main() {
-        float t = fract(seed.x + uTime * 0.055 * (0.8 + seed.w * 0.4) * (1.0 - uCalm)), side = seed.y > 0.5 ? 1.0 : -1.0;
-        vec3 c = vec3(side * (7.0 + uExtra + seed.z * seed.z * 34.0), 1.0 + t * 24.0, -14.0 - fract(seed.y * 2.0) * 58.0); c.x += sin(uTime * 0.4 * (1.0 - uCalm) + seed.w * 20.0) * 0.8;
-        float big = (0.45 + seed.w * 0.4) * smoothstep(seed.x * 0.5, seed.x * 0.5 + 0.5, uFloat) * smoothstep(0.0, 0.1, t) * (1.0 - smoothstep(0.85, 1.0, t));
+        float t = fract(seed.x * 0.62 + uRise * 0.05 * (0.8 + seed.w * 0.4)), side = seed.y > 0.5 ? 1.0 : -1.0, back = fract(seed.y * 2.0), away = 15.0 + back * back * 52.0;
+        vec3 c = vec3(side * (4.6 + uExtra + seed.z * away * 0.56), 0.4 + t * (5.5 + away * 0.16), 4.7 - away); c.x += sin(uRise * 0.5 + seed.w * 20.0) * 0.5 * (1.0 - uCalm);
+        float big = (0.42 + seed.w * 0.22 + away * 0.008) * smoothstep(seed.z * 0.35, seed.z * 0.35 + 0.4, uFloat) * smoothstep(0.0, 0.08, t) * (1.0 - smoothstep(0.9, 1.0, t));
         vec4 w = vec4(position * big + c, 1.0); vUp = position.y;
         vColor = vec4(mix(vec3(0.9, 0.34, 0.1), vec3(1.0, 0.62, 0.22), seed.w), 1.0);
         gl_Position = projectionMatrix * viewMatrix * w; fogged(w.xyz);
-      }`, `varying vec4 vColor; varying float vUp; ${FOG.fragment} void main() { vec3 c = vColor.rgb * (vUp > 0.5 ? 0.3 : vUp < -0.3 ? 1.15 : 0.8); gl_FragColor = vec4(mist(c), 1.0);
+      }`, `varying vec4 vColor; varying float vUp; ${FOG.fragment} ${HUD} void main() { vec3 c = vColor.rgb * (vUp > 0.45 || vUp < -0.55 ? 0.28 : vUp < -0.1 ? 1.25 : 0.9); gl_FragColor = vec4(mist(c) * quiet(), 1.0);
         #include <colorspace_fragment>
       }`);
 
@@ -96,6 +96,8 @@ export class Air {
   fireworks(n: number) { for (let i = 0; i < n; i++) this.waiting.push(0.1 + i * 0.55); }
 
   update(dt: number, amount: number, shift: number, extra: number, float: number, calm: boolean) {
+    if (this.float < 0.02 && float > 0) this.own.uRise.value = calm ? 6 : 0; // a new flight begins at the ground. Without movement they simply hang there
+    if (!calm) this.own.uRise.value += dt;
     this.motes.instanceCount = Math.round(this.count * amount);
     this.own.uShift.value = shift % 58; this.own.uExtra.value = extra;
     this.float += (float - this.float) * Math.min(1, dt * (float > this.float ? 2.2 : 0.5));
