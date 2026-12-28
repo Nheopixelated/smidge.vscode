@@ -139,6 +139,15 @@ body[data-place="lobby"] .card { break-inside: avoid; margin-bottom: 14px; }
 .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; display: grid; gap: 8px; min-width: 0; }
 .card.glow { border-color: var(--purple); box-shadow: 0 0 14px rgba(168, 85, 247, 0.2); }
 .card.wide { column-span: all; }
+/* The poster of the game. One pixel of the picture is always 3 on the screen, and a narrow card shows the part with Smidge */
+.poster { position: relative; display: block; width: calc(100% + 28px); height: 120px; margin: -12px -14px 2px; padding: 0; border: 0; border-radius: 11px 11px 0 0; overflow: hidden; background: #170d2c; }
+.poster > canvas { position: absolute; left: min(50% - 384px, 100% - 544px); top: 0; width: 768px; height: 120px; }
+.poster span { position: absolute; left: 14px; top: 14px; display: grid; gap: 6px; padding: 9px 11px; background: #170d2ce0; }
+.poster span canvas { height: 15px; }
+.poster:hover { background: #170d2c; } .poster:hover > canvas { filter: brightness(1.15); } .poster:focus-visible { outline-offset: -3px; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(70px, 1fr)); gap: 8px; }
+.tiles > div { padding: 7px 8px 8px; background: var(--bg); border-radius: 8px; line-height: 1.3; }
+.tiles b { display: block; font-size: 18px; color: var(--gold); } .tiles span { font-size: 12.5px; color: var(--soft); }
 .card.trouble { border-color: var(--red); }
 
 .list { list-style: none; padding: 0; display: grid; gap: 8px; }

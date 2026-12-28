@@ -74,14 +74,53 @@
   const HEART = ['.oo.oo.', 'owooooo', 'ooooooo', '.ooooo.', '..ooo..', '...o...'];
   const CUP = ['.oooooo.', 'oowoooDo', 'o.woooDo', 'oowooDoo', '..oooD..', '...oD...', '..oooD..', '.ooooDD.'];
 
+  // The festival at night, one square for one pixel: a road with notes, stalls, a big moon and Smidge dancing
+  const POSTER = { w: 256, h: 40 };
+  function poster() {
+    const canvas = el('canvas', { class: 'pixels', width: POSTER.w, height: POSTER.h, 'aria-hidden': 'true' });
+    const c = canvas.getContext('2d'), mid = POSTER.w / 2;
+    const r = (color, x, y, w, h = w) => { c.fillStyle = color; c.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); };
+    ['#241647', '#3b2263', '#63306f', '#93456f'].forEach((color, i) => { r(color, 0, i * 7, POSTER.w, 40); if (i) for (let x = i % 2; x < POSTER.w; x += 2) r(color, x, i * 7 - 1, 1); });
+    for (let i = 0; i < 60; i++) r('#fff0d2', (i * 89 + 13) % POSTER.w, (i * 37) % 15, 1); // stars
+    for (let y = -7; y <= 7; y++) { const half = Math.round(Math.sqrt(56 - y * y)); r('#ffe3a0', mid + 66 - half, 13 + y, half * 2 + 1, 1); }
+    r('#e8bf78', mid + 62, 9, 3); r('#e8bf78', mid + 69, 15, 4, 2);
+    for (let i = 0; i < 37; i++) { // houses with lit windows
+      const x = i * 7, h = 7 + ((i * 41) % 10);
+      r('#1c1136', x, 28 - h, 6, h);
+      for (let j = 2; j < h - 1; j += 3) r((i + j) % 3 ? '#38245c' : '#ffc95c', x + 1 + ((i + j) % 2) * 2, 28 - h + j, 1);
+    }
+    for (let x = 0; x < POSTER.w; x++) if (x % 9 === 4) r(['#ffc95c', '#ff6ec7', '#ff9a4a'][((x - 4) / 9) % 3], x, 19 + Math.round(Math.sin((x / 36) * Math.PI) ** 2 * 3), 2); // a string of lights
+    r('#170d2c', 0, 28, POSTER.w, 12);
+    for (let y = 24; y < 40; y++) { // the road comes towards you
+      const half = (y - 20) * 2.2;
+      r('#0b0716', mid - half, y, half * 2, 1);
+      for (let k = 0; k <= 4; k++) r(k % 4 ? '#4c3288' : '#a86aff', mid - half + (half * k) / 2, y, k % 4 ? 1 : 2, 1);
+    }
+    [[0, 36, '#ff6ec7'], [1, 31, '#ffc95c'], [2, 34, '#9dff5c'], [3, 29, '#4fd8ff'], [1, 26, '#ffc95c']].forEach(([lane, y, color]) => {
+      const half = (y - 20) * 2.2, wide = Math.max(3, half / 2 - 3);
+      r(color, mid - half + (half * lane) / 2 + 2, y, wide, y > 30 ? 3 : 2); r('#ffffff', mid - half + (half * lane) / 2 + 3, y, wide - 2, 1);
+    });
+    const x = mid + 34, y = 21; // Smidge in his wizard hat
+    r('#5b2a9a', x + 3, y - 7, 6, 3); r('#ffc95c', x + 8, y - 8, 2); r('#7a35c0', x + 2, y - 4, 9, 3); r('#ffc95c', x + 1, y - 2, 11, 1); r('#7a35c0', x - 2, y - 1, 17, 2);
+    r('#e0763f', x, y + 1, 13, 10); r('#f08a50', x, y + 1, 13, 2); r('#c4602e', x, y + 10, 13, 1);
+    r('#e0763f', x - 3, y + 1, 3, 2); r('#e0763f', x + 13, y - 1, 3, 2); // both arms up
+    r('#170d2c', x + 3, y + 4, 1, 3); r('#170d2c', x + 9, y + 4, 1, 3); r('#170d2c', x + 5, y + 8, 3, 1); r('#ff9aa8', x + 1, y + 7, 2, 1); r('#ff9aa8', x + 10, y + 7, 2, 1);
+    r('#a94c22', x + 2, y + 11, 3, 2); r('#a94c22', x + 8, y + 11, 3, 2);
+    return canvas;
+  }
+
   // ---------- NOW: the six questions ----------
   function festivalCard(f) {
-    return card('Smidge Festival', 'glow',
-      p('A 3D rhythm game. Pick a song in Song Select, or play Endless, where the music never stops. Smidge runs or sings along.'),
+    const name = ['SMIDGE', 'FESTIVAL'].map((word, i) => { const canvas = el('canvas', { class: 'pixels' }); window.pixelTitle(canvas, word, i ? '#FF6EC7' : '#FFC95C'); return canvas; });
+    const tile = (value, what) => el('div', null, el('b', null, value), el('span', null, what));
+    const tiles = [f.songs > 0 && tile(String(f.songs), f.songs === 1 ? 'song finished' : 'songs finished'), f.coins > 0 && tile(f.coins.toLocaleString('en-US'), f.coins === 1 ? 'Smidget' : 'Smidgets'),
+      f.streak > 0 && tile(f.streak === 1 ? '1 day' : `${f.streak} days`, 'daily streak')].filter(Boolean);
+    return card('', 'glow festival',
+      el('h2', null, el('button', { class: 'poster', 'data-act': 'poster', 'aria-label': 'Play Smidge Festival', onclick: () => act('festival') }, poster(), el('span', { 'aria-hidden': 'true' }, name))),
+      tiles.length > 0 ? el('div', { class: 'tiles' }, tiles) : p('A 3D rhythm game with 48 songs, and Endless, where the music never stops. Smidge runs or sings along.'),
+      tiles.length > 0 && !f.dailyDone && p(f.streak > 0 ? "Today's daily song keeps your streak alive." : "Today's daily song is waiting for you.", 'soft small'),
       el('p', { class: 'soft' }, 'Your keys: ', f.keys.map((k) => [el('code', null, k), ' ']), ' Smidge Power: ', el('code', null, f.boost)),
       f.best.length > 0 && p(`Endless best: ${f.best.map((b) => `${b.name} ${b.score.toLocaleString('en-US')}`).join(' · ')}`, 'soft small'),
-      f.songs > 0 && p(`Songs finished: ${f.songs}`, 'soft small'),
-      (f.coins > 0 || f.streak > 0) && p(`Smidgets: ${f.coins.toLocaleString('en-US')}${f.streak > 0 ? ` · Daily song streak: ${f.streak} day${f.streak === 1 ? '' : 's'}${f.dailyDone ? '' : ', today is still open'}` : ''}`, 'soft small'),
       row(button('Play', 'festival', undefined, 'main'), button('Change keys', 'festival', 'settings'), button('Open in browser', 'festivalBrowser', undefined, 'link')));
   }
 
