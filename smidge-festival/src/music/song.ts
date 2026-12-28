@@ -6,14 +6,16 @@ import { playBars, ringBars, vibeOf, type SongInfo } from './songs';
 
 export type StyleId =
   | 'electronic' | 'chiptune' | 'synthwave' | 'dance' | 'retro'
-  | 'futurebass' | 'disco' | 'dreampop' | 'edm' | 'boss' | 'cozy' | 'rock' | 'fantasy'
-  | 'eurodance' | 'hardcore' | 'dnb' | 'punk' | 'glitch' | 'blocks';
+  | 'futurebass' | 'disco' | 'skyline' | 'edm' | 'boss' | 'piano' | 'rock' | 'tavern'
+  | 'eurodance' | 'hardcore' | 'dnb' | 'punk' | 'glitch' | 'blocks' | 'drift' | 'trance';
 export type SectionKind = 'intro' | 'verse' | 'build' | 'chorus' | 'break' | 'breakdown' | 'climax' | 'outro'; // outro: the last chord of a picked song, ringing out
 
+// groovy = made for dancing, wild = as fast as it gets
+export type Mood = 'groovy' | 'wild';
 // What to write. Nothing means Endless with every style.
 export interface Plan {
   song?: SongInfo; // just this one song, with a real ending
-  vibe?: 'chill' | 'fast'; // Endless with only slow or only fast styles
+  vibe?: Mood; // Endless with only danceable or only very fast styles
   climb?: boolean; // Endless where every song is a little faster than the last
 }
 export type Part = 'kick' | 'snare' | 'hat' | 'openhat' | 'crash' | 'bass' | 'lead' | 'arp' | 'pad' | 'riser' | 'clap' | 'tom' | 'stab' | 'bell' | 'counter';
@@ -68,7 +70,6 @@ const MINOR = [0, 2, 3, 5, 7, 8, 10];
 const MAJOR = [0, 2, 4, 5, 7, 9, 11];
 const DORIAN = [0, 2, 3, 5, 7, 9, 10]; // minor, but brighter: funky
 const MIXOLYDIAN = [0, 2, 4, 5, 7, 9, 10]; // major with a bluesy top: rock
-const LYDIAN = [0, 2, 4, 6, 7, 9, 11]; // major with a raised fourth: magical
 const PHRYGIAN = [0, 1, 3, 5, 7, 8, 10]; // minor with a low second note: nervous
 const HARMONIC = [0, 2, 3, 5, 7, 8, 11]; // minor with a sharp edge: dangerous
 
@@ -136,20 +137,20 @@ export const STYLES: Record<StyleId, Style> = {
     arp: { shape: [0, 2, 4, 7, 4, 2, 7, 4], verse: 2, chorus: 1 },
     fills: ['s.s.ssss', 'ss.ss.ss'], roll: { part: 'snare', every: [4, 4, 2, 1] }, forms: ['classic', 'early', 'double'], lifts: [0, 1, 2]
   },
-  synthwave: {
-    name: 'Synthwave', bpm: [104, 112], scale: MINOR,
+  synthwave: { // a sports car at sunset: the bass never lets go
+    name: 'Turbo synthwave', bpm: [128, 136], scale: MINOR,
     verseChords: ['0526', '0656', '0036'], chorusChords: ['5602', '2653', '5026'], buildChords: '3566',
     verse: [
-      { kick: 'x.......x.......', snare: BACKBEAT, hat: 'x.o.x.o.x.o.x.o.', bass: '1.1.1.1.1.1.1.1.' },
-      { kick: 'x.......x.x.....', snare: BACKBEAT, hat: 'x.o.x.o.x.o.x.oo', bass: '1.111.111.111.11' }
+      { kick: FOUR, snare: BACKBEAT, hat: 'x.o.x.o.x.o.x.oo', bass: '1.111.111.111.11' },
+      { kick: 'x...x...x.x.x...', snare: BACKBEAT, hat: OFFBEAT, stab: 'x-....x-......x-', bass: '1.1.8.1.1.1.8.1.' }
     ],
     chorus: [
-      { kick: 'x.....x.x.......', snare: BACKBEAT, hat: SHIMMER, open: '..............x.', bass: '1.1.8.1.1.1.8.1.' },
-      { kick: FOUR, snare: BACKBEAT, hat: SHIMMER, open: '......x.......x.', bass: '1.181.181.181.8.' }
+      { kick: FOUR, snare: BACKBEAT, clap: BACKBEAT, hat: SHIMMER, open: OFFBEAT, stab: 'x--x--x-..x-..x-', bass: '1.181.181.181.8.' },
+      { kick: 'x...x...x...x.x.', snare: '....x.......x..o', hat: SHIMMER, open: OFFBEAT, stab: 'x-....x-..x-x-..', bass: '1.118.111.118.11' }
     ],
-    hooks: ['x-----x-x---x---', 'x---x-x-x--x--x-', 'x--x----x-x-x---'], tunes: ['x-----x-x---x---', 'x---x---x-------'],
+    hooks: ['x--x--x-x-x---x-', 'x-x---x-x--x--x-', 'x--x-x-x--x-x---'], tunes: ['x---x-x-x---x---', 'x-x---x-x-------'],
     arp: { shape: [0, 4, 7, 4, 9, 7, 4, 7], verse: 2, chorus: 1 },
-    fills: ['h.h.m.l.', 's.hhmmll'], roll: { part: 'snare', every: [4, 4, 2, 1] }, forms: ['classic', 'valley', 'story'], lifts: [0, 0, 2]
+    fills: ['h.hmm.ll', 's.hhmmll'], roll: { part: 'snare', every: [4, 4, 2, 1] }, forms: ['classic', 'valley', 'double'], lifts: [0, 1, 2]
   },
   dance: {
     name: 'Dance', bpm: [122, 126], scale: MINOR,
@@ -211,20 +212,20 @@ export const STYLES: Record<StyleId, Style> = {
     arp: { shape: [7, 4, 7, 9, 7, 4, 2, 4], verse: 0, chorus: 2 },
     fills: ['c.c.sscc', 'h.hmm.ll'], roll: { part: 'clap', every: [4, 4, 2, 2] }, forms: ['double', 'early', 'classic'], lifts: [0, 1, 2], rich: true
   },
-  dreampop: {
-    name: 'Dreamy synth-pop', bpm: [96, 104], scale: MAJOR,
-    verseChords: ['0233', '0353', '0513'], chorusChords: ['3045', '5304', '0413'], buildChords: '1354',
+  skyline: { // the opening song of a cartoon about flying: guitars, a galloping drummer and a lead that soars
+    name: 'Skyline pop', bpm: [154, 160], scale: MAJOR,
+    verseChords: ['0425', '5304', '0354'], chorusChords: ['3425', '5340', '3450'], buildChords: '1354',
     verse: [
-      { kick: 'x.......x.......', snare: '....o.......o...', hat: 'x.o.x.o.x.o.x.o.', bass: '1-----1-1-----5-' },
-      { kick: 'x.....x.........', snare: '....o.......o...', hat: 'o.x.o.x.o.x.o.x.', bass: '1-------5---1-n-' }
+      { kick: 'x.......x.x.....', snare: BACKBEAT, hat: EIGHTHS, stab: 'x-x-..x-x-..x-x-', bass: '1.1.1.1.1.1.1.5.' },
+      { kick: 'x.....x.x.......', snare: '....x.......x..o', hat: 'x.x.x.xxx.x.x.xx', stab: 'x-----x-..x-x---', bass: '1.1.1.1.5.5.n.n.' }
     ],
     chorus: [
-      { kick: 'x.....x.x.......', snare: BACKBEAT, hat: SHIMMER, open: '......o.......o.', bass: '1-1-1-1-1-1-1-1-' },
-      { kick: 'x.......x.x.....', snare: BACKBEAT, clap: '............o...', hat: SHIMMER, open: '..............x.', bass: '1-1-1-5-1-1-1-n-' }
+      { kick: 'x.x...x.x.x.....', snare: BACKBEAT, hat: SILENT, open: FOUR, stab: 'x-----x-x---x-x-', bass: '1.1.8.1.1.1.5.8.' },
+      { kick: 'x...x...x...x.x.', snare: OFFBEAT, hat: SILENT, open: FOUR, stab: 'x---x---x-x-x---', bass: '1.1.1.1.5.5.8.n.' } // a snare after every beat: twice the hurry
     ],
-    hooks: ['x-----x---x-x---', 'x---x---x-x-x---', 'x-x-x-----x-x---'], tunes: ['x-------x---x---', 'x-----x-x-------'],
-    arp: { shape: [0, 4, 7, 8, 9, 8, 7, 4], verse: 2, chorus: 1 },
-    fills: ['s...s.s.', 'h...m.l.'], roll: { part: 'tom', every: [8, 4, 4, 2] }, forms: ['story', 'valley', 'classic'], lifts: [0, 0, 2], rich: true, bells: true
+    hooks: ['x--x--x-x-x-x---', 'x-x-x-x---x-x-x-', 'x---x-x-x-x-x-x-'], tunes: ['x-x-x---x-x-----', 'x---x-x-x---x---'],
+    arp: { shape: [0, 4, 7, 9, 7, 4, 8, 7], verse: 0, chorus: 2 },
+    fills: ['s.sshhml', 'sshhmmll'], roll: { part: 'snare', every: [4, 4, 2, 1] }, forms: ['double', 'classic', 'story'], lifts: [1, 2], bells: true, guitar: true
   },
   edm: {
     name: 'Festival EDM', bpm: [127, 132], scale: MINOR,
@@ -256,20 +257,20 @@ export const STYLES: Record<StyleId, Style> = {
     arp: { shape: [0, 2, 4, 7, 9, 7, 4, 2], verse: 2, chorus: 1 },
     fills: ['hhmmllss', 's.ssh.ll'], roll: { part: 'snare', every: [4, 2, 2, 1] }, forms: ['early', 'double', 'story'], lifts: [1, 2]
   },
-  cozy: {
-    name: 'Cozy electronic', bpm: [84, 92], scale: MAJOR,
-    verseChords: ['0514', '0234', '1405'], chorusChords: ['3210', '3425', '0314'], buildChords: '1134',
+  piano: { // a piano that can't sit still, claps and a bouncing bass
+    name: 'Piano house', bpm: [124, 130], scale: MAJOR,
+    verseChords: ['0514', '5304', '1405'], chorusChords: ['3425', '3045', '0534'], buildChords: '1134',
     verse: [
-      { kick: 'x.........x.....', snare: '....o.......o...', hat: 'x.o.x.o.x.o.x.oo', bass: '1---..1-5-----n-' },
-      { kick: 'x.....x.........', snare: '....o.......o...', hat: 'o.x.o.x.o.x.o.x.', stab: '......x-......x-', bass: '1-----..1---5---' }
+      { kick: FOUR, clap: BACKBEAT, hat: OFFBEAT, stab: 'x..x..x...x..x..', bass: '..1-..1-..8-..5-' },
+      { kick: FOUR, clap: BACKBEAT, hat: 'o.x.o.x.o.x.o.xx', stab: '..x..x..x..x..x.', bass: '1..1..8-..1-5-n-' }
     ],
     chorus: [
-      { kick: 'x.....x...x.....', snare: BACKBEAT, hat: 'x.oox.o.x.oox.o.', stab: '..x-......x-....', bass: '1-..1-1-5---1-n-' },
-      { kick: 'x..x....x.x.....', snare: BACKBEAT, hat: 'x.o.x.oox.o.x.oo', stab: '....x-......x-..', bass: '1--1..1-5--5..n-' }
+      { kick: FOUR, snare: BACKBEAT, clap: BACKBEAT, hat: SHIMMER, open: OFFBEAT, stab: 'x..x..x.x..x..x.', bass: '1.8.1.881.8.5.8n' },
+      { kick: 'x...x...x...x..o', snare: BACKBEAT, clap: BACKBEAT, hat: 'x.oox.oox.oox.oo', open: OFFBEAT, stab: 'x.x..x.xx.x..x..', bass: '..11..18..11..n8' }
     ],
-    hooks: ['x--x--x---x-x---', 'x-x-x---x--x--x-', 'x---x-xx--x-x---'], tunes: ['x-----x-x---x---', 'x---x---x-------'],
-    arp: { shape: [0, 4, 7, 9, 7, 4, 8, 7], verse: 4, chorus: 2 },
-    fills: ['....s.ss', 's...h.m.'], roll: { part: 'tom', every: [8, 4, 4, 2] }, forms: ['story', 'classic'], lifts: [0], rich: true, bells: true
+    hooks: ['x-x--x--x-x-x---', 'x--x-x--x--x--x-', '..x-x-xx--x-x---'], tunes: ['x-x---x-..x-x---', 'x--x--x-x-------'],
+    arp: { shape: [0, 4, 7, 9, 7, 4, 8, 7], verse: 0, chorus: 2 },
+    fills: ['c.c.sscc', 's..s..ss'], roll: { part: 'clap', every: [4, 4, 2, 2] }, forms: ['valley', 'classic', 'double'], lifts: [0, 1, 2], rich: true, bells: true
   },
   rock: {
     name: 'Arcade rock', bpm: [132, 142], scale: MIXOLYDIAN,
@@ -286,20 +287,20 @@ export const STYLES: Record<StyleId, Style> = {
     arp: { shape: [0, 4, 7, 4, 0, 4, 7, 4], verse: 0, chorus: 2 },
     fills: ['sshhmmll', 's.shhml.'], roll: { part: 'tom', every: [4, 4, 2, 1] }, forms: ['double', 'early', 'classic'], lifts: [0, 1, 2], guitar: true
   },
-  fantasy: {
-    name: 'Fantasy', bpm: [94, 104], scale: LYDIAN,
-    verseChords: ['0104', '0410', '5401'], chorusChords: ['0154', '1045', '4150'], buildChords: '5514',
+  tavern: { // everybody on the tables: a fiddle, stomping feet and a guitar that gallops
+    name: 'Tavern stomp', bpm: [138, 146], scale: DORIAN,
+    verseChords: ['0060', '0603', '0630'], chorusChords: ['2630', '0236', '0263'], buildChords: '3366',
     verse: [
-      { kick: 'x.......x.......', hat: 'o.o.x.o.o.o.x.o.', tom: '......l.....m.h.', bass: '1-------5-------' },
-      { kick: 'x.....x.........', hat: 'x..ox..ox..ox..o', tom: '...m......l.h...', bass: '1-----5-8-----5-' }
+      { kick: 'x.......x.......', clap: BACKBEAT, hat: 'x.oox.oox.oox.oo', tom: 'l..ll..ll..ll..m', bass: '1-111-111-111-5-' },
+      { kick: FOUR, clap: BACKBEAT, hat: OFFBEAT, stab: 'x-x-..x-x-x-....', bass: '1-5-1-5-1-5-8-n-' }
     ],
     chorus: [
-      { kick: 'x.....x.x.......', snare: '....o.......o.o.', hat: 'x.oox.oox.oox.oo', tom: 'l.....m...l...h.', bass: '1---5---8---5---' },
-      { kick: 'x..x..x.x..x..x.', snare: '....o.......o...', hat: 'x.oox.oox.oox.oo', tom: '..........h.m.l.', bass: '1--5--8-1--5--8-' }
+      { kick: 'x...x...x...x.x.', snare: BACKBEAT, clap: BACKBEAT, hat: 'x.xxx.xxx.xxx.xx', open: '......x.......x.', stab: 'x-xxx-x-x-xxx-x-', bass: '1-111-111-181-5-' },
+      { kick: 'x.xxx...x.xxx...', snare: '....x.......x..o', hat: 'x.xxx.xxx.xxx.xx', tom: '..............hm', stab: 'x---x-x-x-x-x---', bass: '1-181-181-185-n-' }
     ],
-    hooks: ['x--xx-x-x---x---', 'x---x--xx-x-x---', 'x--x--x-x--xx---'], tunes: ['x---x-x-x-------', 'x--x--x-----x---'],
-    arp: { shape: [0, 4, 7, 8, 9, 7, 4, 7], verse: 2, chorus: 1 },
-    fills: ['l.l.m.hh', 'h.hm.ml.'], roll: { part: 'tom', every: [8, 4, 4, 2] }, forms: ['story', 'classic', 'valley'], lifts: [0, 2], bells: true
+    hooks: ['x-x-xxx-x-x-xxx-', 'xxx-x-x-xxx-x---', 'x-xxx-x-x-x-x---'], tunes: ['x-x-x-x-x---x---', 'x--x--x-x-x-x---'],
+    arp: { shape: [0, 4, 7, 4, 9, 7, 4, 7], verse: 0, chorus: 2 },
+    fills: ['l.llm.hh', 'hhmmllss'], roll: { part: 'tom', every: [4, 4, 2, 1] }, forms: ['early', 'double', 'classic'], lifts: [1, 2], bells: true, guitar: true
   },
   eurodance: { // long-short-short bass, like a galloping horse, under bright brass
     name: 'Turbo eurodance', bpm: [154, 162], scale: MINOR,
@@ -390,6 +391,36 @@ export const STYLES: Record<StyleId, Style> = {
     hooks: ['x-x-x-x-x---x---', 'x---x---x-x-x-x-', 'x-x-xx--x-x-x---'], tunes: ['x---x---x---x---', 'x-x-x---x---x---'],
     arp: { shape: [0, 4, 7, 4, 9, 7, 4, 7], verse: 4, chorus: 2 },
     fills: ['s.s.h.l.', 'h.hhm.l.', 'cc.cc.s.'], roll: { part: 'clap', every: [4, 4, 2, 2] }, forms: ['classic', 'double', 'early'], lifts: [1, 2], bells: true
+  },
+  drift: { // a parking garage at midnight: a cowbell riff, a broken bass and tires
+    name: 'Midnight drift', bpm: [142, 150], scale: PHRYGIAN,
+    verseChords: ['0000', '0010', '0060'], chorusChords: ['0015', '0056', '0016'], buildChords: '0011',
+    verse: [ // half as fast, heavy
+      { kick: 'x.....x...x.....', snare: HALFTIME, hat: 'x.x.x.xxx.x.xxxx', bass: '1-----1---1---n-' },
+      { kick: 'x..x......x..x..', snare: HALFTIME, clap: HALFTIME, hat: 'x.xxx.x.x.xxx.xx', bass: '1--1------1--5--' }
+    ],
+    chorus: [
+      { kick: FOUR, snare: BACKBEAT, clap: BACKBEAT, hat: 'x.xxx.xxx.xxx.xx', open: OFFBEAT, stab: 'x-..........x-..', bass: '1--1--1-1--1--n-' },
+      { kick: 'x...x...x..xx...', snare: BACKBEAT, clap: '....x.......x.oo', hat: 'xxx.xxx.xxx.xxxx', open: OFFBEAT, stab: 'x-....x-........', bass: '1-1--1--1-1--5n-' }
+    ],
+    hooks: ['x--x--x-x--x-xx-', 'x-x--x-x-x--x-x-', 'x--x--x--x--xxx-'], tunes: ['x--x--x---------', 'x-x--x--x-------'],
+    arp: { shape: [0, 7, 0, 8, 7, 0, 4, 7], verse: 0, chorus: 2 },
+    fills: ['s.ssc.cc', 'c..c.ccc'], roll: { part: 'snare', every: [4, 2, 2, 1] }, forms: ['valley', 'early', 'double'], lifts: [0, 1]
+  },
+  trance: { // hands in the air at sunrise
+    name: 'Sunrise trance', bpm: [136, 140], scale: MINOR,
+    verseChords: ['0055', '0536', '0356'], chorusChords: ['5602', '0562', '3526'], buildChords: '3566',
+    verse: [
+      { kick: FOUR, clap: BACKBEAT, hat: OFFBEAT, bass: '.111.111.111.111' },
+      { kick: FOUR, clap: BACKBEAT, hat: 'o.x.o.x.o.x.o.xo', stab: 'x..x..x...x.x...', bass: '..11..11..11..18' }
+    ],
+    chorus: [
+      { kick: FOUR, snare: BACKBEAT, clap: BACKBEAT, hat: SHIMMER, open: OFFBEAT, stab: 'x..x..x.x..x..x.', bass: '.111.111.111.118' },
+      { kick: FOUR, snare: BACKBEAT, clap: BACKBEAT, hat: 'x.oox.oox.oox.oo', open: OFFBEAT, stab: 'x.x..x..x.x..x..', bass: '.118.111.118.1n8' }
+    ],
+    hooks: ['x---x--x--x-x-x-', 'x-x-x--x-x-x--x-', 'x--x-x-x--x-x-x-'], tunes: ['x---x---x-x-x---', 'x-----x-x---x---'],
+    arp: { shape: [0, 4, 7, 4, 9, 7, 11, 7], verse: 2, chorus: 1 },
+    fills: ['s.s.ssss', 'c.cc.ccc'], roll: { part: 'snare', every: [4, 4, 2, 1] }, forms: ['valley', 'classic', 'double'], lifts: [0, 1, 2]
   }
 };
 
@@ -434,8 +465,8 @@ function pickedForm(rng: Rng, phrases: number): [SectionKind, number][] {
 }
 
 const ENDINGS = ['x---x---x-------', 'x-x-x---x-------', 'x--x--x-x-------'];
-const FIRST = ['Neon', 'Cursed', 'Midnight', 'Turbo', 'Pixel', 'Lunar', 'Haunted', 'Sugar', 'Electric', 'Cosmic', 'Velvet', 'Wobbly', 'Golden', 'Sleepy', 'Thunder', 'Crystal', 'Runaway', 'Paper'];
-const SECOND = ['Mushroom', 'Token', 'Wizard', 'Castle', 'Joystick', 'Moonwalk', 'Hammer', 'Lantern', 'Dungeon', 'Highway', 'Potion', 'Ghost', 'Comet', 'Teapot', 'Dragon', 'Arcade', 'Parade', 'Rooftop'];
+const FIRST = ['Neon', 'Cursed', 'Midnight', 'Turbo', 'Pixel', 'Lunar', 'Haunted', 'Sugar', 'Electric', 'Cosmic', 'Velvet', 'Wobbly', 'Golden', 'Daring', 'Thunder', 'Crystal', 'Runaway', 'Paper'];
+const SECOND = ['Mushroom', 'Token', 'Wizard', 'Castle', 'Joystick', 'Moonwalk', 'Hammer', 'Lantern', 'Dungeon', 'Highway', 'Potion', 'Ghost', 'Comet', 'Rocket', 'Dragon', 'Arcade', 'Parade', 'Rooftop'];
 
 interface MelodyNote { step: number; len: number; degree: number }
 interface Song {
@@ -553,7 +584,7 @@ function writeVerse(rng: Rng, motif: MelodyNote[], rhythms: string[], chords: nu
 const speed = (id: StyleId) => (STYLES[id].bpm[0] + STYLES[id].bpm[1]) / 2;
 
 // The styles that suit a vibe, or all of them
-const stylesFor = (vibe?: 'chill' | 'fast') => (Object.keys(STYLES) as StyleId[]).filter((id) => !vibe || vibeOf(speed(id)) === vibe);
+const stylesFor = (vibe?: Mood) => (Object.keys(STYLES) as StyleId[]).filter((id) => !vibe || vibeOf(speed(id)) === vibe);
 
 // The biggest speed change that could happen from one style to the next
 const biggestJump = (from: StyleId, to: StyleId) => {
@@ -604,10 +635,9 @@ function nextKey(rng: Rng, before: Song | null, scale: number[]): number {
 }
 
 // Endless with Speed climb: every song is a little faster, until it can't get much faster.
-function climbTo(index: number, vibe?: 'chill' | 'fast'): number {
+function climbTo(index: number, vibe?: Mood): number {
   const speeds = stylesFor(vibe).flatMap((id) => STYLES[id].bpm);
-  const first = vibe ? Math.min(...speeds) : 100;
-  return Math.min(200, Math.max(...speeds), first + index * (vibe === 'chill' ? 4 : 6));
+  return Math.min(200, Math.max(...speeds), Math.min(...speeds) + index * (vibe === 'groovy' ? 4 : 6));
 }
 // The style that feels at home at this speed. If several do, the one not heard for the longest time.
 function styleNear(rng: Rng, bpm: number, styles: StyleId[], heard: StyleId[]): StyleId {

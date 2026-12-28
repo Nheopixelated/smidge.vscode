@@ -23,9 +23,9 @@ const songs = (seed: number, count: number): Section[][] => {
 const chordsOf = (list: Section[], kind: string) => list.find((s) => s.kind === kind)!.harmony.slice(0, 4).map((b) => b.chord).join('');
 const hookOf = (list: Section[]) => list.find((s) => s.kind === 'chorus')!.events.filter((e) => e.part === 'lead' && e.step < 64).map((e) => e.step).join(' ');
 
-test('there are 19 styles, and each has complete, well-formed parts', () => {
-  expect(IDS.length).toBe(19);
-  expect(new Set(IDS.map((id) => STYLES[id].name)).size).toBe(19);
+test('there are 21 styles, and each has complete, well-formed parts', () => {
+  expect(IDS.length).toBe(21);
+  expect(new Set(IDS.map((id) => STYLES[id].name)).size).toBe(21);
   for (const id of IDS) {
     const s = STYLES[id];
     expect(s.verse.length).toBeGreaterThanOrEqual(2);

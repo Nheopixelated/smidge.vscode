@@ -11,12 +11,12 @@ import { toys } from './toys';
 
 export const PLACES: Record<PlaceId, Place> = { market, forest, neon, toys, castle, sky, street };
 export const PLACE_OF: Record<StyleId, PlaceId> = {
-  cozy: 'market', disco: 'market', dance: 'market',
-  fantasy: 'forest', dreampop: 'forest',
-  synthwave: 'neon', electronic: 'neon', dnb: 'neon',
+  piano: 'market', disco: 'market', dance: 'market',
+  tavern: 'forest',
+  synthwave: 'neon', electronic: 'neon', dnb: 'neon', drift: 'neon',
   blocks: 'toys', chiptune: 'toys', retro: 'toys',
   boss: 'castle', hardcore: 'castle', glitch: 'castle',
-  futurebass: 'sky', eurodance: 'sky', edm: 'sky',
+  futurebass: 'sky', eurodance: 'sky', edm: 'sky', skyline: 'sky', trance: 'sky',
   rock: 'street', punk: 'street'
 };
 export type { Place, PlaceId, Show } from './place';
