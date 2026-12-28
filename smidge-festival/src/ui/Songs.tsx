@@ -48,10 +48,13 @@ export const SongsScreen = ({ game }: { game: Game }) => {
     const box = list.current!, card = box.querySelector<HTMLElement>('[aria-current]');
     if (!card) return;
     card.focus({ preventScroll: true });
-    return glide(box, card.offsetTop + card.offsetHeight / 2 - box.clientHeight / 2, jump === 0);
+    const to = card.offsetTop + card.offsetHeight / 2 - box.clientHeight / 2, round = lap(box);
+    // On the endless wheel the same song is there three times. Roll to the nearest one
+    const places = [to, to - round, to + round].filter((x) => x === to || (x >= 0 && x <= box.scrollHeight - box.clientHeight));
+    return glide(box, places.sort((a, b) => Math.abs(a - box.scrollTop) - Math.abs(b - box.scrollTop))[0], jump === 0);
   }, [jump]);
   useLayoutEffect(() => {
-    const box = list.current!, turn = () => bend(box);
+    const box = list.current!, turn = () => { if (!rolling) stay(box); bend(box); };
     const size = new ResizeObserver(turn);
     size.observe(box);
     box.addEventListener('scroll', turn, { passive: true });
@@ -135,11 +138,11 @@ export const SongsScreen = ({ game }: { game: Game }) => {
         <button className="play-song" onClick={play} aria-label={`Play ${marked.title} on ${RULES[level].name}`}><svg viewBox="0 0 5 7" aria-hidden="true" shapeRendering="crispEdges"><path d="M0 0h1v1h1v1h1v1h1v1h-1v1h-1v1h-1v1h-1z" fill="currentColor" /></svg><PixelText text="Play" /></button>
       </div>}
       <div className="wheel">
-        <div className="song-list" ref={list} role="group" aria-label="Songs">
-          {songs.map((s) => (
-            <SongCard key={s.id} song={s} level={levelOf(s.id, level)} daily={s.id === daily} five={fifthLane} best={bestOf(s)} on={s.id === at}
+        <div className={songs.length < ENDLESS ? 'song-list' : 'song-list endless-wheel'} ref={list} role="group" aria-label="Songs">
+          {(songs.length < ENDLESS ? [1] : [0, 1, 2]).flatMap((copy) => songs.map((s) => (
+            <SongCard key={`${copy} ${s.id}`} copy={copy !== 1} song={s} level={levelOf(s.id, level)} daily={s.id === daily} five={fifthLane} best={bestOf(s)} on={s.id === at}
               onPick={(again) => { if (again || s.id === at) return play(); game.click(); goTo(s.id); }} />
-          ))}
+          )))}
           {!songs.length && <p className="tip">There are no {speed} songs yet. Choose another speed above.</p>}
         </div>
       </div>
@@ -151,18 +154,28 @@ export const SongsScreen = ({ game }: { game: Game }) => {
   );
 };
 
+// With this many songs or more the wheel goes round without an end: the list is there three times, and you are always in the middle one
+const ENDLESS = 11;
+let rolling = false;
+const lap = (box: HTMLElement) => { const n = box.children.length; return n >= ENDLESS * 3 ? (box.children[n / 3] as HTMLElement).offsetTop - (box.children[0] as HTMLElement).offsetTop : 0; };
+function stay(box: HTMLElement) {
+  const round = lap(box), middle = box.scrollTop + box.clientHeight / 2;
+  if (round && middle < round) box.scrollTop += round; else if (round && middle >= round * 2) box.scrollTop -= round;
+}
+
 // Rolls the list until a place is in the middle. Answers how to stop it
 function glide(box: HTMLElement, to: number, atOnce: boolean) {
   const from = box.scrollTop, start = performance.now();
   if (atOnce || calm.matches) { box.scrollTop = to; return; }
   let frame = 0;
+  rolling = true;
   const step = () => {
     const part = Math.min(1, (performance.now() - start) / 190);
     box.scrollTop = from + (to - from) * (1 - (1 - part) ** 3);
-    if (part < 1) frame = requestAnimationFrame(step);
+    if (part < 1) frame = requestAnimationFrame(step); else stop();
   };
+  const stop = () => { cancelAnimationFrame(frame); if (rolling) { rolling = false; stay(box); } };
   frame = requestAnimationFrame(step);
-  const stop = () => cancelAnimationFrame(frame);
   box.addEventListener('wheel', stop, { once: true, passive: true }); // your hand is stronger
   return () => { stop(); box.removeEventListener('wheel', stop); };
 }
@@ -212,7 +225,8 @@ function Marked({ song, level, daily, five, best, turning }: Shown & { turning: 
   );
 }
 
-function SongCard({ song, level, daily, five, best, on, onPick }: Shown & { on: boolean; onPick: (again: boolean) => void }) {
+// copy: only there to fill the endless wheel, so keys and screen readers skip it
+function SongCard({ song, level, daily, five, best, on, copy, onPick }: Shown & { on: boolean; copy: boolean; onPick: (again: boolean) => void }) {
   const length = minutes(song.seconds);
   const score = best && best.score.toLocaleString('en-US');
   const grade = best && gradeOf(best.accuracy);
@@ -220,7 +234,7 @@ function SongCard({ song, level, daily, five, best, on, onPick }: Shown & { on: 
   const four = five && lanesFor(five, song) === 4;
   const none = five && !four ? 'Not played with 5 lanes yet' : 'Not played yet';
   return (
-    <button className="song" aria-current={on || undefined} data-first={on || undefined} tabIndex={on ? 0 : -1} style={{ '--song': coverColor(song.id) } as CSSProperties}
+    <button className={on ? 'song on' : 'song'} aria-hidden={copy || undefined} aria-current={(on && !copy) || undefined} data-first={(on && !copy) || undefined} tabIndex={on && !copy ? 0 : -1} style={{ '--song': coverColor(song.id) } as CSSProperties}
       aria-label={`${song.title}, level ${level}, ${daily ? 'daily song, ' : ''}${song.kind ? 'famous, ' : ''}${madeBy(song)}, ${song.bpm} BPM, ${length}. ${best ? `Best ${score}, grade ${grade}${best.full ? (allPerfect(best) ? ', all perfect' : ', full combo') : ''}` : none}${four ? '. Only 4 lanes in this song' : ''}`}
       onClick={(e) => onPick(e.detail > 1)}>
       <span className="song-face">

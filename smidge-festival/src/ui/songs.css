@@ -42,6 +42,7 @@
 /* The wheel. Cards run out of the picture on the right. The marked one is a cream ticket that sticks out */
 .wheel { container-type: size; min-width: 0; justify-self: end; width: min(100%, clamp(430px, 43vw, 860px)); }
 .song-list { position: relative; height: 100%; overflow: hidden auto; padding: calc(50cqh - 38px) 0 calc(50cqh - 38px) 40px; display: grid; grid-auto-rows: 68px; gap: 9px; scrollbar-width: none; }
+.song-list.endless-wheel { padding-block: 0; }
 .song { position: relative; display: block; min-width: 0; height: 68px; outline: 0; }
 .song-face { height: 100%; display: flex; align-items: center; gap: 14px; padding-right: 16px; background: var(--plum); box-shadow: -6px 0 var(--song), 0 4px var(--drop), -6px 4px var(--drop); transition: transform 0.1s steps(3); }
 .song .cover { flex: none; width: 64px; height: 64px; margin-left: 2px; }
@@ -49,8 +50,8 @@
 .song-level { flex: none; width: 52px; align-self: stretch; margin: 4px -12px 4px 0; display: grid; align-content: center; justify-items: center; gap: 6px; background: var(--night); color: var(--level); font-size: 20px; } .song-level small { font-size: 13px; line-height: 1; color: var(--muted); }
 .song .grade { flex: none; display: grid; font-size: 20px; } .song .grade-S { color: var(--gold); }
 .song:hover .song-face { background: var(--raised); transform: translateX(-10px); }
-.song[aria-current] { z-index: 1; } .song[aria-current] .song-face { margin-block: -5px; height: 78px; background: var(--cream); color: var(--ink); transform: translateX(-28px); margin-right: -28px; padding-right: 44px; box-shadow: -8px 0 var(--song), 0 6px var(--drop), -8px 6px var(--drop); }
-.song[aria-current] :is(.song-title small, .grade) { color: var(--paper-soft); } .song[aria-current] .daily { color: var(--cream); } .song[aria-current] .song-title .pixel-shadow, .song[aria-current] .grade .pixel-shadow { display: none; }
+.song.on { z-index: 1; } .song.on .song-face { margin-block: -5px; height: 78px; background: var(--cream); color: var(--ink); transform: translateX(-28px); margin-right: -28px; padding-right: 44px; box-shadow: -8px 0 var(--song), 0 6px var(--drop), -8px 6px var(--drop); }
+.song.on :is(.song-title small, .grade) { color: var(--paper-soft); } .song.on .daily { color: var(--cream); } .song.on .song-title .pixel-shadow, .song.on .grade .pixel-shadow { display: none; }
 .song:focus-visible .song-face { outline: 3px solid var(--gold); outline-offset: 0; }
 
 .songs-foot .hints { display: flex; flex-wrap: wrap; gap: var(--s1) var(--s3); font-size: var(--small); color: var(--muted); }
@@ -60,7 +61,7 @@
 /* ---------- Sizes ---------- */
 @media (min-width: 1700px) and (min-height: 900px) {
   .songs { --cover: 320px; } .songs-bar { min-height: 86px; } .songs-bar .head { font-size: 35px; } .songs-foot { min-height: 78px; } .pick { padding-block: 28px; gap: 18px; } .marked { gap: 30px 0; }
-  .song-list { grid-auto-rows: 100px; gap: 12px; padding-block: calc(50cqh - 50px); padding-left: 56px; } .song { height: 100px; } .song .cover { width: 96px; height: 96px; } .song-face { gap: 20px; } .song[aria-current] .song-face { height: 112px; margin-block: -6px; } .song-level { width: 70px; font-size: 30px; } .song-level small { font-size: 15px; } .song .grade { font-size: 30px; }
+  .song-list { grid-auto-rows: 100px; gap: 12px; padding-block: calc(50cqh - 50px); padding-left: 56px; } .song { height: 100px; } .song .cover { width: 96px; height: 96px; } .song-face { gap: 20px; } .song.on .song-face { height: 112px; margin-block: -6px; } .song-level { width: 70px; font-size: 30px; } .song-level small { font-size: 15px; } .song .grade { font-size: 30px; }
   .best-song .grade { font-size: 55px; padding: 13px; } .level { font-size: 15px; padding-block: 14px 12px; gap: 12px; } .level-number { font-size: 35px; } .play-song { min-height: 72px; font-size: 35px; } .play-song svg:first-child { height: 35px; } .pips i { height: 14px; }
 }
 @media (max-height: 740px) { .songs { --cover: 128px; } .pick { gap: 9px; } .marked { gap: 13px 0; } .best-song .grade { font-size: 25px; } }
