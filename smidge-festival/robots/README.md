@@ -6,7 +6,7 @@ You need Node.js and Microsoft Edge (or set `BROWSER` to the program file of Chr
 
 ```
 npm run build
-npm run robots              all of them, about 5 minutes
+npm run robots              all of them, about 6 minutes
 npm run robots -- saves     only one
 ```
 
@@ -21,6 +21,7 @@ npm run robots -- saves     only one
 | `endless` | The note after each song, and Speed climb |
 | `preview` | Previews in the song list |
 | `end` | Awkward moments in the last seconds of a song |
+| `card` | The stamp card, and racing your best score |
 | `loading` | Recordings that load slowly or not at all |
 | `mash`, `stray` | Hammering all keys must not pay, and a late extra press must not hurt |
 | `arrows` | Walking through the shop with the arrow keys |
