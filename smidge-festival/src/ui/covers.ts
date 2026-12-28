@@ -166,9 +166,18 @@ const COVERS: Record<string, [color: string, draw: (p: Pencil) => void]> = {
     p.r('#7b4a38', 26, 15, 2, 5); p.r('#3f9a58', 23, 9, 8, 6); p.r('#58c078', 24, 8, 6, 3); p.r('#ff6e8f', 25, 12, 1); p.r('#ff6e8f', 29, 10, 1); p.r('#ff8a5c', 9, 13, 7, 6); p.r('#ffb08a', 9, 13, 7, 1); p.r('#ff8a5c', 9, 11, 2); p.r('#ff8a5c', 14, 11, 2); p.r('#1d1330', 11, 15, 1, 2); p.r('#1d1330', 14, 15, 1, 2); p.r('#c85a38', 8, 18, 2); p.r('#c85a38', 15, 19, 2); [[3, 21], [6, 17], [20, 13]].forEach(([x, y]) => p.r('#ffe45c', x, y, 2)); }]
 };
 const PLAIN: [string, (p: Pencil) => void] = ['#9d86c4', (p) => { p.sky('#2d2145', '#403060'); p.o('#120b1b', 16, 16, 12); p.o('#2d2145', 16, 16, 9); p.o('#120b1b', 16, 16, 8); p.o('#ffc95c', 16, 16, 4); p.o('#120b1b', 16, 16, 1); p.s('#fff0d2', 24, 3, STAR); }];
+// Endless has no single song: a road in the shape of a lying 8, with the sun going round on it
+const FOREVER: typeof PLAIN = ['#b0468c', (p) => {
+  p.sky('#241552', '#5a2a86', '#b0468c', '#ff8a6a'); p.dots('#fff0d2', 12, 5, 0, 14);
+  for (const [color, size] of [['#120b1b', 5], ['#ffc95c', 3]] as const) for (let i = 0; i < 160; i++) {
+    const a = (i / 160) * Math.PI * 2, d = 1 + Math.sin(a) ** 2; p.r(color, Math.round(16 + (12.5 * Math.cos(a)) / d - size / 2 + 0.5), Math.round(16 + (21 * Math.sin(a) * Math.cos(a)) / d - size / 2), size);
+  }
+  p.r('#fff0d2', 3, 14, 4); p.r('#e8648a', 24, 9, 3); p.r('#5fd8e8', 24, 20, 3);
+}];
+const coverOf = (id: string) => (id ? COVERS[id] ?? PLAIN : FOREVER);
 
-export const coverColor = (id: string) => (COVERS[id] ?? PLAIN)[0];
+export const coverColor = (id: string) => coverOf(id)[0];
 export const hasCover = (id: string) => id in COVERS;
-export function drawCover(c: C, id: string) { c.clearRect(0, 0, SIZE, SIZE); (COVERS[id] ?? PLAIN)[1](new Pencil(c)); }
+export function drawCover(c: C, id: string) { c.clearRect(0, 0, SIZE, SIZE); coverOf(id)[1](new Pencil(c)); }
 // The record that looks out from behind the cover, with its label in the color of the song
 export function drawDisc(c: C, id: string) { c.clearRect(0, 0, SIZE, SIZE); const p = new Pencil(c); p.o('#0a0611', 16, 16, 14); p.o('#33265a', 16, 16, 11); p.o('#0a0611', 16, 16, 10); p.o('#33265a', 16, 16, 8); p.o('#0a0611', 16, 16, 7); p.l('#6a5a98', 7, 9, 10, 12); p.l('#6a5a98', 22, 20, 25, 23); p.o(coverColor(id), 16, 16, 4); p.r('#0a0611', 16, 16, 1); p.r('#fff0d2', 14, 14, 1); }
