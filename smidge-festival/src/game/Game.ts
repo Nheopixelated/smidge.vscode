@@ -206,13 +206,12 @@ export class Game {
   // The menu's background: the game quietly playing itself
   private show(song?: SongInfo, track: AudioBuffer | null = null) {
     this.live = false;
-    if (song) {
-      // A preview starts at the chorus
-      const look = openSong(song.seed, { song });
-      let i = 0;
-      while (look.section(i).kind !== 'chorus' && look.section(i).end < look.endsAt) i++;
-      this.begin('normal', song.seed, 0.15, { song }, look.section(i).start, track);
-    } else this.begin('normal', Math.floor(Math.random() * 1e9), 0.6);
+    // Previews and the menu both start at the best part: the first chorus
+    const seed = song?.seed ?? Math.floor(Math.random() * 1e9), plan: Plan = { song };
+    const look = openSong(seed, plan);
+    let i = 0;
+    while (look.section(i).kind !== 'chorus' && look.section(i).end < look.endsAt) i++;
+    this.begin('normal', seed, song ? 0.15 : 0.4, plan, look.section(i).start, track);
     if (!this.visible) this.conductor!.pause();
   }
 
