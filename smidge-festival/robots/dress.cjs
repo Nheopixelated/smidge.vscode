@@ -22,5 +22,9 @@ main('dress', async () => {
   // Something you don't own can't be put on, also not from a changed save
   await p.run("festival.dressUp({hat:'tophat'})"); await is('not yours, not worn', { hat: '' });
   await p.run("festival.go('shop')"); await sleep(400); await click(button('My closet')); check('the shop leads to the closet', (await p.scr()) === 'dress');
+  // Something you don't own: he only tries it on, and nothing is saved
+  await click(button('Hat')); const other = (id) => `document.querySelector('[data-other="${id}"]')`; check('hats you don\'t have are shown apart', await p.run("document.querySelectorAll('[data-other]').length") === 11);
+  await p.run(`${other('bunny')}.focus()`); await sleep(200); check('he tries it on', await p.run("Boolean(document.querySelector('.is-tried'))&&/trying it on/.test(document.querySelector('.shop-note').innerText)")); await is('trying is not wearing', { hat: '' });
+  await p.run(`${item('wizard')}.focus()`); await sleep(150); check('and gives it back', !(await p.run("Boolean(document.querySelector('.is-tried'))")));
   await done(p, 'dress');
 });
