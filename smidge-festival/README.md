@@ -41,7 +41,13 @@ Good hits fill the **Smidge Power** bar. At 50% or more, press **Space** for dou
 
 ### Comfort
 
-*Settings* has **Smidge moves** (how big the dancing is), **Smidge Power glow** and **Visual effects**. If your computer is set to reduce motion, the game follows that too.
+Do your presses feel late or early? *Settings* has a **Tap test**: press along with a tick for 13 seconds and the game finds the right timing for you.
+
+*Settings* also has **Smidge moves** (how big the dancing is), **Smidge Power glow** and **Visual effects**. If your computer is set to reduce motion, the game follows that too.
+
+### Your progress
+
+*Settings*, *Save file* puts your scores, Smidgets, clothes and settings in one file. Load it on another computer, or in the browser copy. Better scores always stay, so nothing gets lost.
 
 ## Music
 

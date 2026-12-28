@@ -1,7 +1,7 @@
 # Project handoff: The Cursed Arcade and Smidge Festival
 
 **Audience:** an AI assistant taking over as technical reviewer and prompt engineer.
-**Last updated:** 2026-12-28, for extension v1.9.0 and game v1.5.0.
+**Last updated:** 2026-12-28, for extension v1.10.0 and game v1.6.0.
 **State:** complete and working. Nothing is half-built. See section 4 for what comes next.
 
 This repository holds two connected products:
@@ -114,6 +114,8 @@ Messages:
 | extension to panel | `{type:'state', state}` | Full snapshot |
 | extension to panel | `{type:'react', kind, text}` | One-time mascot animation: `coding` (the bonk), `success`, `error`, `levelup` |
 | game to extension | `{type:'festival-save', n, data:{settings, bests, songBests, gain}}` | Save game data. Rejected if not an object or over 120,000 characters. `gain` is only what is new since the last save: `coins`, `day` for a finished daily song, and `buy: {id, day}` for a purchase. The extension checks it and adds it to the stored `purse`. Endless bests: the higher score wins. `songBests` (song id, then level) are merged number by number. Older saves without `songBests` still work |
+| game to extension | `{type:'festival-file', do:'save' or 'load'}` | Save the progress to a file, or load one. The extension shows the VS Code file window and does the merging |
+| extension to game | `{type:'festival-file', result, data}` | `saved`, `loaded` (with everything stored now), `wrong` (not a save file), `failed` or `cancelled` |
 | extension to game | `{type:'festival-purse', n, purse, saved, refused}` | Answer to save number `n`: the coins and items that are really stored, whether saving worked, and why a purchase was refused |
 | extension to game | `{type:'festival-open', screen:'settings'}` | Show Settings in a game that is already open |
 | extension to game | `{type:'festival-visible', visible}` | Tab shown or hidden. Pauses the music |
@@ -210,7 +212,7 @@ Game.pose() ──> Pose ──> motion() ──> block, .glb or .png Smidge
 | `themes/` | The colour theme |
 | `icons/` | **Generated** by `tools/build-icons.js` |
 | `gifs/` | **Generated** by `tools/make-gifs.js` from the real mascot code |
-| `test/unit.js` | 30 extension tests using Node's built-in runner and a stand-in `vscode` module |
+| `test/unit.js` | 31 extension tests using Node's built-in runner and a stand-in `vscode` module |
 | `tools/build.ps1` | Draws icons, runs extension tests, packs the installer |
 | `tools/share-game.js` | Packs the built game into one HTML file. The small one sets `window.__FESTIVAL_SMALL__`, which hides the recordings; `--full` includes them |
 | `tools/prepare-songs/` | Turns original MP3s into small files and beat maps, using headless Edge. Only needed when a recording changes. `shelf/` holds three recordings that left the game because the owner found them too calm; nothing loads or ships them |
@@ -237,6 +239,8 @@ Game.pose() ──> Pose ──> motion() ──> block, .glb or .png Smidge
 | `src/game/coins.ts` | Smidgets (the play money; the code still says coins), pay, the daily song, the streak, and the rules for saving them. `src/festival.js` repeats the saving rules, so change both |
 | `src/game/shop.ts`, `till.ts` | The daily shop, worked out from the date, plus rarity and countdown. `Till` keeps stored coins apart from changes that are still on their way |
 | `src/game/lanes.ts` | `Lanes` (4 or 5), `lanesFor()`, and where five-lane results are stored |
+| `src/game/backup.ts` | The save file: its format, name and messages |
+| `src/game/taptest.ts` | The tap test: plays a tick, measures how far off you press |
 | `src/game/review.ts` | Looks back at a run: accuracy per part, early or late, "so close", All Perfect |
 | `src/game/chart.ts` | `ChartWriter`: song events to notes for 4 or 5 lanes, with a recipe per difficulty |
 | `src/game/judge.ts` | `Judge`: timing, score, combo, holds and Smidge Power (`POWER`, `activate()`, `chargeAt()`). No graphics |
@@ -267,7 +271,7 @@ Game.pose() ──> Pose ──> motion() ──> block, .glb or .png Smidge
 | `src/ui/Intro.tsx`, `MadeBy.tsx`, `count.ts` | The short intro, the "Developed by Nheopix" box, a number that counts up |
 | `public/smidge/` | Where a custom character file goes |
 | `public/songs/` | The two recordings as scripts holding base64 MP3 sound, and `LICENSE.txt` |
-| `test/` | 308 tests: music, songs, classics, recordings, charts, levels, judging and Smidge Power, coins and the daily song, the shop, looking back at a run, outfits, movement, settings, grades, the font, the seven places, random play |
+| `test/` | 317 tests: music, songs, classics, recordings, charts, levels, judging and Smidge Power, coins and the daily song, the shop, looking back at a run, outfits, movement, settings, grades, the font, the seven places, random play |
 | `robots/` | Programs that play the built game in a hidden Edge window: frame rate, random input, saves, endings, previews, hammering, Endless, five lanes, pictures of every screen, and a run in a separate VS Code. See its README |
 | `vite.config.ts` | Builds into `../media/festival` as a plain script |
 
@@ -332,7 +336,8 @@ Game.pose() ──> Pose ──> motion() ──> block, .glb or .png Smidge
 - **Melody ducking**: the tune gets quieter after a miss and returns on the next hit.
 - **Runner mode** (Smidge runs beside the road) and **Singer mode** (Smidge sings on a stage, with the mouth following the melody).
 - **Settings**: the lane keys and the Smidge Power key, the fifth lane with its key and colour, note speed, music and effects volume, timing offset from −250 to +250 ms, note and road colours, visual effects level, Smidge Power glow (off, soft, full), Smidge moves (gentle, normal, big), character mode.
-- **Timing help**: results show the average early or late amount and offer a one-click correction.
+- **Timing help**: results show the average early or late amount and offer a one-click correction. The **tap test** (Settings, Playing) does it before the first song: 4 ticks to listen, 16 to press along with, the middle press is the answer. It needs 10 presses that agree with each other.
+- **Save file** (Settings, Save file; not while a song is paused): one JSON file `{smidgeFestival: 1, settings, bests, songBests, purse}` with all progress of the game, for another computer or between the browser copy and VS Code. Loading takes the settings from the file and the best of both for everything else: each number of a result, the most earned, every bought item, the newest daily streak. Loading twice changes nothing. Files over 200,000 characters or without the mark are refused. XP and quests of the arcade are not in it.
 - **Pause** freezes music and notes together and resumes after a 3-2-1. Losing focus or hiding the tab pauses automatically.
 - **Custom character** from a `.glb` or `.png`, with the block Smidge as fallback.
 
@@ -340,7 +345,7 @@ Game.pose() ──> Pose ──> motion() ──> block, .glb or .png Smidge
 
 ## 4. Features currently being developed
 
-None half-built. The owner gave a standing order on 2026-12-28: keep improving the game (looks first), test, commit and push each piece. Ideas on that list: a save file that can be taken to another computer, and the browser robots in the repository.
+None half-built. The owner gave a standing order on 2026-12-28: keep improving the game (looks first), test, commit and push each piece. Finished from that list: the save file, the browser robots, a new Endless screen and the tap test.
 
 ### Still open: the owner's verdict
 
@@ -398,6 +403,7 @@ Git history begins on 2026-12-27 with v1.3.0, so earlier work is not recorded th
 
 | Commit | Version | What changed |
 | --- | --- | --- |
+| Commit titled "Release Cursed Arcade 1.10.0" and the commits before it | 1.10.0 | Smidge Festival 1.6.0: save file, tap test, new Endless screen (details below) |
 | Commit titled "Release Cursed Arcade 1.9.0" and the commits before it | 1.9.0 | Smidge Festival 1.5.0: a new look for everything, seven places, own font, new music (details below) |
 | Commit titled "Release Cursed Arcade 1.8.0" | 1.8.0 | Smidge Festival 1.4.0: daily rotating shop, harder Expert, optional fifth lane, results that explain the run (details below) |
 | Commit titled "Release Cursed Arcade 1.7.1" | 1.7.1 | Stray key presses break the combo on every difficulty (details below) |
@@ -410,6 +416,15 @@ Git history begins on 2026-12-27 with v1.3.0, so earlier work is not recorded th
 | `f247596` | 1.4.0 | Finished the game and connected it to the dashboard: `src/festival.js`, the card, and the build into `media/festival` |
 | `623303a` | 1.3.0 | Added `.gitignore` and the unfinished game source |
 | `557845a` | 1.3.0 | First upload of the extension |
+
+Changed in 1.10.0 (game 1.6.0):
+
+1. Save file and tap test (rules in section 3). `mergePurses` exists twice, in `coins.ts` and `festival.js`. Change both together.
+2. The Endless screen has a banner and a picture box per difficulty; the text under them belongs to the box you are at.
+3. "Reset everything" is now called "Reset settings", because it never touched scores or Smidgets.
+4. Long titles take as few lines as fit, the shop countdown wraps, and the title screen and the Daily song box fit in small windows.
+
+Test results on 2026-12-28: 31 of 31 extension tests and 317 of 317 game tests pass, and the type check is clean. All 17 robot runs pass (`npm run robots`), and so does a full run in a separate VS Code, including saving and loading a file through its own file window. The tap test measured a delay of 70 ms as 76 to 78 ms. The new screens were looked at from 480 × 640 to 1920 × 1080. Not tested: the tap test with a person and real headphones. The slow frame of about 60 ms noted for 1.9.0 is not the change of place. It is the browser preparing its drawing of the score display, the first time the game ever runs on a computer. A second run with the same browser profile stayed under 26 ms.
 
 Changed in 1.9.0 (game 1.5.0):
 
@@ -529,11 +544,10 @@ Smidge's colours and the pixel alphabet exist in both `media/mascot.js` and the 
 These are recommendations, not approved work. Confirm with the owner before starting.
 
 1. **Get the owner's verdict on sound and timing.** Ask for a few songs on two difficulties. Tune styles in `song.ts`, instruments in `synth.ts` and windows in `difficulty.ts`.
-2. **Let the owner take their scores to another computer**: a save file to export and import. The storing side must check an imported purse, because purchases depend on it.
-3. **Make one command build everything**: game tests, game build, extension tests, packing. This removes the risk of shipping an outdated game.
-4. **Add a GitHub check** that runs both test suites on Windows for each push.
-5. **Sort out licences** if the project will be shared: add a `LICENSE` file and notices for bundled libraries.
-6. **Split `extension.js`** when it next needs a large change. The terminal watcher, file scanner and XP timers are natural pieces. Avoid doing this without a reason; it works and the startup order is delicate.
+2. **Make one command build everything**: game tests, game build, extension tests, packing. This removes the risk of shipping an outdated game.
+3. **Add a GitHub check** that runs both test suites on Windows for each push.
+4. **Sort out licences** if the project will be shared: add a `LICENSE` file and notices for bundled libraries.
+5. **Split `extension.js`** when it next needs a large change. The terminal watcher, file scanner and XP timers are natural pieces. Avoid doing this without a reason; it works and the startup order is delicate.
 
 ---
 

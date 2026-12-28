@@ -38,6 +38,8 @@ Press **Play** on the Smidge Festival card, or **Change keys** to pick your own 
 
 *Open in browser* starts the same game outside VS Code. That copy keeps its own keys and scores.
 
+**New computer?** In the game, open *Settings*, then *Save file*, and press **Save my game**. Take the file with you and press **Choose a file** on the other computer. It also works between VS Code and the browser copy. Your XP and quests are not in that file.
+
 The game's source code is in the `smidge-festival` folder, with its own README.
 
 ## Put things back
