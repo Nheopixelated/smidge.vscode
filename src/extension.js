@@ -4,7 +4,7 @@ const vscode = require('vscode');
 const path = require('path');
 const crypto = require('crypto');
 const { pickQuests } = require('./ideas');
-const { samePath, EARN_EVERY, SaveFile, levelFor, ACHIEVEMENTS, QUEST_SIZES, BOSS_XP, BOSS_HEARTS } = require('./save');
+const { samePath, EARN_EVERY, SaveFile, levelFor, weekOf, ACHIEVEMENTS, QUEST_SIZES, BOSS_XP, BOSS_HEARTS } = require('./save');
 const { explain, plainText } = require('./explain');
 const { detectProject } = require('./project');
 const { ClaudeLink, describe, isInside } = require('./claude');
@@ -57,7 +57,7 @@ function activate(context) {
   function html(webview, place) {
     const nonce = crypto.randomBytes(16).toString('base64');
     const media = (name) => webview.asWebviewUri(vscode.Uri.joinPath(context.extensionUri, 'media', name));
-    const scripts = (place === 'mascot' ? ['mascot.js', 'companion.js'] : ['mascot.js', 'dashboard.js'])
+    const scripts = ['font.js', 'mascot.js', place === 'mascot' ? 'companion.js' : 'dashboard.js']
       .map((s) => `<script nonce="${nonce}" src="${media(s)}"></script>`).join('\n');
     return `<!DOCTYPE html>
 <html lang="en">
@@ -65,7 +65,8 @@ function activate(context) {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src ${webview.cspSource}; script-src 'nonce-${nonce}'">
-<link rel="stylesheet" href="${media('arcade.css')}">
+<link rel="stylesheet" href="${media('look.css')}">
+<link rel="stylesheet" href="${media(place === 'mascot' ? 'companion.css' : 'arcade.css')}">
 <title>The Cursed Arcade</title>
 </head>
 <body data-place="${place}">
@@ -106,7 +107,7 @@ ${scripts}
     const state = snapshot();
     shown = state.claude.status;
     send({ type: 'state', state });
-    updateStatusBar();
+    updateStatusBar(state);
   };
   const react = (kind, text) => send({ type: 'react', kind, text });
 
@@ -165,6 +166,7 @@ ${scripts}
         items: found.slice(0, 4).map((p, index) => ({ index, file: p.file, line: p.line, message: p.message, ...explain(p.message) }))
       },
       level: { ...levelFor(game.xp), xp: game.xp },
+      week: weekOf(game),
       quests,
       questSizes: QUEST_SIZES,
       bosses: game.bosses.filter((b) => samePath(b.project, here)),
@@ -658,7 +660,15 @@ ${scripts}
     disposables.push(item);
     return item;
   });
-  function updateStatusBar() {
+  // The first two also say how things are, so you can leave the panels closed
+  function updateStatusBar(state) {
+    if (state) {
+      const { status } = state.claude;
+      const words = status === 'waiting' ? '$(bell) Claude needs you' : status === 'idle' ? '$(comment-discussion) Claude' : `$(${state.animations ? 'loading~spin' : 'loading'}) Claude is working`;
+      if (bar[1].text !== words) bar[1].text = words;
+      const name = state.mode === 'arcade' ? `$(game) Arcade: level ${state.level.level}` : '$(game) Arcade';
+      if (bar[0].text !== name) bar[0].text = name;
+    }
     const show = settings().get('statusBarButtons');
     bar.forEach((item) => (show ? item.show() : item.hide()));
   }
@@ -686,6 +696,8 @@ ${scripts}
   for (const [command, action] of Object.entries(commands)) {
     disposables.push(vscode.commands.registerCommand(`cursedArcade.${command}`, () => actions[action]()));
   }
+
+  disposables.push(vscode.commands.registerCommand('cursedArcade.guide', () => vscode.commands.executeCommand('workbench.action.openWalkthrough', `${context.extension.id}#firstSteps`, false)));
 
   let problemTimer;
   disposables.push(
