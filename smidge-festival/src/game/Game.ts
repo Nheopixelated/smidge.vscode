@@ -124,6 +124,7 @@ export class Game {
   private pay: Pay | null = null; // what this run has earned so far
   private unlocked: Item[] = [];
   private dailyMissed = false;
+  private home: Section['style'] | null = dailySong().style; // until the first song, the menus stand in the place of today's daily song
   private day = ''; // the date this run began, so a daily song that ends after midnight still counts
   private input: Input;
   private lastFrame = performance.now();
@@ -261,6 +262,7 @@ export class Game {
     this.heard.index = -1;
     this.input.letGo();
     this.plan = plan;
+    if (this.live || plan.song) this.home = null;
     this.songs = [];
     this.setlist = [];
     this.review = new Review();
@@ -713,8 +715,8 @@ export class Game {
       boost: this.boost * GLOW[settings.powerGlow], charge: this.live ? this.judge.chargeAt(t - settings.offset / 1000) : 0,
       mode: settings.smidge, effects: settings.effects,
       shop: screen === 'shop' || screen === 'dress', screen, section: section?.kind ?? null,
-      // The world only changes for a song you play or listen to, not for the music behind a menu
-      style: section && (this.live || (screen === 'songs' && this.plan.song)) ? section.style : null, nextStyle: this.live ? next?.style ?? null : null,
+      // The world only changes for a song you play or listen to, not for the music behind a menu. Each day opens in another place
+      style: section && (this.live || (screen === 'songs' && this.plan.song)) ? section.style : this.home, nextStyle: this.live ? next?.style ?? null : null,
       menu, ending: section?.kind === 'outro' && this.complete,
       pose: this.pose(wall / 1000, t, beats, section, dt)
     };
