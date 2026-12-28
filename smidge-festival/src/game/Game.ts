@@ -1,19 +1,23 @@
 // The boss: connects the music, the notes, your keys, the 3D stage and the screens.
 import { Conductor } from '../music/conductor';
-import { DEFAULT_OUTFIT, findItem, ITEMS, owns, reached, type Feats, type Item } from '../smidge/outfits';
+import { DEFAULT_OUTFIT, findItem, ITEMS, owns, reached, type Feats, type Item, type Slot } from '../smidge/outfits';
 import { loadRecording } from '../music/recordings';
 import { STYLES, type Plan, type Section, type SectionKind, type SongEvent } from '../music/song';
 import { findSong, type SongInfo } from '../music/songs';
 import { openSong } from '../music/source';
 import { Stage } from '../scene/Stage';
 import type { View } from '../scene/view';
-import { load, save, type Best, type Saved, type Settings, type SongBest } from '../settings';
+import { laneKeys, load, save, type Best, type Saved, type Settings, type SongBest } from '../settings';
 import { ChartWriter } from './chart';
-import { balance, DAILY_NEEDS, dailySong, dayNumber, dayOf, endlessPay, finishDaily, payFor, type Gain, type Pay } from './coins';
+import { DAILY_NEEDS, dailySong, dayNumber, dayOf, endlessPay, finishDaily, payFor, refusal, type Gain, type Pay, type Refusal } from './coins';
+import { DAY, resetsAt, shopDay } from './shop';
+import { Till, type Answer } from './till';
+import { bestId, lanesFor, type Lanes } from './lanes';
 import { levelOf } from './levels';
 import { RULES, type Difficulty } from './difficulty';
 import { Input } from './input';
 import { gradeOf, type Grade } from './grade';
+import { Review, soClose, type Part, type Timing } from './review';
 import { accuracyOf, Judge, POINTS, POWER, type GameEvent, type Judgment } from './judge';
 import { Store } from './store';
 
@@ -21,9 +25,12 @@ import { Store } from './store';
 export type Screen = 'title' | 'main' | 'mode' | 'play' | 'songs' | 'shop' | 'customize' | 'settings' | 'help' | 'credits' | 'playing' | 'paused' | 'countdown' | 'results';
 export interface Results extends Best { difficulty: Difficulty; counts: Record<Judgment, number>; offset: number; newBest: boolean; boosts: number; boostPoints: number;
   song: SongInfo | null; // the picked song, or null for Endless
+  lanes: Lanes; // the results of four and five lanes are kept apart
   finished: boolean; // false when a picked song was stopped early
   grade: Grade; full: boolean; // full = full combo
   strays: number; // presses with no note near
+  parts: Part[]; timing: Timing; // how each part of the song went
+  close: string; // something you nearly reached
   dailyMissed: boolean; // it was the daily song, but not accurate enough to count
   songs: number; topBpm: number; // Endless: songs completed, and the fastest speed reached
   pay: Pay | null; // Smidge Coins earned, or null when there were none
@@ -41,7 +48,22 @@ export interface Hud {
   power: 'filling' | 'ready' | 'active'; charge: number; // Smidge Power meter. charge is 0 to 1, in steps of 0.01
   progress: number | null; // 0 to 1 through a picked song, null in Endless
   recap: string; recapId: number; // Endless: a short message after each song
+  clean: '' | 'full' | 'perfect'; // a picked song without a slip so far
 }
+export interface ShopState {
+  day: number; // the shop you see. It never goes back while the game is open
+  buying: string; // id of the item that is being bought
+  sold: string; soldId: number; // the latest item you bought. soldId changes every time, to restart the sparkles
+  news: string; // what went wrong with a purchase
+}
+const NOT_SOLD: Record<Refusal, string> = {
+  day: 'The shop has new items now, so this was not sold. No coins were spent.',
+  coins: 'Not sold: there are not enough coins. Maybe you spent some in another window.',
+  owned: 'This is yours already. No coins were spent.',
+  clock: "Not sold: your computer's clock has changed. Close the game and open it again to buy things.",
+  storage: 'This could not be saved, so it was not sold. Try it again.',
+  unknown: "This can't be bought."
+};
 
 const LEAD_IN = 3.2;
 const MILESTONE = (combo: number) => combo === 25 || combo === 50 || (combo > 0 && combo % 100 === 0);
@@ -55,13 +77,17 @@ const fade = (now: number, since: number, lasts: number) => Math.max(0, 1 - (now
 
 export class Game {
   readonly ui: Store<Ui>;
-  readonly hud = new Store<Hud>({ score: 0, combo: 0, multiplier: 1, accuracy: 1, difficulty: 'easy', judgment: null, timing: '', hitId: 0, banner: '', note: '', bannerId: 0, points: 0, power: 'filling', charge: 0, progress: null, recap: '', recapId: 0 });
+  readonly hud = new Store<Hud>({ score: 0, combo: 0, multiplier: 1, accuracy: 1, difficulty: 'easy', judgment: null, timing: '', hitId: 0, banner: '', note: '', bannerId: 0, points: 0, power: 'filling', charge: 0, progress: null, recap: '', recapId: 0, clean: '' });
+  readonly shop = new Store<ShopState>({ day: shopDay(Date.now()), buying: '', sold: '', soldId: 0, news: '' });
+  private till: Till;
   readonly stage: Stage;
   conductor: Conductor | null = null; // browsers only allow sound after your first click or key
   judge = new Judge(RULES.normal);
   private chart = new ChartWriter('normal', 0);
   private charted = 0;
   private difficulty: Difficulty = 'normal';
+  private lanes: Lanes = 4; // stays the same until the next song begins, also when the setting changes
+  private robot = [false, false, false, false, false]; // lanes held by the menu's self-playing show
   private visible = true; // false while the tab is hidden
   private plan: Plan = {}; // what is being played
   private last: [Difficulty, number, Plan, AudioBuffer | null] | null = null; // the latest real run, for Restart
@@ -69,6 +95,7 @@ export class Game {
   // Endless: the songs written so far that are not over yet, and how you did in them
   private songs: { song: number; start: number; judged: number; good: number; strays: number; clean: boolean }[] = [];
   private songsDone = 0;
+  private review = new Review();
   private topBpm = 0;
   private bestBefore = 0; // best score when this run began
   private live = false; // true in a real run, false in the menu's self-playing show
@@ -104,9 +131,10 @@ export class Game {
     const { settings } = saved;
     const start: Screen = window.__FESTIVAL_START__ === 'settings' ? 'settings' : 'title';
     this.ui = new Store<Ui>({ ...saved, screen: start, back: 'main', results: null, count: 3, loading: null, problem: '' });
+    this.till = new Till(saved.purse, (n, gain) => save(this.ui.get(), gain, n), (purse) => this.ui.set({ purse }), (id, refused) => this.bought(id, refused));
     this.stage = new Stage(canvas);
     this.stage.apply(settings);
-    this.input = new Input(() => this.settings.keys, (lane, at) => this.press(lane, at), (lane, at) => this.release(lane, at),
+    this.input = new Input(() => laneKeys(this.settings, this.lanes), (lane, at) => this.press(lane, at), (lane, at) => this.release(lane, at),
       () => ['playing', 'countdown'].includes(this.screen), () => this.settings.boostKey, (at) => this.usePower(at));
 
     // Holding Enter or Space must press a button once, not race through the menus
@@ -129,6 +157,7 @@ export class Game {
     // The Cursed Arcade says when its tab is hidden, and can ask an open game to show the settings
     window.addEventListener('message', (e: MessageEvent) => {
       if (e.data?.type === 'festival-visible') seen(Boolean(e.data.visible));
+      if (e.data?.type === 'festival-purse') this.till.answer(e.data as Answer);
       if (e.data?.type !== 'festival-open' || e.data.screen !== 'settings') return;
       if (this.screen === 'playing' || this.screen === 'countdown') this.pause();
       if (this.screen !== 'settings') this.go('settings', this.live ? 'paused' : 'main');
@@ -185,8 +214,10 @@ export class Game {
 
   private begin(difficulty: Difficulty, seed: number, leadIn: number, plan: Plan = {}, from = 0, track: AudioBuffer | null = null) {
     this.difficulty = difficulty;
-    this.judge = new Judge(RULES[difficulty], (e) => this.react(e));
-    this.chart = new ChartWriter(difficulty, seed);
+    this.lanes = lanesFor(this.settings.fifthLane, plan.song);
+    this.stage.setLanes(this.lanes);
+    this.judge = new Judge(RULES[difficulty], (e) => this.react(e), this.lanes);
+    this.chart = new ChartWriter(difficulty, seed, this.lanes);
     this.charted = 0;
     this.songShown = -1;
     this.missAt = this.cheerAt = this.hitAt = -99;
@@ -194,6 +225,7 @@ export class Game {
     this.input.letGo();
     this.plan = plan;
     this.songs = [];
+    this.review = new Review();
     this.bowed = false;
     this.songsDone = this.topBpm = 0;
     this.conductor!.start(seed, leadIn, plan, from, track, this.live || this.conductor!.paused ? 0.02 : 0.12);
@@ -207,6 +239,7 @@ export class Game {
     const { song } = this.conductor!;
     for (let s = song.section(this.charted); s.start < until; s = song.section(++this.charted)) {
       if (this.songs.at(-1)?.song !== s.song) this.songs.push({ song: s.song, start: s.start, judged: 0, good: 0, strays: 0, clean: true });
+      this.review.add(s);
       this.judge.add(this.chart.write(s).filter((n) => n.time >= from));
     }
   }
@@ -252,7 +285,8 @@ export class Game {
   }
   private savedBest(difficulty: Difficulty, plan: Plan): Best | undefined {
     const { bests, songBests } = this.ui.get();
-    return plan.song ? songBests[plan.song.id]?.[difficulty] : bests[difficulty];
+    const lanes = lanesFor(this.settings.fifthLane, plan.song);
+    return plan.song || lanes === 5 ? songBests[bestId(plan.song?.id ?? null, lanes)]?.[difficulty] : bests[difficulty];
   }
   restart() { if (this.last) this.run(...this.last); } // same song again
 
@@ -284,7 +318,7 @@ export class Game {
     if (!(await this.conductor!.resume())) return; // paused again in the meantime
     this.go('playing');
     // Long notes keep going only if you are holding the key again
-    for (let lane = 0; lane < 4; lane++) if (!this.input.down[lane]) this.judge.release(lane, this.now());
+    for (let lane = 0; lane < this.lanes; lane++) if (!this.input.down[lane]) this.judge.release(lane, this.now());
   }
 
   // Saves a new best score. Runs on every pause and restart too, so a good run is never lost.
@@ -294,16 +328,20 @@ export class Game {
     const { bests, songBests, purse } = this.ui.get();
     if (!this.live || !j.judged) return;
     const { song } = this.plan;
-    if (song) {
-      if (!finished) return;
-      const old: SongBest | undefined = songBests[song.id]?.[this.difficulty];
+    if (song && !finished) return;
+    // Endless with five lanes is kept here too
+    if (song || this.lanes === 5) {
+      const id = bestId(song?.id ?? null, this.lanes);
+      const old: SongBest | undefined = songBests[id]?.[this.difficulty];
+      if (!song && j.score <= (old?.score ?? 0)) return;
       const best: SongBest = {
         score: Math.max(old?.score ?? 0, Math.round(j.score)), accuracy: Math.max(old?.accuracy ?? 0, j.accuracy),
         combo: Math.max(old?.combo ?? 0, j.bestCombo), full: Boolean(old?.full) || j.bestCombo === j.judged
       };
-      const next = { ...songBests, [song.id]: { ...songBests[song.id], [this.difficulty]: best } };
+      const next = { ...songBests, [id]: { ...songBests[id], [this.difficulty]: best } };
       const before = this.feats;
       this.ui.set({ songBests: next });
+      if (!song) return this.store();
       if (this.pay) return this.store(); // paid already, when you paused during the last chord
       // The day is only passed on when it is new, so the same daily song pays its bonus once
       const open = song.id === dailySong(this.day).id && !(dayNumber(purse.daily.day) >= dayNumber(this.day));
@@ -322,12 +360,8 @@ export class Game {
   }
 
   // ---------- Coins and clothes ----------
-  private store(gain?: Gain) { save(this.ui.get(), gain); }
-  private earn(gain: Gain) {
-    const { purse } = this.ui.get();
-    this.ui.set({ purse: { ...purse, earned: purse.earned + (gain.coins ?? 0), daily: gain.day ? finishDaily(purse.daily, gain.day) : purse.daily } });
-    this.store(gain);
-  }
+  private store(gain?: Gain) { this.till.save(gain); }
+  private earn(gain: Gain) { this.store(gain); }
   get feats(): Feats { const { songBests, purse } = this.ui.get(); return { songBests, streak: purse.daily.best }; }
   owns(item: Item) { return owns(item, this.ui.get().purse.bought, this.feats); }
 
@@ -338,15 +372,40 @@ export class Game {
     const off = outfit[item.slot] === item.id;
     this.change({ outfit: { ...outfit, [item.slot]: off ? (item.slot === 'color' ? DEFAULT_OUTFIT.color : '') : item.id } });
   }
-  // Buys it and puts it on. False when there are not enough coins
+  // Looks at the clock. The shop screen does this a few times a second
+  tickShop(now = Date.now()) {
+    this.till.tick(now);
+    const day = Math.max(this.shop.get().day, shopDay(now));
+    if (day !== this.shop.get().day) this.shop.set({ day, news: '' });
+  }
+  // When the next items come. Later than usual if the clock was turned back
+  get shopResets() { return resetsAt(Math.max(Date.now(), this.shop.get().day * DAY)); }
+
+  // Asks for one item of today's shop. False when it can't be bought. bought() hears how it went
   buy(item: Item) {
-    const { purse } = this.ui.get();
-    if (item.goal || this.owns(item) || balance(purse) < item.price) return false;
-    this.ui.set({ purse: { ...purse, bought: { ...purse.bought, [item.id]: item.price } } });
-    if (this.settings.outfit[item.slot] === item.id) this.store(); else this.wear(item);
+    this.tickShop();
+    const { day, buying } = this.shop.get();
+    if (buying) return false;
+    const buy = { id: item.id, day };
+    const why = refusal(this.ui.get().purse, buy);
+    this.shop.set(why ? { news: NOT_SOLD[why] } : { buying: item.id, news: '' });
+    if (why) return false;
+    this.store({ buy });
+    return true;
+  }
+  private bought(id: string, refused: Refusal | null) {
+    const { outfit } = this.settings;
+    const item = findItem(id)!;
+    if (refused) {
+      this.shop.set({ buying: '', news: NOT_SOLD[refused] });
+      const bad = (Object.keys(outfit) as Slot[]).filter((slot) => outfit[slot] && !this.owns(findItem(outfit[slot])!));
+      if (bad.length) this.change({ outfit: { ...outfit, ...Object.fromEntries(bad.map((slot) => [slot, slot === 'color' ? DEFAULT_OUTFIT.color : ''])) } });
+      return;
+    }
+    this.shop.set({ buying: '', news: '', sold: id, soldId: this.shop.get().soldId + 1 });
+    if (outfit[item.slot] !== id) this.wear(item);
     this.conductor?.band.celebrate();
     this.cheerAt = performance.now() / 1000;
-    return true;
   }
   // The shop shows an item on Smidge before you buy it. null puts his own clothes back on
   tryOn(item: Item | null) {
@@ -362,14 +421,15 @@ export class Game {
     const difficulty = this.difficulty;
     this.keepBest(finished);
     this.live = false;
-    const { plan, songsDone, topBpm } = this;
+    const { plan, songsDone, topBpm, lanes } = this;
     const score = Math.round(j.score);
     this.quietUntil = performance.now() + 600;
     if (j.judged > 0) {
       this.ui.set({ screen: 'results', back: 'main', results: {
         score, accuracy: j.accuracy, combo: j.bestCombo, difficulty, counts: { ...j.counts },
         offset: Math.round(j.averageOffset * 1000), newBest: finished && score > this.bestBefore,
-        song: plan.song ?? null, finished, grade: gradeOf(j.accuracy), full: j.bestCombo === j.judged, pay: this.pay, unlocked: this.unlocked, strays: j.strays, dailyMissed: this.dailyMissed, songs: songsDone, topBpm, boosts: j.boosts, boostPoints: Math.round(j.boostPoints)
+        song: plan.song ?? null, lanes, finished, grade: gradeOf(j.accuracy), full: j.bestCombo === j.judged, pay: this.pay, unlocked: this.unlocked, strays: j.strays, parts: plan.song ? this.review.list : [], timing: this.review.timing,
+        close: plan.song && finished ? soClose({ accuracy: j.accuracy, full: j.bestCombo === j.judged, counts: j.counts, strays: j.strays, score, difficulty }, this.bestBefore) : '', dailyMissed: this.dailyMissed, songs: songsDone, topBpm, boosts: j.boosts, boostPoints: Math.round(j.boostPoints)
       } });
     } else this.go('main', 'main');
     this.show();
@@ -377,8 +437,10 @@ export class Game {
 
   change(change: Partial<Settings>) {
     const settings = { ...this.settings, ...change };
+    const other = settings.fifthLane !== this.settings.fifthLane;
     this.ui.set({ settings });
     this.stage.apply(settings);
+    if (other && !this.live && this.conductor) this.show(); // the menu shows the new road right away
     this.mixVolumes();
     this.store();
   }
@@ -412,6 +474,7 @@ export class Game {
       // A note belongs to the song it is in, even when it is pressed a moment after the next one began
       const time = e.note?.time ?? this.now();
       const song = this.songs.findLast((s) => s.start <= time + 1e-6) ?? this.songs[0];
+      if (e.note) this.review.note(e.note.time, e.type === 'hit' ? e.judgment : 'miss', e.type === 'hit' ? e.early : 0);
       if (song && e.note) { song.judged++; song.good += e.type === 'hit' ? POINTS[e.judgment] / 100 : 0; }
       if (song && e.type === 'miss') { song.clean = false; if (!e.note) song.strays++; }
     }
@@ -454,7 +517,7 @@ export class Game {
     const { judged, good, strays, clean } = this.songs.shift()!;
     this.songsDone++;
     if (!judged) return;
-    const accuracy = accuracyOf(good, judged, strays);
+    const accuracy = accuracyOf(good, judged, strays, RULES[this.difficulty].strayCost);
     const coins = endlessPay(this.difficulty, accuracy);
     if (coins) {
       const total = (this.pay?.total ?? 0) + coins;
@@ -466,7 +529,7 @@ export class Game {
 
   private updateHud(change: Partial<Hud> = {}) {
     const j = this.judge;
-    this.hud.set({ score: Math.round(j.score), combo: j.combo, multiplier: j.multiplier, accuracy: j.accuracy, ...change });
+    this.hud.set({ score: Math.round(j.score), combo: j.combo, multiplier: j.multiplier, accuracy: j.accuracy, clean: this.plan.song && j.judged >= 10 && j.bestCombo === j.judged && j.combo ? (j.counts.perfect === j.judged ? 'perfect' : 'full') : '', ...change });
   }
   private banner(banner: string, note: string) { this.hud.set({ banner, note, bannerId: this.hud.get().bannerId + 1 }); }
 
@@ -519,8 +582,11 @@ export class Game {
     this.bass += (Math.max(0, low / 4 / 255 - 0.55) / 0.45 - this.bass) * Math.min(1, dt * 20);
     this.energy += (Math.min(1, all / 60 / 140) - this.energy) * Math.min(1, dt * 5);
 
-    const down = this.live ? this.input.down : [0, 1, 2, 3].map((l) => this.judge.isHolding(l));
-    for (let l = 0; l < 4; l++) if (this.judge.isHolding(l) && !c?.paused) this.stage.holding(l);
+    for (let l = 0; l < this.lanes; l++) {
+      this.robot[l] = this.judge.isHolding(l);
+      if (this.robot[l] && !c?.paused) this.stage.holding(l);
+    }
+    const down = this.live ? this.input.down : this.robot;
 
     const beatLen = section ? section.step * 4 : 0.5;
     const sinceStart = section ? t - section.start : t;
