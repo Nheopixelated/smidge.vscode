@@ -25,8 +25,8 @@ import { Review, soClose, type Part, type Timing } from './review';
 import { accuracyOf, Judge, POINTS, POWER, type GameEvent, type Judgment } from './judge';
 import { Store } from './store';
 
-// mode: Song Select or Endless. play: Endless difficulties. songs: the song list
-export type Screen = 'title' | 'main' | 'mode' | 'play' | 'songs' | 'shop' | 'customize' | 'settings' | 'help' | 'credits' | 'playing' | 'paused' | 'countdown' | 'results';
+// mode: Song Select or Endless. card: the stamp card. play: Endless difficulties. songs: the song list
+export type Screen = 'title' | 'main' | 'mode' | 'card' | 'play' | 'songs' | 'shop' | 'customize' | 'settings' | 'help' | 'credits' | 'playing' | 'paused' | 'countdown' | 'results';
 // One song of an Endless run. over: false for the song you stopped in
 export interface Heard { nr: number; title: string; style: string; bpm: number; accuracy: number; clean: boolean; over: boolean }
 export interface Results extends Best { difficulty: Difficulty; counts: Record<Judgment, number>; offset: number; newBest: boolean; boosts: number; boostPoints: number;
@@ -83,7 +83,7 @@ const LEAD_IN = 3.2;
 const MILESTONE = (combo: number) => combo === 25 || combo === 50 || (combo > 0 && combo % 100 === 0);
 const NOTHING = [false, false, false, false, false]; // no key is down
 const CHEERS: Record<Grade, Act> = { S: 'hooray', A: 'wave', B: 'wave', C: 'shrug', D: 'encourage' }; // how Smidge takes your results
-const MENUS: Screen[] = ['title', 'main', 'mode', 'play', 'songs', 'shop', 'customize', 'settings', 'help', 'credits', 'results'];
+const MENUS: Screen[] = ['title', 'main', 'mode', 'card', 'play', 'songs', 'shop', 'customize', 'settings', 'help', 'credits', 'results'];
 const calmQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
 // How lively Smidge dances in each part of a song
 const LIVELY: Record<SectionKind, number> = { intro: 0.3, verse: 0.5, build: 0.65, chorus: 1, break: 0.1, breakdown: 0.15, climax: 1, outro: 0.2 };

@@ -6,11 +6,13 @@ import { gradeOf, LINES, type Grade } from '../game/grade';
 import { bestId, songOf } from '../game/lanes';
 import { levelOf } from '../game/levels';
 import { allPerfect, hardest, partName, type Part, type Timing } from '../game/review';
+import { stampCard, stamped } from '../game/stamps';
 import { useStore } from '../game/store';
 import { COUNT_IN, GAP, measure, TapTest, TICKS } from '../game/taptest';
 import { STYLES } from '../music/song';
 import { SONGS } from '../music/songs';
 import { bindControl, canBind, DEFAULTS, FIFTH_PRESETS, HIGHWAY_PRESETS, keyName, laneColors, laneKeys, NOTE_PRESETS, type Effects, type EndlessVibe, type Moves, type PowerGlow, type SmidgeMode } from '../settings';
+import { StampIcon } from './Card';
 import { Coins } from './Coins';
 import { calm, useCount } from './count';
 import { coverColor, drawCover } from './covers';
@@ -84,18 +86,21 @@ function DailyCard({ game }: P) {
   );
 }
 
-export const ModeScreen = ({ game }: P) => (
+export const ModeScreen = ({ game }: P) => {
+  const { songBests, settings: { songLevel, fifthLane, lastSong } } = useStore(game.ui), { done, all } = stamped(stampCard(songBests, songLevel, fifthLane));
+  return (
   <div className="sheet front">
     <Head title="Play" />
     <nav className="boxes" data-grid>
       <Item game={game} box="large" first label="Song Select" note="Play one to the end" onClick={() => game.go('songs')}>
-        <span className="scene fan">{fan(useStore(game.ui).settings.lastSong || SONGS[0].id).map((id) => <Picture key={id} id={id} draw={drawCover} className="cover" />)}</span></Item>
+        <span className="scene fan">{fan(lastSong || SONGS[0].id).map((id) => <Picture key={id} id={id} draw={drawCover} className="cover" />)}</span></Item>
       <DailyCard game={game} />
       <Item game={game} box="large" label="Endless" note="Songs that never stop" onClick={() => game.go('play')}><Scene id="endless" /></Item>
     </nav>
-    <Back game={game} />
+    <div className="foot"><Back game={game} /><button className="small-button" onClick={() => { game.click(); game.go('card'); }}><StampIcon />Stamp card: {done} of {all}</button></div>
   </div>
-);
+  );
+};
 
 const VIBES: Record<EndlessVibe, [string, string]> = { groovy: ['Groovy', 'Made for dancing, up to 135 BPM'], mixed: ['Mixed', 'Songs of every speed'], wild: ['Wild', 'Only the fastest, 160 BPM and up'] };
 
@@ -154,7 +159,7 @@ export const Paused = ({ game }: P) => {
 };
 
 export const ResultsScreen = ({ game }: P) => {
-  const { results: r, settings } = useStore(game.ui);
+  const { results: r, settings, songBests } = useStore(game.ui);
   const [fixed, setFixed] = useState(false);
   // One thing after another, for less than two seconds. Any key or click shows the rest at once, and still does what it always does
   const [all, setAll] = useState(calm.matches);
@@ -173,6 +178,7 @@ export const ResultsScreen = ({ game }: P) => {
   const wanted = Math.max(-250, Math.min(250, settings.offset + r.offset));
   const paid = r.pay && r.pay.total > 0 ? r.pay : null;
   const graded = !!r.song && r.finished;
+  const card = r.song && r.newBest && !r.ahead ? stamped(stampCard(songBests, r.difficulty, r.lanes === 5 || settings.fifthLane)) : null; // the first time you finish this song
   return (
     <div className={`sheet results ${all ? '' : 'reveal'}`}>
       {/* The picture of the song fills the whole header. The grade hangs from it as a ribbon */}
@@ -190,7 +196,7 @@ export const ResultsScreen = ({ game }: P) => {
         <div className={graded ? 'final beside' : 'final'}>
           <p><span className="final-level"><i className="mark" style={{ background: RULES[r.difficulty].color }} />{RULES[r.difficulty].name}</span>
             {r.song && r.finished && r.full && <strong className="full">{allPerfect(r) ? 'All Perfect!' : 'Full combo!'}</strong>}
-            {r.newBest && <strong className="new-best">New best!{r.ahead > 0 && ` +${r.ahead.toLocaleString('en-US')}`}</strong>}</p>
+            {r.newBest && <strong className="new-best">{card ? `New stamp: ${card.done} of ${card.all}` : <>New best!{r.ahead > 0 && ` +${r.ahead.toLocaleString('en-US')}`}</>}</strong>}</p>
           <span className="unseen">Score {r.score.toLocaleString('en-US')}</span>
           <span className="final-number" aria-hidden="true"><PixelText text={score.toLocaleString('en-US')} /></span>
         </div>
@@ -290,6 +296,8 @@ export const Help = ({ game }: P) => {
       <div className="tips">{([
         ['heart', 'No game over', "You can't fail. Miss as many notes as you like."],
         ['grades', 'Grades', <>Accuracy decides: <b>S</b> 95%, <b>A</b> 90%, <b>B</b> 80%, <b>C</b> 70%.</>],
+        ['race', 'Your best', 'While you play, the top right shows how far ahead of it you are.'],
+        ['stamps', 'Stamp card', 'Every finished song gets a stamp. A full combo makes it gold.'],
         ['levels', 'Levels', 'From 1 to 10, on Expert up to 12. Higher is busier.'],
         ['smidget', 'Smidgets', 'Finish songs to earn them. Hard songs and good grades pay more.'],
         ['hat', 'Shop', 'New things every day. What you missed comes back within a week.'],

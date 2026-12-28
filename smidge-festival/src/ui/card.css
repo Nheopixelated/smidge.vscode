@@ -1,0 +1,18 @@
+/* ---------- The stamp card: a sheet of cream paper with a place for every song ---------- */
+.stamp-screen { --cover: 64px; gap: var(--s3); } .stamp-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s2) var(--s4); } .stamp-top .tab { display: flex; align-items: center; gap: 7px; }
+.stamp-paper { align-self: start; max-height: 100%; min-height: 0; display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 12px; padding: 14px 16px 18px; background: var(--cream); color: var(--ink); box-shadow: 0 6px var(--drop); }
+/* A torn edge below, like every ticket here */
+.stamp-paper { clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%); mask: linear-gradient(#000 0 0) 0 0 / 100% calc(100% - 6px) no-repeat, repeating-linear-gradient(90deg, #000 0 8px, #0000 8px 16px) 0 100% / 100% 6px no-repeat; }
+.stamp-count { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; font-size: var(--px-name); } .stamp-count .pixel-shadow, .stamp .pixel-shadow { display: none; } .stamp-count p { font-size: var(--read); font-weight: 600; line-height: 1.2; color: var(--paper-soft); }
+.stamp-gold { display: flex; align-items: center; gap: 7px; margin-left: auto; } .stamp-gold i { width: 14px; height: 14px; background: #e0a02e; }
+.stamps { display: grid; grid-template-columns: repeat(auto-fill, var(--cover)); justify-content: space-between; gap: 9px 6px; overflow: hidden auto; padding: 5px; margin: -5px; scrollbar-width: thin; scrollbar-color: #cdb894 transparent; }
+.stamp { position: relative; width: var(--cover); height: var(--cover); padding: 0; background: #ecd9b4; }
+/* An empty place shows the song only faintly, printed in the brown of the paper */
+.stamp .cover { width: 100%; height: 100%; opacity: 0.2; filter: grayscale(1) sepia(0.6); } .stamp:not(.has)::after { content: ''; position: absolute; inset: 0; border: 2px dashed #b89f78; }
+.stamp.has .cover { opacity: 1; filter: none; }
+.stamp b { position: absolute; right: -5px; bottom: -5px; padding: 6px 6px 6px 7px; font-size: 15px; background: var(--stamp); color: var(--cream); box-shadow: 0 0 0 2px var(--cream); } .stamp.gold b { background: var(--gold); color: var(--ink); } .stamp.gold { box-shadow: 0 0 0 3px #e0a02e; }
+.stamp:focus { z-index: 1; outline: 4px solid var(--ink); outline-offset: 0; transform: translateY(-3px); } .stamp:not(.has):focus .cover { opacity: 0.75; filter: none; } .stamp:active { transform: translateY(1px); }
+.stamp-foot { display: flex; align-items: center; gap: var(--s4); min-height: 46px; } .stamp-foot p { display: grid; min-width: 0; line-height: 1.3; } .stamp-foot b { color: var(--gold); } .stamp-foot :is(b, span) { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.stamp-icon { width: 18px; height: 18px; vertical-align: -3px; margin-right: 9px; }
+@media (min-width: 1700px) and (min-height: 900px) { .stamp-screen { --cover: 96px; } .stamps { gap: 14px 10px; } .stamp b { font-size: 20px; } .stamp-paper { padding: 20px 24px 26px; gap: 18px; } }
+@media (max-width: 960px), (max-height: 660px) { .stamp-paper { padding: 10px 12px 14px; } .stamps { gap: 9px 4px; } }
