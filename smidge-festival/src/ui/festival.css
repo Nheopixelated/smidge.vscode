@@ -80,7 +80,7 @@ input:focus-visible, button:focus-visible { outline: 2px solid var(--cream); out
 .logo-a { color: var(--gold); } .logo-b { color: var(--pink); }
 /* Smidge stands on the right in a wide window, so the name takes the left */
 .title { height: 100%; padding: 0 var(--pad) 9vh; display: grid; align-content: end; justify-items: start; gap: var(--s5); }
-.title .logo { font-size: 85px; } .title .press { margin-left: 4px; }
+.title .logo { font-size: 85px; } .title .press { margin-left: 4px; } @media (max-width: 699px) { .title { padding-bottom: max(9vh, 82px); } }
 .press { padding: 6px 20px 8px; background: var(--plum); font-size: var(--lead); font-weight: 600; box-shadow: 4px 0 var(--plum), -4px 0 var(--plum), 0 4px var(--drop); }
 .items { display: grid; gap: var(--s1); }
 .item { display: grid; gap: var(--s2); justify-items: start; align-items: center; padding: 11px 16px 12px; margin-left: -16px; font-size: 25px; transition: transform 0.08s steps(2); }
@@ -195,7 +195,7 @@ button.lane-key:hover { transform: translateY(-1px); } button.lane-key:active { 
 /* Dark behind the words, in hard steps, and open towards the ribbon */
 .results header::before { content: ''; position: absolute; z-index: -1; inset: 0; background: linear-gradient(90deg, #1d1330f2 0 46%, #1d1330d9 0 54%, #1d1330b8 0 62%, #1d133094 0 70%, #1d133070 0); }
 .results header .cover { flex: none; width: 96px; height: 96px; image-rendering: pixelated; outline: 4px solid var(--cream); box-shadow: 0 8px var(--drop); }
-.played { min-width: 0; display: grid; gap: 7px; font-size: 30px; } .played p { font-size: var(--read); } .results .head { font-size: var(--px-name); color: var(--gold); }
+.played { min-width: 0; display: grid; gap: 7px; font-size: 30px; } .played .lines { font-size: 25px; } .played p { font-size: var(--read); } .results .head { font-size: var(--px-name); color: var(--gold); }
 .graded .played { padding-right: calc(var(--medal) + 6px); }
 /* The ribbon hangs over the lower edge of the picture */
 .medal { position: absolute; right: var(--pad); top: 34px; width: var(--medal); } .ribbon { position: relative; display: block; width: 100%; image-rendering: pixelated; }
@@ -226,7 +226,7 @@ button.lane-key:hover { transform: translateY(-1px); } button.lane-key:active { 
 .journey-bars { display: flex; gap: 4px; height: 56px; } .journey-bars i { flex: 1 1 0; display: flex; align-items: flex-end; min-width: 5px; background: repeating-linear-gradient(0deg, var(--night) 0 5px, #0000 5px 7px); } .journey-bars b { --bar: #9d86c4; width: 100%; background: repeating-linear-gradient(0deg, var(--bar) 0 5px, #0000 5px 7px); } .journey-bars .worst b { --bar: var(--bad); }
 .tip { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s3); }
 .results .foot { display: flex; gap: var(--s4); } .results .item { font-size: var(--px-label); padding: 10px 13px; } .results .item:focus { --face: var(--gold); transform: none; }
-@container menu (max-width: 600px) { .results { --medal: 80px; } .results header { gap: 14px; min-height: 0; } .results header .cover { width: 64px; height: 64px; } .played { font-size: 20px; } .results .head { font-size: 15px; } .played p { font-size: var(--small); } .medal { top: 14px; } .final-number { font-size: 50px; } .final.beside { padding-right: 0; } }
+@container menu (max-width: 600px) { .results { --medal: 80px; } .results header { gap: 14px; min-height: 0; } .results header .cover { width: 64px; height: 64px; } .played .lines { font-size: 15px; } .results .head { font-size: 15px; } .played p { font-size: var(--small); } .medal { top: 14px; } .final-number { font-size: 50px; } .final.beside { padding-right: 0; } }
 /* Score, road, ribbon, badge, ticket, the rest: over in 1.8 seconds, and gone from the page once it was seen */
 .way-end > * { animation: none; } .way-end header { animation: deeper 0.16s steps(4); }
 .reveal .medal { animation: drop-in 0.2s steps(4) 0.74s backwards; } .reveal .final-level { animation: show 0.01s 0.12s backwards; } .reveal .road-bar i { animation: drive 0.55s steps(11) 0.15s backwards; }
@@ -312,7 +312,7 @@ button.lane-key:hover { transform: translateY(-1px); } button.lane-key:active { 
   :root { --px-label: 20px; --px-name: 25px; --px-head: 50px; }
   .logo { font-size: 80px; } .title .logo { font-size: 120px; } .item { font-size: 30px; padding: 15px 20px 16px; margin-left: -20px; } .endless .item { font-size: 25px; padding: 15px 20px 14px; margin-left: 0; } .pause { width: 640px; } .pause header .cover { width: 160px; height: 160px; } .pause .box.large { height: 82px; } .pause .box.large .icon { top: 25px; } .pause .box.large .item-name { inset: 0; padding: 0 0 0 82px; font-size: 30px; }
   .hud-side { font-size: var(--read); } .hud-song { width: 330px; padding: 26px 22px 18px; } .hud-title .cover { width: 96px; height: 96px; } .hud-grade > span { flex: none; width: 96px; font-size: 45px; } .hud-grade b { font-size: var(--lead); } .with-singer .banner-place { width: 330px; right: 18px; padding-top: 230px; } .with-singer .banner .pixel { font-size: 25px !important; }
-  .results { --medal: 200px; } .results header { min-height: 184px; } .played { font-size: 40px; } .results header .cover { width: 128px; height: 128px; } .final-number { font-size: 100px; } .counts dd { font-size: 35px; } .journey-bars { height: 84px; } .road-bar { height: 23px; } .results .body { gap: 30px; padding-top: 22px; } .results .item { padding: 14px 18px; margin-left: 3px; font-size: var(--px-label); } .pay strong { font-size: 32px; }
+  .results { --medal: 200px; } .results header { min-height: 184px; } .played .lines { font-size: 35px; } .results header .cover { width: 128px; height: 128px; } .final-number { font-size: 100px; } .counts dd { font-size: 35px; } .journey-bars { height: 84px; } .road-bar { height: 23px; } .results .body { gap: 30px; padding-top: 22px; } .results .item { padding: 14px 18px; margin-left: 3px; font-size: var(--px-label); } .pay strong { font-size: 32px; }
   .mode .scene { height: 170px; } .lesson .scene { height: 140px; } .row { grid-template-columns: minmax(0, 260px) minmax(0, 1fr); }
   .hud-score { width: 330px; padding: 30px 24px 18px; gap: 15px; } .hud-score > .pixel { font-size: 45px; } .ticks i { width: 11px; height: 16px; } .power-bar { height: 20px; } .power-top { height: 30px; } .judge-slot { height: 80px; } .judge-perfect { font-size: 40px; } .judge-great { font-size: 30px; } .judge-good { font-size: 20px; } .judge-miss { font-size: 25px; } .judge small { height: 22px; line-height: 22px; } .combo { font-size: 75px; } .combo.hot { font-size: 90px; } .banner-place { left: 380px; right: 380px; } .banner .pixel { font-size: 35px; } .hud-combo { margin-left: max(0px, 50vw - min(31vw, 56vh) - 330px); }
 }

@@ -87,7 +87,7 @@
 /* ---------- Sizes ---------- */
 @container menu (max-width: 620px) { .shop-sign small { display: none; } .shop-bar-row { min-height: 34px; } .shop-shelf { grid-auto-rows: minmax(164px, 1fr); } .shop-day .shop-plate { grid-template-columns: minmax(0, 1fr); } }
 @container menu (max-width: 540px) {
-  .shop-purse small { display: none; } .shop-foot, .shop-sign { font-size: var(--small); } .shop-sign b { font-size: inherit; } .shop-bar-row { gap: 4px; } .shop .tabs { flex-wrap: nowrap; white-space: nowrap; } .shop .tab { padding-inline: 7px; }
+  .shop-purse small { display: none; } .shop-foot, .shop-sign { font-size: var(--small); } .shop-sign b { font-size: inherit; } .shop-bar-row { gap: 4px; flex-wrap: wrap; } .shop .tabs { flex-wrap: nowrap; white-space: nowrap; } .shop .tab { padding-inline: 7px; }
   .shop-big .shop-plate { grid-template-columns: minmax(0, 1fr); }
   .shop-shelf, .shop-list { gap: 14px; } .shop-big .shop-name { font-size: 15px; }
 }
