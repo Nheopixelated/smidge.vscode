@@ -1,0 +1,14 @@
+// again.cjs: holding R starts the song over, but a slip, Endless, your own keys and the last chord are safe
+const { open, robot, check, done, main, sleep } = require('./lib.cjs');
+main('again', async () => { const p = await open({ limit: 60, w: 1280, h: 720 }); await p.past(); await p.run('festival.change({fifthLane:false})');
+  const at = () => p.run('festival.conductor.songTime()'), hold = async (ms) => { await p.down('KeyR'); await sleep(ms); await p.up('KeyR'); await sleep(150); };
+  const start = async (what) => { await p.run(what); await p.until('festival.conductor.songTime()>1.5', 9000); };
+  await start("festival.playSong('can-can','easy')"); let t = await at(); await hold(150); check('a short press changes nothing', (await at()) > t, [t, await at()]);
+  await p.down('KeyR'); await sleep(200); check('the key on the screen fills up', await p.run("Boolean(document.querySelector('.retry.held'))")); await sleep(450); t = await at(); check('holding R starts over', t < 0.5 && (await p.run('festival.judge.score')) === 0 && (await p.scr()) === 'playing', t);
+  await p.until('festival.conductor.songTime()>0.6', 9000); t = await at(); await sleep(700); check('still holding it does not start over again', (await at()) > t, await at()); await p.up('KeyR');
+  await p.down('KeyR'); await sleep(150); await p.tap('Escape'); await sleep(600); check('Esc wins against a key half held', (await p.scr()) === 'paused', await p.scr()); await p.up('KeyR'); await hold(600); check('R does nothing in the pause menu', (await p.scr()) === 'paused');
+  await p.tap('Escape'); await sleep(300); await hold(600); check('it works during 3, 2, 1', (await p.scr()) === 'playing' && (await at()) < 0.5, [await p.scr(), await at()]); await sleep(1500); check('and the old count is gone', (await p.scr()) === 'playing' && (await p.run('!festival.conductor.paused')));
+  await start("festival.play('easy')"); t = await at(); await hold(600); check('not in Endless', (await at()) > t && !(await p.run("Boolean(document.querySelector('.retry'))")));
+  await p.run("festival.change({keys:['KeyR','KeyF','KeyJ','KeyK']})"); await start("festival.playSong('can-can','easy')"); t = await at(); await hold(600); check('not if R is one of your keys', (await at()) > t && !(await p.run("Boolean(document.querySelector('.retry'))"))); await p.run("festival.change({keys:['KeyD','KeyF','KeyJ','KeyK']})");
+  await p.near('can-can', 'easy', 3); await p.run('T.bot(4)'); await p.until("festival.judge.notes.every(n=>n.state!=='waiting')&&festival.conductor.sectionAt(festival.conductor.songTime()).kind==='outro'", 9000); await hold(600); await p.until("festival.screen==='results'", 9000); check('a finished song stays finished', (await p.scr()) === 'results' && (await p.run('festival.ui.get().results.finished')), await p.scr());
+  await done(p, 'again'); });
