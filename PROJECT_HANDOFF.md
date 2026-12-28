@@ -265,7 +265,7 @@ Game.pose() ──> Pose ──> motion() ──> block, .glb or .png Smidge
 | `src/ui/Intro.tsx`, `MadeBy.tsx`, `count.ts` | The short intro, the "Developed by Nheopix" box, a number that counts up |
 | `public/smidge/` | Where a custom character file goes |
 | `public/songs/` | The two recordings as scripts holding base64 MP3 sound, and `LICENSE.txt` |
-| `test/` | 307 tests: music, songs, classics, recordings, charts, levels, judging and Smidge Power, coins and the daily song, the shop, looking back at a run, outfits, movement, settings, grades, the font, the seven places, random play |
+| `test/` | 308 tests: music, songs, classics, recordings, charts, levels, judging and Smidge Power, coins and the daily song, the shop, looking back at a run, outfits, movement, settings, grades, the font, the seven places, random play |
 | `vite.config.ts` | Builds into `../media/festival` as a plain script |
 
 ---
@@ -418,7 +418,7 @@ Changed in 1.9.0 (game 1.5.0):
 6. The endless vibes are groovy, mixed and wild. Old saves are translated (`chill` to `groovy`, `fast` to `wild`).
 7. Intro, and a "Developed by Nheopix" box in the corner of the menus.
 
-Test results on 2026-12-28: 30 of 30 extension tests and 307 of 307 game tests pass, and the type check is clean. In a browser with a robot player: random input, arrow keys, old and broken saves, five lanes, hammering, stray keys, the Endless recap, previews, and all seven places in both modes passed, also at 480 × 640, at 1920 × 1080 and with reduced motion. Endless changed places five times with level memory; the slowest single frame at a change took 62 ms. A full run in a separate VS Code passed: old Smidgets kept, buying, an item that is not for sale today, the fifth lane, and reopening. The fastest song on Expert ran at about 143 frames a second before the last changes to the world. The final build and the build before those changes were compared directly and both gave 125 on the then busier computer. Not tested: how the music sounds to a person, a screen reader, Chrome and Firefox.
+Test results on 2026-12-28: 30 of 30 extension tests and 308 of 308 game tests pass, and the type check is clean. In a browser with a robot player: random input, arrow keys, old and broken saves, five lanes, hammering, stray keys, the Endless recap, previews, and all seven places in both modes passed, also at 480 × 640, at 1920 × 1080 and with reduced motion. Endless changed places five times with level memory; the slowest single frame at a change took 62 ms. A full run in a separate VS Code passed: old Smidgets kept, buying, an item that is not for sale today, the fifth lane, and reopening. The fastest song on Expert ran at about 143 frames a second before the last changes to the world. The final build and the build before those changes were compared directly and both gave 125 on the then busier computer. Not tested: how the music sounds to a person, a screen reader, Chrome and Firefox.
 
 Changed in 1.8.0 (game 1.4.0):
 
