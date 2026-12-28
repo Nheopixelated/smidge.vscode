@@ -2,6 +2,7 @@ import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import { DIFFICULTIES, RULES } from '../game/difficulty';
 import { balance, dailyBonus, dailySong, dayOf, finishDaily, streakNow } from '../game/coins';
 import type { Game, Screen } from '../game/Game';
+import { LINES, type Grade } from '../game/grade';
 import { bestId } from '../game/lanes';
 import { levelOf } from '../game/levels';
 import { allPerfect, hardest, partName, type Part, type Timing } from '../game/review';
@@ -13,6 +14,7 @@ import { Coins } from './Coins';
 import { calm, useCount } from './count';
 import { coverColor, drawCover } from './covers';
 import { percent } from './Hud';
+import { drawMedal, MEDAL } from './medal';
 import { Picture } from './Picture';
 import { PixelText } from './PixelText';
 import { drawScene, SCENES } from './scenes';
@@ -159,57 +161,79 @@ export const ResultsScreen = ({ game }: P) => {
   const hits = r.counts.perfect + r.counts.great + r.counts.good;
   const wanted = Math.max(-250, Math.min(250, settings.offset + r.offset));
   const paid = r.pay && r.pay.total > 0 ? r.pay : null;
+  const graded = !!r.song && r.finished;
   return (
-    <div className={`sheet results ${r.song ? 'one-song' : ''} ${all ? '' : 'reveal'}`}>
-      <header style={r.song ? { '--song': coverColor(r.song.id) } as CSSProperties : undefined}>
+    <div className={`sheet results ${all ? '' : 'reveal'}`}>
+      {/* The picture of the song fills the whole header. The grade hangs from it as a ribbon */}
+      <header className={graded ? 'graded' : undefined}>
+        {r.song ? <Picture id={r.song.id} draw={drawCover} className="backdrop" /> : <Picture id="endless" draw={drawScene} w={128} h={32} className="backdrop" />}
         {r.song && <Picture id={r.song.id} draw={drawCover} className="cover" />}
-        <Head title={!r.finished ? 'Not finished' : r.song ? 'Song complete!' : 'Nice run!'} />
-        {r.song && <div className="played"><PixelText text={r.song.title} /><p>{r.song.artist ?? STYLES[r.song.style].name} · {r.song.bpm} BPM · Level {levelOf(r.song.id, r.difficulty)}{r.lanes === 5 && ' · 5 lanes'}</p></div>}
-        {r.song && r.finished && <span className={`grade grade-${r.grade}`}><span className="unseen">Grade</span><PixelText text={r.grade} /></span>}
+        <div className="played">
+          <Head title={!r.finished ? 'Not finished' : r.song ? 'Song complete!' : 'Nice run!'} />
+          {r.song && <PixelText text={r.song.title} />}
+          <p>{r.song ? <>{r.song.artist ?? STYLES[r.song.style].name} · {r.song.bpm} BPM · Level {levelOf(r.song.id, r.difficulty)}{r.lanes === 5 && ' · 5 lanes'}</> : <>Endless · {r.songs} {r.songs === 1 ? 'song' : 'songs'} cleared</>}</p>
+        </div>
+        {graded && <div className={`medal medal-${r.grade}`}><span className="unseen">Grade {r.grade}</span><Picture id={r.grade} draw={drawMedal} w={MEDAL.w} h={MEDAL.h} className="ribbon" /></div>}
       </header>
       <div className="body">
-        <div className="final">
-          <div className="final-score">
-            <span className="unseen">Score {r.score.toLocaleString('en-US')}</span>
-            <span className="final-number" aria-hidden="true"><PixelText text={score.toLocaleString('en-US')} /></span>
-            <p><span className="final-level"><i className="mark" style={{ background: RULES[r.difficulty].color }} />{RULES[r.difficulty].name}</span>
-              {r.song && r.finished && r.full && <strong className="full">{allPerfect(r) ? 'All Perfect!' : 'Full combo!'}</strong>}
-              {r.newBest && <strong className="new-best">New best!</strong>}</p>
-          </div>
+        <div className={graded ? 'final beside' : 'final'}>
+          <p><span className="final-level"><i className="mark" style={{ background: RULES[r.difficulty].color }} />{RULES[r.difficulty].name}</span>
+            {r.song && r.finished && r.full && <strong className="full">{allPerfect(r) ? 'All Perfect!' : 'Full combo!'}</strong>}
+            {r.newBest && <strong className="new-best">New best!</strong>}</p>
+          <span className="unseen">Score {r.score.toLocaleString('en-US')}</span>
+          <span className="final-number" aria-hidden="true"><PixelText text={score.toLocaleString('en-US')} /></span>
         </div>
-        {(paid || r.close || r.dailyMissed || r.unlocked.length > 0 || !r.finished) && <div className="receipt">
-          {!r.finished && <p>You stopped early, so this score was not saved. Play to the end to get a grade and Smidgets.</p>}
-          {paid && <div className="pay"><span className="unseen">Earned {paid.total} Smidgets</span><strong aria-hidden="true"><Coins plus n={coins} /></strong><p>{paid.parts.map(([what, n]) => <span key={what}>{what} <b>{n}</b></span>)}</p>
-            <button className="small-button" onClick={() => { game.click(); game.go('shop'); }}>Shop</button></div>}
-          {r.unlocked.length > 0 && <p><b>New for Smidge:</b> {r.unlocked.map((i) => i.name).join(', ')}! Put it on in the shop.</p>}
-          {r.dailyMissed && <p>Get at least 40% accuracy to finish the daily song. You can try again as often as you like.</p>}
-          {r.close && <p><b>So close!</b> {r.close}</p>}
+        {!r.finished && <p>You stopped early, so this score was not saved. Play to the end to get a grade and Smidgets.</p>}
+        {graded && <GradeRoad accuracy={r.accuracy} close={r.close} />}
+        {r.dailyMissed && <p>Get at least 40% accuracy to finish the daily song. You can try again as often as you like.</p>}
+        {(paid || r.unlocked.length > 0) && <div className="ticket">
+          <div>
+            {paid && <div className="pay"><span className="unseen">Earned {paid.total} Smidgets</span><strong aria-hidden="true"><Coins plus n={coins} /></strong><p>{paid.parts.map(([what, n]) => <span key={what}>{what} <b>{n}</b></span>)}</p></div>}
+            {r.unlocked.length > 0 && <p><b>New for Smidge:</b> {r.unlocked.map((i) => i.name).join(', ')}!</p>}
+          </div>
+          <button className="stub" onClick={() => { game.click(); game.go('shop'); }}>Shop</button>
         </div>}
         <div className="breakdown">
-          <dl className="facts">
-            <div className="j-perfect"><dt>Perfect</dt><dd>{r.counts.perfect}</dd></div>
-            <div className="j-great"><dt>Great</dt><dd>{r.counts.great}</dd></div>
-            <div className="j-good"><dt>Good</dt><dd>{r.counts.good}</dd></div>
-            <div className="j-miss"><dt>Miss</dt><dd>{r.counts.miss}</dd></div>
-            <div><dt>Accuracy</dt><dd>{percent(r.accuracy)}</dd></div>
-            <div><dt>Best combo</dt><dd>{r.combo}</dd></div>
-            {r.song ? r.strays > 0 && <div><dt>Extra presses</dt><dd>{r.strays}</dd></div> : <div><dt>Songs cleared</dt><dd>{r.songs}</dd></div>}
-            {!r.song && r.topBpm > 0 && <div><dt>Top speed</dt><dd>{r.topBpm} BPM</dd></div>}
-            {!r.song && r.strays > 0 && <div><dt>Extra presses</dt><dd>{r.strays}</dd></div>}
-            {r.boosts > 0 && <div className="j-power"><dt>Smidge Power</dt><dd>+{r.boostPoints.toLocaleString('en-US')} points, used {r.boosts === 1 ? 'once' : `${r.boosts} times`}</dd></div>}
-          </dl>
+          <div className="tally">
+            <div className="shares" aria-hidden="true">{JUDGED.map((j) => <i key={j} className={`j-${j}`} style={{ flexGrow: r.counts[j] }} />)}</div>
+            <dl className="counts">{JUDGED.map((j) => <div key={j} className={`j-${j}`}><dt>{j[0].toUpperCase() + j.slice(1)}</dt><dd><PixelText text={String(r.counts[j])} /></dd></div>)}</dl>
+            <dl className="facts">
+              {!graded && <div><dt>Accuracy</dt><dd>{percent(r.accuracy)}</dd></div>}
+              <div><dt>Best combo</dt><dd>{r.combo}</dd></div>
+              {!r.song && r.topBpm > 0 && <div><dt>Top speed</dt><dd>{r.topBpm} BPM</dd></div>}
+              {r.strays > 0 && <div><dt>Extra presses</dt><dd>{r.strays}</dd></div>}
+              {r.boosts > 0 && <div><dt>Smidge Power</dt><dd>+{r.boostPoints.toLocaleString('en-US')}</dd></div>}
+            </dl>
+          </div>
           {r.parts.length > 1 && hits + r.counts.miss >= 25 && <Journey parts={r.parts} accuracy={r.accuracy} timing={r.timing} steady={r.strays < hits / 2} />}
-          {hits >= 25 && r.strays < hits / 2 && Math.abs(r.offset) >= 12 && (fixed ? <p className="tip">Timing fixed. The next run will feel closer to the music.</p> : (
-            <p className="tip">You press about {Math.abs(r.offset)} ms {r.offset > 0 ? 'late' : 'early'} on average.{' '}
-              <button className="small-button" onClick={() => { game.change({ offset: wanted }); setFixed(true); }}>Fix my timing</button></p>
-          ))}
         </div>
+        {hits >= 25 && r.strays < hits / 2 && Math.abs(r.offset) >= 12 && (fixed ? <p className="tip">Timing fixed. The next run will feel closer to the music.</p> : (
+          <p className="tip">You press about {Math.abs(r.offset)} ms {r.offset > 0 ? 'late' : 'early'} on average.{' '}
+            <button className="small-button" onClick={() => { game.change({ offset: wanted }); setFixed(true); }}>Fix my timing</button></p>
+        ))}
       </div>
       <nav className="items foot">
         <Item game={game} first label="Play again" onClick={() => (r.song ? game.restart() : game.play(r.difficulty))} />
         {r.song && <Item game={game} label="Other song" onClick={() => game.go('songs')} />}
         <Item game={game} label="Main menu" onClick={() => game.go('main')} />
       </nav>
+    </div>
+  );
+};
+
+const JUDGED = ['perfect', 'great', 'good', 'miss'] as const;
+
+// The road from D to S. Every grade is equally long here, so the last steps can be seen well
+const GradeRoad = ({ accuracy, close }: { accuracy: number; close: string }) => {
+  const stops: [Grade, number][] = [['D', 0], ...[...LINES].reverse()];
+  const at = stops.findLastIndex(([, from]) => accuracy >= from);
+  const next = stops[at + 1]?.[1] ?? 1;
+  const reached = ((at + Math.min(1, (accuracy - stops[at][1]) / (next - stops[at][1]))) / stops.length) * 100;
+  return (
+    <div className="grade-road">
+      <p><span>Accuracy <b>{percent(accuracy)}</b></span>{close && <span className="close">{close}</span>}</p>
+      <div className="road-bar" aria-hidden="true"><i style={{ width: `${reached}%` }} /></div>
+      <div className="road-stops" aria-hidden="true">{stops.map(([g, from], i) => <span key={g} className={i === at ? 'here' : i < at ? 'passed' : undefined}><b>{g}</b>{from > 0 && ` ${from * 100}%`}</span>)}</div>
     </div>
   );
 };

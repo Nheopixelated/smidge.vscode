@@ -168,34 +168,51 @@ button.lane-key:hover { transform: translateY(-1px); } button.lane-key:active { 
 .credit p.address { width: fit-content; max-width: 100%; overflow-wrap: anywhere; user-select: all; cursor: text; } /* one click selects the whole address */
 
 /* ---------- Results ---------- */
-.results.one-song header { position: relative; z-index: 0; display: grid; grid-template: 1fr auto 1fr / auto minmax(0, 1fr) auto; gap: 8px 20px; margin: calc(var(--top) * -1) calc(var(--pad) * -1) 0; padding: 20px var(--pad); background: conic-gradient(#0000 25%, #120b1b2e 0 50%, #0000 0 75%, #120b1b2e 0) 0 0 / 16px 16px, color-mix(in srgb, var(--song) 52%, #1d1330); box-shadow: 0 5px var(--drop); }
-.results { --top: clamp(16px, 3.8vh, 44px); } .results header .cover { grid-row: 1 / 4; width: 96px; height: 96px; image-rendering: pixelated; outline: 4px solid var(--cream); box-shadow: 0 8px var(--drop); } .results.one-song .head { grid-area: 1 / 2; align-self: end; } .results.one-song .played { grid-area: 2 / 2; } .results .played p { color: var(--cream); }
-.results header .grade { grid-area: 1 / 3 / 4 / 4; align-self: center; padding: 14px 14px 14px 15px; background: var(--cream); color: var(--ink); font-size: 65px; box-shadow: 0 6px var(--drop); } .results header .grade-S { background: var(--gold); } .results header .grade .pixel-shadow { display: none; } .grade .pixel { max-width: none; } .results .head { font-size: var(--px-name); color: var(--gold); } .results:not(.one-song) .head { font-size: var(--px-head); }
-.played { display: grid; gap: 6px; font-size: 30px; } .played p { font-size: var(--read); color: var(--muted); }
-.results .body { display: grid; align-content: start; gap: var(--s4); }
-.final { display: flex; align-items: center; gap: var(--s4); }
-.final-score { min-width: 0; display: grid; gap: var(--s3); } .final-number { font-size: 50px; }
-.final-score p { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s3); } .final-level { display: flex; align-items: center; gap: var(--s2); }
+.results { --top: clamp(16px, 3.8vh, 44px); --medal: 120px; gap: var(--s3); }
+.results header { position: relative; z-index: 1; display: flex; align-items: center; gap: 22px; min-height: 128px; margin: calc(var(--top) * -1) calc(var(--pad) * -1) 0; padding: 20px var(--pad); background: var(--night); box-shadow: 0 5px var(--drop); }
+.results .backdrop { position: absolute; z-index: -2; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 40%; image-rendering: pixelated; opacity: 0.75; }
+/* Dark behind the words, in hard steps, and open towards the ribbon */
+.results header::before { content: ''; position: absolute; z-index: -1; inset: 0; background: linear-gradient(90deg, #1d1330f2 0 46%, #1d1330d9 0 54%, #1d1330b8 0 62%, #1d133094 0 70%, #1d133070 0); }
+.results header .cover { flex: none; width: 96px; height: 96px; image-rendering: pixelated; outline: 4px solid var(--cream); box-shadow: 0 8px var(--drop); }
+.played { min-width: 0; display: grid; gap: 7px; font-size: 30px; } .played p { font-size: var(--read); } .results .head { font-size: var(--px-name); color: var(--gold); }
+.graded .played { padding-right: calc(var(--medal) + 6px); }
+/* The ribbon hangs over the lower edge of the picture */
+.medal { position: absolute; right: var(--pad); top: 34px; width: var(--medal); } .ribbon { position: relative; display: block; width: 100%; image-rendering: pixelated; }
+.medal-S::before { content: ''; position: absolute; left: 50%; top: 38%; width: 190%; aspect-ratio: 1; translate: -50% -50%; background: repeating-conic-gradient(#ffc95c 0 15deg, #0000 0 30deg); mask: radial-gradient(#000a 40%, #0000 68%); animation: turn 1.2s steps(4) infinite; }
+@keyframes turn { to { transform: rotate(30deg); } }
+.results .body { display: grid; align-content: start; gap: 18px; padding-top: 12px; }
+.final { display: grid; gap: 11px; } .final.beside { padding-right: calc(var(--medal) + 12px); } .final-number { font-size: 70px; }
+.final p { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s3); min-height: 25px; } .final-level { display: flex; align-items: center; gap: var(--s2); }
 .full, .new-best { padding: 1px 10px 2px; line-height: 1.4; } .full { background: var(--gold); color: var(--ink); } .new-best { background: var(--stamp); }
-/* Pay, news and near misses on one paper receipt with a torn lower edge */
-.receipt { position: relative; margin-bottom: 6px; padding: 11px 16px 10px; display: grid; gap: 5px; background: var(--cream); color: var(--ink); }
-.receipt::after { content: ''; position: absolute; inset: 100% 0 auto; height: 6px; background: repeating-linear-gradient(90deg, var(--cream) 0 8px, transparent 8px 16px); }
-.pay { display: flex; align-items: center; gap: var(--s1) var(--s4); } .pay strong { flex: none; min-width: 4.4em; font-size: 24px; line-height: 1.2; } .receipt .coins { color: inherit; }
-.pay p { flex: 1; display: flex; flex-wrap: wrap; gap: 0 var(--s3); font-size: var(--small); color: var(--paper-soft); } .pay p b { color: var(--ink); }
-.receipt .small-button { --face: var(--ink); color: var(--cream); min-height: 28px; padding: 2px 13px; box-shadow: 3px 0 var(--face), -3px 0 var(--face), 0 3px var(--face), 0 -3px var(--face); } .receipt .small-button:hover { --face: var(--high); } .receipt .small-button:focus-visible { outline-color: var(--ink); outline-offset: 5px; }
-.breakdown { display: grid; gap: var(--s3); }
-.facts { display: flex; flex-wrap: wrap; gap: 14px; } .facts > div { display: flex; align-items: baseline; gap: 9px; padding: 3px 11px 4px; background: var(--raised); } .facts dt { color: var(--muted); font-size: var(--small); } .facts dd { font-weight: 700; font-variant-numeric: tabular-nums; }
-.facts > .j-perfect, .facts > .j-great, .facts > .j-good, .facts > .j-miss { --own: var(--gold); flex: 1 0 calc(25% - 17px); min-width: 0; display: grid; justify-items: center; gap: 0; padding: 7px 4px 6px; margin: 3px; background: var(--raised); box-shadow: 3px 0 var(--raised), -3px 0 var(--raised), 0 -3px var(--own), 0 3px var(--raised), 3px 6px var(--drop), -3px 6px var(--drop), 0 9px var(--drop); } .facts > :is(.j-perfect, .j-great, .j-good, .j-miss) dt { color: var(--own); font-weight: 600; } .facts > :is(.j-perfect, .j-great, .j-good, .j-miss) dd { font-size: 24px; line-height: 1.25; }
-.facts > .j-great { --own: #8ff0c0; } .facts > .j-good { --own: #9ad8ff; } .facts > .j-miss { --own: var(--bad); }
-.journey { display: grid; gap: var(--s2); } .journey p { font-size: var(--small); color: var(--muted); } .journey b { color: var(--cream); }
-.journey-bars { display: flex; gap: 3px; height: 34px; } .journey-bars i { flex: 1 1 0; display: flex; align-items: flex-end; min-width: 5px; background: var(--night); } .journey-bars b { width: 100%; background: #9d86c4; } .journey-bars .worst b { background: var(--bad); }
+/* From D to S: five stretches of road, painted up to where you came */
+.grade-road { display: grid; gap: 6px; } .grade-road p { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 var(--s3); } .grade-road p b { font-size: var(--lead); } .close { color: var(--gold); }
+.road-bar { position: relative; height: 18px; background: var(--night); box-shadow: 0 3px var(--drop); } .road-bar i { display: block; height: 100%; min-width: 6px; background: linear-gradient(#ffe09a 0 5px, var(--gold) 0 13px, #d99a3a 0); border-right: 5px solid var(--cream); }
+.road-bar::after { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(90deg, #0000 0 calc(20% - 4px), var(--plum) calc(20% - 4px) 20%); }
+.road-stops { display: grid; grid-template-columns: repeat(5, 1fr); font-size: var(--small); color: var(--muted); } .road-stops .passed b, .road-stops .here { color: var(--cream); } .road-stops .here b { padding: 0 7px; background: var(--gold); color: var(--ink); }
+/* Your pay is a ticket. The stub leads to the shop */
+.ticket { display: flex; color: var(--ink); } .ticket > div { flex: 1; min-width: 0; display: grid; align-content: center; gap: 3px; padding: 10px 16px; background: var(--cream); }
+.ticket .stub { position: relative; flex: none; padding: 10px 24px 10px 26px; background: var(--gold); font-weight: 700; font-size: var(--lead); } .ticket .stub::before { content: ''; position: absolute; inset: 0 auto 0 -2px; width: 4px; background: repeating-linear-gradient(0deg, var(--plum) 0 6px, #0000 6px 12px); } .ticket .stub:hover { background: #ffdc90; } .ticket .stub:active { padding-top: 13px; padding-bottom: 7px; }
+.pay { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--s4); } .pay strong { flex: none; font-size: 28px; line-height: 1.2; } .ticket .coins { color: inherit; } .ticket p b { color: var(--ink); }
+.pay p { display: flex; flex-wrap: wrap; gap: 0 var(--s3); font-size: var(--small); color: var(--paper-soft); }
+.breakdown { display: grid; gap: 18px; }
+@container menu (min-width: 740px) { .results { --medal: 160px; } .medal { top: 16px; } .breakdown { grid-template-columns: 1fr 1fr; gap: 34px; } }
+.j-perfect { --own: var(--gold); } .j-great { --own: #8ff0c0; } .j-good { --own: #9ad8ff; } .j-miss { --own: var(--bad); }
+.tally { display: grid; align-content: start; gap: 10px; } .shares { display: flex; gap: 3px; height: 10px; } .shares i { flex: 0 1 0; background: var(--own); }
+.counts { display: grid; grid-template-columns: repeat(4, auto); justify-content: space-between; gap: var(--s2); } .counts > div { display: grid; gap: 3px; } .counts dt { font-size: var(--small); color: var(--own); } .counts dd { font-size: 25px; }
+.facts { display: flex; flex-wrap: wrap; gap: 0 18px; font-size: var(--small); } .facts > div { display: flex; gap: 6px; } .facts dt { color: var(--muted); } .facts dd { font-weight: 700; font-variant-numeric: tabular-nums; }
+/* The song as an equalizer: one bar of blocks for each part */
+.journey { display: grid; align-content: start; gap: var(--s2); } .journey p { font-size: var(--small); color: var(--muted); } .journey b { color: var(--cream); }
+.journey-bars { display: flex; gap: 4px; height: 56px; } .journey-bars i { flex: 1 1 0; display: flex; align-items: flex-end; min-width: 5px; background: repeating-linear-gradient(0deg, var(--night) 0 5px, #0000 5px 7px); } .journey-bars b { --bar: #9d86c4; width: 100%; background: repeating-linear-gradient(0deg, var(--bar) 0 5px, #0000 5px 7px); } .journey-bars .worst b { --bar: var(--bad); }
 .tip { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s3); }
 .results .foot { display: flex; gap: var(--s4); } .results .item { font-size: var(--px-label); padding: 10px 13px; } .results .item:focus { --face: var(--gold); transform: none; }
-/* Title, score, grade, badge, coins, breakdown: over in 1.8 seconds, and gone from the page once it was seen */
+@container menu (max-width: 600px) { .results { --medal: 80px; } .results header { gap: 14px; min-height: 0; } .results header .cover { width: 64px; height: 64px; } .played { font-size: 20px; } .results .head { font-size: 15px; } .played p { font-size: var(--small); } .medal { top: 14px; } .final-number { font-size: 50px; } .final.beside { padding-right: 0; } }
+/* Score, road, ribbon, badge, ticket, the rest: over in 1.8 seconds, and gone from the page once it was seen */
 .way-end > * { animation: none; } .way-end header { animation: deeper 0.16s steps(4); }
-.reveal header .grade { animation: stamp 0.16s steps(3) 0.74s backwards; } .reveal .final-level { animation: show 0.01s 0.12s backwards; }
+.reveal .medal { animation: drop-in 0.2s steps(4) 0.74s backwards; } .reveal .final-level { animation: show 0.01s 0.12s backwards; } .reveal .road-bar i { animation: drive 0.55s steps(11) 0.15s backwards; }
 .reveal .full { animation: stamp 0.14s steps(3) 0.94s backwards; } .reveal .new-best { animation: stamp 0.14s steps(3) 1.04s backwards; }
-.reveal .receipt { animation: print-out 0.2s steps(5) 1s backwards; } .reveal .breakdown { animation: show 0.12s steps(2) 1.5s backwards; }
+.reveal .ticket { animation: print-out 0.2s steps(5) 1s backwards; } .reveal .breakdown { animation: show 0.12s steps(2) 1.5s backwards; }
+@keyframes drop-in { from { transform: translateY(-60px); opacity: 0; } }
+@keyframes drive { from { width: 0; } }
 @keyframes stamp { from { transform: scale(1.8); opacity: 0; } }
 @keyframes show { from { opacity: 0; } }
 @keyframes print-out { from { clip-path: inset(0 0 100%); } to { clip-path: inset(0 0 -6px); } }
@@ -257,7 +274,7 @@ button.lane-key:hover { transform: translateY(-1px); } button.lane-key:active { 
   .row { grid-template-columns: minmax(0, 1fr); } .rules > div { grid-template-columns: minmax(0, 1fr); gap: 0; } .modes { grid-template-columns: minmax(0, 1fr); }
   .head { font-size: 25px; } .songs-top .head { font-size: 20px; } .small-button { white-space: nowrap; } .tabs p { display: none; } .tab { padding-inline: 8px; } .songs-tools { gap: 10px; } .songs-tools .small-button { padding-inline: 7px; }
   .option { flex-wrap: wrap; } .item { font-size: 20px; }
-  .played { font-size: 20px; } .final { gap: var(--s3); } .results header .grade { font-size: 40px; padding: 10px; } .results header .cover { width: 64px; height: 64px; } .results.one-song header { gap: 5px 14px; padding-block: 14px; } .final-number { font-size: 30px; } .pay { flex-wrap: wrap; } .results .foot { gap: 8px; } .results .item { padding: 9px 9px; font-size: 10px; } .results:not(.one-song) .head { font-size: 25px; }
+  .results .foot { gap: 8px; } .results .item { padding: 9px 9px; font-size: 10px; }
 }
 @container menu (max-height: 660px) {
   .boxes { gap: 16px 18px; } .box.large { height: 98px; } .box.large .item-name { top: 18px; } .box.large .item-note { top: 61px; } .box.half { height: 106px; } .box.small { height: 58px; } .box .icon { top: 7px; } .box.small .item-name { padding-bottom: 9px; } .fan .cover, .daily-scene .cover { width: 64px; height: 64px; } .lanterns { top: -24px; width: 340px; }
@@ -268,7 +285,7 @@ button.lane-key:hover { transform: translateY(-1px); } button.lane-key:active { 
   .boxes { width: min(100%, 760px); gap: 30px 26px; } .box.large { height: 168px; } .box.half { height: 200px; } .box.small { height: 98px; } .box .item-name { font-size: 30px; padding: 16px 20px; } .box.half canvas.scene { height: calc(100% - 60px); } .box.large .item-name { font-size: 40px; left: 26px; top: 44px; padding: 0; } .box.large .item-note { left: 26px; top: 100px; } .box.small .item-name { font-size: 15px; } .box .icon { width: 33px; height: 33px; } .lanterns { width: 610px; top: -52px; } .fan .cover { width: 128px; height: 128px; right: calc(22px + var(--n) * 44px); } .daily-scene .cover { width: 128px; height: 128px; top: 20px; right: 22px; }
   :root { --small: 16px; --read: 18px; --lead: 22px; --px-label: 20px; --px-name: 25px; --px-head: 50px; }
   .logo { font-size: 80px; } .title .logo { font-size: 120px; } .item { font-size: 30px; padding: 15px 20px 16px; margin-left: -20px; } .endless .item { font-size: 25px; padding: 15px 20px 14px; margin-left: 0; } .pause { width: 560px; } .pause .item { font-size: 25px; }
-  .played { font-size: 40px; } .results header .grade { font-size: 90px; padding: 18px; } .results header .cover { width: 128px; height: 128px; } .final-number { font-size: 65px; } .journey-bars { height: 48px; } .results .item { padding: 14px 18px; margin-left: 3px; font-size: var(--px-label); } .pay strong { font-size: 30px; }
+  .results { --medal: 200px; } .results header { min-height: 184px; } .played { font-size: 40px; } .results header .cover { width: 128px; height: 128px; } .final-number { font-size: 100px; } .counts dd { font-size: 35px; } .journey-bars { height: 84px; } .road-bar { height: 23px; } .results .body { gap: 30px; padding-top: 22px; } .results .item { padding: 14px 18px; margin-left: 3px; font-size: var(--px-label); } .pay strong { font-size: 34px; }
   .rules > div { grid-template-columns: 150px minmax(0, 1fr); } .row { grid-template-columns: minmax(0, 260px) minmax(0, 1fr); }
   .hud-score { width: 330px; padding: 30px 24px 18px; gap: 15px; } .hud-score > .pixel { font-size: 45px; } .ticks i { width: 11px; height: 16px; } .power-bar { height: 20px; } .power-top { height: 30px; } .judge-slot { height: 80px; } .judge-perfect { font-size: 40px; } .judge-great { font-size: 30px; } .judge-good { font-size: 20px; } .judge-miss { font-size: 25px; } .judge small { height: 22px; line-height: 22px; } .combo { font-size: 75px; } .combo.hot { font-size: 90px; } .banner-place { left: 380px; right: 200px; } .banner .pixel { font-size: 35px; } .hud-combo { margin-left: max(0px, 50vw - min(31vw, 56vh) - 330px); }
 }
