@@ -17,9 +17,12 @@ A cozy dark-fantasy arcade for VS Code, made for people learning to vibecode.
 | Inventory | Your projects and achievements |
 | Help | Short answers and a guide to every panel |
 | Smidge Festival | A 3D rhythm game with 48 songs, a daily song, an endless mode and outfits for Smidge. Press **Play** on its card in the *Now* tab |
+| Bottom edge | Your level, and whether Claude is working or needs you |
 | Companion | Smidge, who gets bonked by a giant hammer every 10 seconds while Claude works, and whenever your own work earns XP |
 
 **Beginner Mode** shows only Now and Help. **Arcade Mode** shows everything. Switch with the button at the top of the dashboard.
+
+New here? Press **Ctrl+Shift+P**, type *First Steps* and press Enter for a short guide with pictures.
 
 ## How to earn XP
 
@@ -29,6 +32,8 @@ A cozy dark-fantasy arcade for VS Code, made for people learning to vibecode.
 | Defeat a boss | 150 |
 | Work for 2 minutes (you or Claude) | 1 |
 | Bonk Smidge | 1, at most once every 2 minutes |
+
+The small chart beside your level shows how long you worked on each of the last seven days. Clicking Smidge himself makes him react, but gives no XP.
 
 Work only counts while you are using VS Code or Claude is busy. To add your own quest ideas, edit `src/ideas.js`.
 
@@ -51,7 +56,7 @@ The game's source code is in the `smidge-festival` folder, with its own README.
 ## Good to know
 
 - VS Code doesn't allow add-ons to rename its own panels, so the friendly names (My Files, Command Center, Things to Fix) are used inside the Arcade.
-- A VS Code theme can only change colours. The glow, pixel fonts and animations appear in the Arcade's own panels.
+- A VS Code theme can only change colours. The pixel letters, pictures and animations appear in the Arcade's own panels.
 - Setting up the cozy workspace hides VS Code's built-in AI chat (Copilot) so only Claude is on the right. To bring back just that, turn off `chat.disableAIFeatures` in Settings.
 - Error explanations and next steps come from simple rules, not AI. When a rule doesn't fit, it says so.
 - The Arcade sees problems in files you open and in commands started with Play Project. In other terminals, Windows' script safety setting can stop it from seeing errors.

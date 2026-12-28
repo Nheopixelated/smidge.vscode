@@ -2,7 +2,7 @@
   "name": "cursed-arcade",
   "displayName": "The Cursed Arcade",
   "description": "A cozy dark-fantasy arcade for beginner vibecoders: theme, pixel icons, a squashable mascot, quests, and a plain-English dashboard.",
-  "version": "1.13.0",
+  "version": "1.14.0",
   "publisher": "cursed-arcade",
   "private": true,
   "license": "MIT",
@@ -55,7 +55,27 @@
       { "command": "cursedArcade.openClaude", "category": "Cursed Arcade", "title": "Talk to Claude" },
       { "command": "cursedArcade.play", "category": "Cursed Arcade", "title": "Play Project" },
       { "command": "cursedArcade.festival", "category": "Cursed Arcade", "title": "Play Smidge Festival (rhythm game)" },
+      { "command": "cursedArcade.guide", "category": "Cursed Arcade", "title": "Show the First Steps" },
       { "command": "cursedArcade.commandCenter", "category": "Cursed Arcade", "title": "Show or Hide the Command Center (terminal)" }
+    ],
+    "walkthroughs": [
+      {
+        "id": "firstSteps",
+        "title": "First steps in the Cursed Arcade",
+        "description": "Five small steps, about three minutes. You can stop at any time.",
+        "steps": [
+          { "id": "setup", "title": "Make VS Code cozy", "description": "Bigger text, less clutter and the Arcade colors. Your own settings are saved first, and you can put them back any time.\n[Set up my cozy workspace](command:cursedArcade.setup)",
+            "media": { "image": "media/guide/setup.jpg", "altText": "The Arcade dashboard with Smidge, the level and the next thing to do" }, "completionEvents": ["onCommand:cursedArcade.setup"] },
+          { "id": "claude", "title": "Tell Claude what you want", "description": "Use normal words, like \"Make the background purple\". Read what Claude says before you say yes.\n[Talk to Claude](command:cursedArcade.openClaude)",
+            "media": { "image": "media/guide/claude.jpg", "altText": "The dashboard shows what Claude is doing" }, "completionEvents": ["onCommand:cursedArcade.openClaude"] },
+          { "id": "connect", "title": "Let Smidge watch Claude", "description": "Then Smidge shows when Claude is thinking, changing files or waiting for you. It adds a small note-taking script to your Claude settings, and you can take it out again.\n[Connect Smidge to Claude Code](command:cursedArcade.connectClaude)",
+            "media": { "image": "media/guide/smidge.jpg", "altText": "Smidge gets bonked by a giant hammer while Claude works" }, "completionEvents": ["onCommand:cursedArcade.connectClaude"] },
+          { "id": "play", "title": "Run your project", "description": "The Arcade finds out what kind of project it is and starts it. Open your project folder first.\n[Play Project](command:cursedArcade.play)",
+            "media": { "image": "media/guide/quests.jpg", "altText": "The quest board with small things to build" }, "completionEvents": ["onCommand:cursedArcade.play"] },
+          { "id": "festival", "title": "Take a break", "description": "Smidge Festival is a rhythm game with 48 songs. Finished songs earn Smidgets for hats and colors.\n[Play Smidge Festival](command:cursedArcade.festival)",
+            "media": { "image": "media/guide/festival.jpg", "altText": "Smidge runs beside the notes in Smidge Festival" }, "completionEvents": ["onCommand:cursedArcade.festival"] }
+        ]
+      }
     ],
     "menus": {
       "view/title": [

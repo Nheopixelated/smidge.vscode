@@ -1,7 +1,7 @@
 # Project handoff: The Cursed Arcade and Smidge Festival
 
 **Audience:** an AI assistant taking over as technical reviewer and prompt engineer.
-**Last updated:** 2026-12-29, for extension v1.13.0 and game v1.9.0.
+**Last updated:** 2026-12-29, for extension v1.14.0 and game v1.10.0.
 **State:** complete and working. Nothing is half-built. See section 4 for what comes next.
 
 This repository holds two connected products:
@@ -100,9 +100,9 @@ Panels, all served with a nonce-based Content Security Policy:
 
 | Panel | Id | Scripts |
 | --- | --- | --- |
-| Companion (sidebar, Arcade Mode only) | `cursedArcade.mascot` | `mascot.js`, `companion.js` |
-| Dashboard (sidebar) | `cursedArcade.dashboard` | `mascot.js`, `dashboard.js` |
-| Lobby (editor tab, same dashboard) | `cursedArcade.lobby` | `mascot.js`, `dashboard.js` |
+| Companion (sidebar, Arcade Mode only) | `cursedArcade.mascot` | `font.js`, `mascot.js`, `companion.js` |
+| Dashboard (sidebar) | `cursedArcade.dashboard` | `font.js`, `mascot.js`, `dashboard.js` |
+| Lobby (editor tab, same dashboard) | `cursedArcade.lobby` | `font.js`, `mascot.js`, `dashboard.js` |
 | Smidge Festival (editor tab) | `cursedArcade.festival` | `media/festival/festival.js` |
 
 Messages:
@@ -134,7 +134,7 @@ Timers and delays in `extension.js`:
 
 | Data | Place | Notes |
 | --- | --- | --- |
-| XP, quests, bosses, achievements, projects | `save.json` in the extension's global storage folder | Atomic write through a temp file. Re-read before each change. Each entry is checked by `tidy()`. A damaged file is moved aside |
+| XP, quests, bosses, achievements, projects, minutes of work per day (400 days) | `save.json` in the extension's global storage folder | Atomic write through a temp file. Re-read before each change. Each entry is checked by `tidy()`. A damaged file is moved aside |
 | Claude activity | `claude/signals.jsonl` in global storage | One JSON line per event. Restarted after about 200 KB |
 | Cozy settings backup | `globalState` key `cozyBackup`, plus a readable copy in `backups/` | Key `cozyTodo` lets an interrupted setup finish later |
 | Game settings, best scores and coins (VS Code) | `globalState` key `festival` | Sent to the page as `window.__FESTIVAL_DATA__` |
@@ -200,9 +200,12 @@ Game.pose() ──> Pose ──> motion() ──> block, .glb or .png Smidge
 | File | Purpose |
 | --- | --- |
 | `dashboard.js` | Dashboard and Lobby: tabs Now, Quests, Inventory and Help. The card of the game has a poster drawn by `poster()`; pressing it opens the game |
-| `companion.js` | Companion panel: picture, speech line, SMASH button |
-| `mascot.js` | Smidge in 2D: 112 × 72 pixel canvas at 14 frames a second, moods, reactions, pixel font |
-| `arcade.css` | All dashboard styling and the colour palette |
+| `companion.js`, `companion.css` | Companion panel: picture, speech bubble, SMASH button, and what Smidge says when you click him |
+| `mascot.js` | Smidge in 2D: 112 × 72 pixel canvas at 14 frames a second, moods, reactions, small idle acts, eyes that follow the mouse, clicks (`onpoke`), pixel title letters |
+| `look.css` | Loaded first in every panel: the colours, letters and buttons of the game. Square blocks with a hard shadow; no glow, no round corners, no gradients |
+| `arcade.css` | The dashboard and Lobby |
+| `font.js` | **Generated** by `node tools/build-font.mjs` from the game's `src/ui/font.ts` (needs Node 23.6 or newer; run it only when a letter changes). Sharp at 16, 24 and 32 px only. Long texts, paths and error messages use VS Code's own font (`--reading`) |
+| `guide/` | Pictures of the first-steps guide |
 | `festival/` | **Generated.** The built game. Every game build empties this folder first |
 
 ### Other extension folders
@@ -213,7 +216,7 @@ Game.pose() ──> Pose ──> motion() ──> block, .glb or .png Smidge
 | `themes/` | The colour theme |
 | `icons/` | **Generated** by `tools/build-icons.js` |
 | `gifs/` | **Generated** by `tools/make-gifs.js` from the real mascot code |
-| `test/unit.js` | 34 extension tests using Node's built-in runner and a stand-in `vscode` module |
+| `test/unit.js` | 35 extension tests using Node's built-in runner and a stand-in `vscode` module |
 | `tools/build.ps1` | Draws icons, runs extension tests, packs the installer |
 | `tools/share-game.js` | Packs the built game into one HTML file. The small one sets `window.__FESTIVAL_SMALL__`, which hides the recordings; `--full` includes them |
 | `tools/prepare-songs/` | Turns original MP3s into small files and beat maps, using headless Edge. Only needed when a recording changes. `shelf/` holds three recordings that left the game because the owner found them too calm; nothing loads or ships them |
@@ -298,6 +301,10 @@ Game.pose() ──> Pose ──> motion() ──> block, .glb or .png Smidge
 - **Levels**: level `L` starts at `50 × L × (L − 1)` XP and needs `100 × L` more. 11 achievements and 10 titles.
 - **Mascot**: idle, thinking and waiting moods, plus bonk, success, error and level-up reactions. Respects the animation setting and reduced motion.
 - **Claude link** (Windows only) through seven hook events: `UserPromptSubmit`, `PreToolUse` (Edit, Write, NotebookEdit), `PostToolUseFailure`, `Notification`, `Stop`, `StopFailure`, `Interrupt`.
+- **This week**: seven columns under the level bar and the number of days in a row (`weekOf()` in `save.js`). Each work XP adds 2 minutes to today, by the clock of the computer. A day without work so far does not end the streak. Bonks don't count.
+- **Bottom bar**: the Arcade button shows the level, the Claude button shows *Claude is working* or *Claude needs you*.
+- **First steps**: a VS Code walkthrough with five steps (`contributes.walkthroughs`), also through the command *Show the First Steps*.
+- **Clicking Smidge** makes him react. It gives no XP and sends nothing to the extension, on purpose: rewards must not come from spamming.
 - **Smidge Festival card**: Play, Change keys, Open in browser, plus current keys, the Smidge Power key, best scores, Smidgets and the daily streak.
 
 ### Game
@@ -309,7 +316,7 @@ Game.pose() ──> Pose ──> motion() ──> block, .glb or .png Smidge
 - **Song levels**: every song shows a number from 1 to 12 for the chosen difficulty. Only Expert goes above 10. It comes from the notes per second, on average (60%) and in the busiest 8 seconds (40%).
 - **Smidgets** (called Smidge Coins until v1.8.0): play money, never real money. A finished song pays `level × 14 + 6, 12, 20 or 30` (by difficulty) times the accuracy. S adds 50% of that base, A 30%, B 15%, a full combo 30%. A picked song that was stopped early pays nothing. Endless pays 6, 12, 20 or 30 times the accuracy for each song cleared.
 - **Daily rotating shop**: 13 hats, 11 colours and 11 accessories exist, and 8 are for sale each day: 2 featured (price above 250) and 6 regular. Everybody sees the same ones, and nothing is for sale two days in a row. It changes at 00:00 UTC, which is 8:00 AM for the owner; a countdown shows when. Tabs: *Today* and *Everything*, which says when an item comes back; *My closet* leads to the dressing room. Rarity comes from the price: Common up to 100, Rare up to 250, Epic up to 400, Legendary above. Everything bought before is kept. Resting on an item shows it on Smidge. The first press asks, the second buys. Six things cannot be bought and are worked out from the best results: Crown (S on 5 songs), Solid gold (S on 15), Galaxy (S on a level 8 song), Combo medal (one full combo), Halo (full combo on 5 songs), Hot streak (7 daily songs in a row). Outfits only fit the block Smidge.
-- **Dressing room** (v1.13.0, main menu, *Customize*): shows only what the player owns, one tab each for color, hat, face and body, so everything can be combined. **Paint** is free and can be any color. It is `outfit.paint`, a hex color beside the four item ids; `skinOf()` in `outfits.ts` puts it below the pattern of the chosen skin and keeps it from getting so dark or so bright that the face disappears. Choosing a color in the shop removes the paint. *My looks* keeps up to six outfits in `settings.looks`. *Surprise me* mixes the player's own things. Dragging Smidge turns him (`Stage.twist`). `Game.dressUp()` never puts on something that is not owned.
+- **Dressing room** (v1.13.0, main menu, *Customize*): shows what the player owns, one tab each for color, hat, face and body, so everything can be combined. **Paint** is free and can be any color. It is `outfit.paint`, a hex color beside the four item ids; `skinOf()` in `outfits.ts` puts it below the pattern of the chosen skin and keeps it from getting so dark or so bright that the face disappears. Choosing a color in the shop removes the paint. *My looks* keeps up to six outfits in `settings.looks`. *Surprise me* mixes the player's own things. Dragging Smidge turns him (`Stage.twist`). `Game.dressUp()` never puts on something that is not owned. Below it, *Not yours yet* (v1.14.0) shows the rest in the shade: he tries it on while you rest on it, and pressing something that is in the shop today opens the shop.
 - **Daily song**: chosen from the date alone, so it is the same for everybody. All 46 songs without recordings come by before one repeats. The first finish of the day with at least 40% accuracy pays `40 + 10 × streak` extra, up to 140. The streak ends after a whole missed day. It uses the computer's own date. Adding songs changes the order, so everybody then needs the new version.
 - **Endless in 21 styles.** Every style plays before any repeats, and none plays twice in a row. Neighbouring songs differ in title, chords and hook rhythm. Options: a vibe (groovy, mixed, wild) and Speed climb, where each song is a little faster. A short recap appears after each song.
 - **No song is shorter than 1:30** (owner's wish). Endless songs last at least about 1:35, picked songs between 2:03 and 2:25. Nothing is slower than 115 BPM.
@@ -416,6 +423,7 @@ Git history begins on 2026-12-27 with v1.3.0, so earlier work is not recorded th
 
 | Commit | Version | What changed |
 | --- | --- | --- |
+| Commit titled "Release Cursed Arcade 1.14.0" and the commits before it | 1.14.0 | The panels, theme and icons in the style of the game; week chart, bottom bar, first-steps guide; Smidge Festival 1.10.0 (details below) |
 | Commit titled "Release Cursed Arcade 1.13.0" and the commits before it | 1.13.0 | Smidge Festival 1.9.0: dressing room with free paint, rebuilt worlds, lessons for the first song, notice about newer versions (details below) |
 | Commit titled "Release Cursed Arcade 1.12.0" and the commits before it | 1.12.0 | Smidge Festival 1.8.0: race against your best score, stamp card, poster on the dashboard (details below) |
 | Commit titled "Release Cursed Arcade 1.11.0" and the commits before it | 1.11.0 | Smidge Festival 1.7.0: setlist for Endless, count-in before a song, licences of the libraries (details below) |
@@ -433,12 +441,14 @@ Git history begins on 2026-12-27 with v1.3.0, so earlier work is not recorded th
 | `623303a` | 1.3.0 | Added `.gitignore` and the unfinished game source |
 | `557845a` | 1.3.0 | First upload of the extension |
 
-On `main` after 1.13.0, not released yet (an installed 1.13.0 does not have these):
+Changed in 1.14.0 (game 1.10.0):
 
-1. The menus open in the place of today's daily song: `Game.home` holds its style until the first song or song preview; after that the last place stays, as before. The market is still built first, the other place follows behind the intro.
-2. Singer mode: the three dancers on each front corner stand in a circle around the picture in the paving (`RING` in `scene/folk.ts`) instead of behind each other. All seven places were looked at in Singer mode, no other problems found.
+1. The owner found the panels generic ("AI slop") and asked to improve them, not to redesign them fully. So the tabs, card titles and functions stayed; colours, letters, pictures and order of importance changed. The first next step is the one gold box; when Claude waits for the user, that card is red and, in one column, on top. Keep to the rules at the head of `look.css`.
+2. Smidge's forest scene, the file icons and the colour theme were redrawn or calmed. Same subjects, same 240 theme keys. The GIFs still show the old drawing; `tools/make-gifs.js` works with the new one.
+3. New, inspired by other extensions: week chart and streak, talking bottom bar, first-steps guide, Smidge reacting to the mouse (section 3).
+4. Game: the menus open in the place of today's daily song (`Game.home`, until the first song or preview). In Singer mode the front dancers stand in a circle (`RING` in `scene/folk.ts`). Customize also shows what you don't own; Smidge tries it on (`tryOn()`) and nothing is saved.
 
-Checks: 335 of 335 game tests, 34 of 34 extension tests, robots `first`, `loading`, `again`, `dress`, `stray`, `random 44` and `endless recap` on this build, `random 33` and `five` on the build before it (with only the second change). The full robot set has not run on it.
+Checks of 1.14.0: TypeScript clean, 335 of 335 game tests, 35 of 35 extension tests, all 21 robot runs (one at a time, with another 3D game running). The panels were looked at in a hidden browser with the same content rules as in VS Code: Lobby 480 to 1920 px, side panel 220 to 420 px, five made-up states, all tabs, but not every combination. **Not run:** the check in a real VS Code window (`robots/vscode.ps1`), because the owner was using the computer; so the panels, theme, bottom bar and first-steps guide have not been seen inside VS Code yet. Also not checked: a screen reader, the light high-contrast theme, and the frame rate without another game running.
 
 Changed in 1.13.0 (game 1.9.0):
 
