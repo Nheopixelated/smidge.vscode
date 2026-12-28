@@ -102,6 +102,7 @@
   .place:is(.at-shop, .at-dress) { --board: 100vw; } :is(.at-shop, .at-dress) .board, .menu:is(.menu-shop, .menu-dress) { top: auto; height: 54%; } :is(.at-shop, .at-dress) .board { transition: none; } :is(.at-shop, .at-dress) .board::after { display: none; }
   .shop { grid-template: auto minmax(0, 1fr) auto / auto auto minmax(0, 1fr) auto; align-items: center; gap: 5px var(--s3); padding-block: 24px 10px; } .shop::before { height: 18px; }
   .shop-top, .shop-bar-row { display: contents; } .shop .head { font-size: 20px; } .shop .tabs { grid-area: 1 / 2; } .shop-sign { grid-area: 1 / 3; } .shop-purse { grid-area: 1 / 4; margin: 0 3px; } .shop-purse small, .shop-sign small { display: none; } .shop-purse .coins { font-size: 16px; }
+  .shop-sign p { display: grid; justify-items: end; font-size: var(--small); line-height: 1.15; } .shop-sign b { margin: 0; font-size: var(--read); } /* two short lines, so it fits beside the purse */
   .shop-items { align-self: stretch; } .shop-items, .shop-foot { grid-column: 1 / -1; min-height: 46px; } .shop-note { min-height: 46px; padding: 5px 11px 5px; gap: 4px; }
   .shop-shelf { min-height: 0; grid-template-rows: none; grid-auto-rows: auto; } .shop-shelf, .shop-list { gap: 14px; } .shop-list { grid-template-columns: repeat(auto-fill, minmax(196px, 1fr)); } .shop section + section { margin-top: 20px; }
   .shop-item { grid-template: minmax(76px, auto) / 82px minmax(0, 1fr); } .shop-picture { top: 6px; height: calc(100% - 6px); }
@@ -110,7 +111,7 @@
   .shop-pop b, .shop-big .shop-pop b { top: 14px; left: 41px; padding: 5px 6px 4px; font-size: 15px; } .shop-pop i { left: calc(10px + var(--n) * 15px); }
 }
 @media (max-width: 699px) {
-  .shop { grid-template: auto auto minmax(0, 1fr) auto / auto minmax(0, 1fr) auto; } .shop-purse { grid-area: 1 / 3; } .shop-sign { grid-area: 2 / 1 / 3 / -1; justify-self: start; font-size: var(--small); } .shop-sign b { font-size: var(--read); }
+  .shop { grid-template: auto auto minmax(0, 1fr) auto / auto minmax(0, 1fr) auto; } .shop-purse { grid-area: 1 / 3; } .shop-sign { grid-area: 2 / 1 / 3 / -1; justify-self: start; } .shop-sign p { display: block; } .shop-sign b { margin-left: 3px; }
   .shop-items { grid-row: 3; } .shop-foot { grid-row: 4; } .shop-here { display: none; } .shop-day { grid-column: span 3; } .shop-big { grid-template-columns: 82px minmax(0, 1fr); }
   .shop-small { grid-template-columns: 58px minmax(0, 1fr); } .shop-small .shop-plate { padding-right: 3px; } .shop-small .shop-pop b { left: 29px; }
 }
