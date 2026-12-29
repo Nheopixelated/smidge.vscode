@@ -1,7 +1,7 @@
 # Project handoff: smidge.vscode and Smidge Festival
 
 **Audience:** an AI assistant taking over as technical reviewer and prompt engineer.
-**Last updated:** 2026-12-30, for extension v1.17.0 and game v2.1.0.
+**Last updated:** 2026-12-30, for extension v1.17.1 and game v2.1.0.
 **State:** complete and working. Nothing is half-built. See section 4 for what comes next.
 
 This repository holds two connected products:
@@ -473,6 +473,7 @@ Git history begins on 2026-12-27 with v1.3.0, so earlier work is not recorded th
 
 | Commit | Version | What changed |
 | --- | --- | --- |
+| Commit titled "Release smidge.vscode 1.17.1" and the commits before it | 1.17.1 | Groundwork for the big Theme Studio, nothing new to see (details below) |
 | Commit titled "Release smidge.vscode 1.17.0" and the commits before it | 1.17.0 | Festival Focus Mode, and Smidge Festival 2.1.0 with layouts for small windows (details below) |
 | Commit titled "Release smidge.vscode 1.16.1" and the commits before it | 1.16.1 | The product is called smidge.vscode, and Smidge is dark blue (see section 7) |
 | Commit titled "Release Cursed Arcade 1.16.0" and the commits before it | 1.16.0 | Theme Studio (details below) |
@@ -496,6 +497,11 @@ Git history begins on 2026-12-27 with v1.3.0, so earlier work is not recorded th
 | `f247596` | 1.4.0 | Finished the game and connected it to the dashboard: `src/festival.js`, the card, and the build into `media/festival` |
 | `623303a` | 1.3.0 | Added `.gitignore` and the unfinished game source |
 | `557845a` | 1.3.0 | First upload of the extension |
+
+Changed in 1.17.1 (game unchanged):
+
+- `src/workbench.js` is in the package, but nothing calls it yet (see section 4). The panels, commands and settings are the same as in 1.17.0.
+- Checked: 156 of 156 extension tests. Not tried in a real VS Code, because there is no button for it yet.
 
 Changed in 1.17.0 (game 2.1.0):
 
