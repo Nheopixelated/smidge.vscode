@@ -39,5 +39,7 @@ const key = async (k, code, vk, mod = 0) => { for (const type of ['rawKeyDown', 
 async function command(title) { await key('p', 'KeyP', 80, 10); await sleep(500); await main.send('Input.insertText', { text: title }); await sleep(900); await key('Enter', 'Enter', 13); await sleep(900); }
 const dialog = (label) => main.js(`(()=>{const b=[...document.querySelectorAll('.monaco-dialog-box .monaco-button')].find(x=>x.textContent.trim().startsWith(${JSON.stringify(label)}));const t=document.querySelector('.monaco-dialog-box')?.innerText;b?.click();return b? 'clicked: '+t?.slice(0,900):'no button; dialog='+t})()`);
 const click = (label) => `const b=[...document.querySelectorAll('button')].find(x=>x.textContent===${JSON.stringify(label)}); if(!b) return 'missing '+${JSON.stringify(label)}; b.click(); await new Promise(r=>setTimeout(r,700)); return 'ok'`;
-const kill = () => spawnSync('taskkill', ['/pid', String(child.pid), '/T', '/F']);
-module.exports = { S, sandbox, proj, udd, cfg, start, connect, frame, shot, command, dialog, click, sleep, kill, key, frames, get main() { return main; } };
+const kill = () => { if (child && child.exitCode === null) spawnSync('taskkill', ['/pid', String(child.pid), '/T', '/F']); }; // when it is gone already, its number may belong to another program
+// Closes VS Code the way a person does, so it writes down everything it wants to keep. After this, start() opens it again with the same data
+async function quit() { const gone = new Promise((r) => { if (child.exitCode !== null) r(true); else child.once('exit', () => r(true)); }); await Promise.race([main.js('window.close(); 1'), sleep(6000)]); const polite = await Promise.race([gone, sleep(12000)]); if (!polite) kill(); frames.clear(); main = null; await sleep(1500); return !!polite; }
+module.exports = { S, sandbox, proj, udd, ext, cfg, start, connect, frame, shot, command, dialog, click, sleep, kill, quit, key, frames, targets, Tab, get main() { return main; } };
