@@ -1,5 +1,5 @@
 # Starts a robot in a separate, throwaway VS Code. Uses the Node inside VS Code.
-# vscode.ps1 plays the packed game, and vscode.ps1 arcade.cjs tries the other parts of the Arcade.
+# vscode.ps1 plays the packed game, and vscode.ps1 arcade.cjs tries the other parts of smidge.vscode.
 param([string]$Robot = 'vscode.cjs', [Parameter(ValueFromRemainingArguments)][string[]]$More)
 $code = "$env:LOCALAPPDATA\Programs\Microsoft VS Code\Code.exe"
 if (-not (Test-Path $code)) { $code = "$env:ProgramFiles\Microsoft VS Code\Code.exe" }

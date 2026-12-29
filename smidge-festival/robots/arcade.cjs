@@ -1,4 +1,4 @@
-// The parts of the Arcade around the game, in a separate, throwaway VS Code. It opens a window, so don't touch the mouse.
+// The parts of smidge.vscode around the game, in a separate, throwaway VS Code. It opens a window, so don't touch the mouse.
 //   tools\build.ps1                                                                      packs the add-on first
 //   powershell -ExecutionPolicy Bypass -File robots\vscode.ps1 arcade.cjs                 all parts
 //   powershell -ExecutionPolicy Bypass -File robots\vscode.ps1 arcade.cjs theme           only one
@@ -49,13 +49,13 @@ async function theme(lobby) {
   same('the dashboard has a button for it', await lobby.inner("const b=[...document.querySelectorAll('button')].find(x=>x.textContent==='Theme Studio'); if(!b) return 'missing'; setTimeout(()=>b.click(),50); return 'ok'"), 'ok');
   const studio = await frame('studio'); if (!check('Theme Studio opens', !!studio)) return lobby;
   await sleep(800); await shot('t2-studio');
-  await d.command('Cursed Arcade: Open Theme Studio');
+  await d.command('smidge.vscode: Open Theme Studio');
   same('the command shows the same tab again', (await tabs()).filter((t) => /Theme Studio/.test(t)).length, 1);
 
   // Change a color: the preview has it at once, the real panels don't
-  await d.command('Cursed Arcade: Focus on Companion View'); const friend = await frame('mascot'); const board = await frame('dashboard');
+  await d.command('smidge.vscode: Focus on Companion View'); const friend = await frame('mascot'); const board = await frame('dashboard');
   check('the companion and the dashboard are open', !!friend && !!board);
-  await d.command('Cursed Arcade: Open Theme Studio');
+  await d.command('smidge.vscode: Open Theme Studio');
   await write(studio, GOLD, GOLD.fresh.toUpperCase()); await write(studio, PAPER, PAPER.fresh);
   same('the preview has the new color at once', await until(() => studio.inner(`return getComputedStyle(document.querySelector('.board.dashboard').shadowRoot.querySelector('.level b')).color==='rgb(127, 255, 212)'`)), true);
   check('it says that this is not saved yet', /not saved/i.test(await state(studio)), await state(studio));
@@ -76,7 +76,7 @@ async function theme(lobby) {
   check('the game has something to lose', game?.purse?.earned === 1500, game);
   lobby = await open(true); if (!lobby) return null;
   same('the Lobby still wears it', await wears(lobby, GOLD.name, GOLD.fresh), true); await shot('t5-again');
-  await d.command('Cursed Arcade: Open Theme Studio'); const second = await frame('studio'); if (!check('Theme Studio opens again', !!second)) return lobby;
+  await d.command('smidge.vscode: Open Theme Studio'); const second = await frame('studio'); if (!check('Theme Studio opens again', !!second)) return lobby;
   same('and knows the color', (await second.inner(`return document.querySelector(${JSON.stringify(field(GOLD))})?.value`))?.toLowerCase(), GOLD.fresh);
 
   // All original colors back, but only after a clear yes
@@ -84,7 +84,7 @@ async function theme(lobby) {
   check('it asks first', /clicked/.test(await d.dialog('Cancel'))); await sleep(600);
   same('Cancel changes nothing', await second.inner(`return document.querySelector(${JSON.stringify(field(GOLD))})?.value.toLowerCase()`), GOLD.fresh);
   await click(second, '[data-do="reset"]'); await sleep(800); check('Reset all says yes', /clicked/.test(await d.dialog('Reset all')));
-  await d.command('Cursed Arcade: Open the Arcade Lobby'); lobby = await frame('lobby'); await d.command('Cursed Arcade: Focus on Companion View'); const last = await frame('mascot');
+  await d.command('smidge.vscode: Open the Lobby'); lobby = await frame('lobby'); await d.command('smidge.vscode: Focus on Companion View'); const last = await frame('mascot');
   same('the Lobby has its old color', lobby && await wears(lobby, GOLD.name, GOLD.old), true);
   same('so has the companion', last && await wears(last, PAPER.name, PAPER.old), true); await shot('t7-original');
   await close();
@@ -94,7 +94,21 @@ async function theme(lobby) {
   return open(true);
 }
 
-const PARTS = { theme };
+// ---------- The name smidge.vscode, and people who still have the old one in their settings ----------
+async function name(lobby) {
+  same('the title is spelled out for screen readers', await lobby.inner("return document.querySelector('h1.title')?.getAttribute('aria-label')"), 'smidge.vscode');
+  check('no page says the old name', !/cursed/i.test(await lobby.inner('return document.body.innerText+document.title')));
+  const bars = await d.main.js("[...document.querySelectorAll('.activitybar [aria-label], .statusbar [aria-label], .tab[aria-label], .part.titlebar [aria-label]')].map(n=>n.getAttribute('aria-label')).join(' | ')");
+  check('the left bar says smidge.vscode', /smidge\.vscode/.test(bars), bars); check('no bar says the old name', !/cursed/i.test(bars), bars);
+  // The color theme is still found under the name that older versions wrote into the settings
+  const before = fs.readFileSync(settingsFile, 'utf8');
+  const look = () => d.main.js("(()=>{const w=document.querySelector('.monaco-workbench');return w.className.includes('cursed-arcade')+' '+getComputedStyle(document.querySelector('.part.sidebar')).backgroundColor})()");
+  fs.writeFileSync(settingsFile, before.replace('{', '{ "workbench.colorTheme": "Cursed Arcade",'));
+  same('an old theme setting still gives the dark theme', await until(async () => { const is = await look(); return is === 'true rgb(21, 16, 35)' || is; }), true); await shot('n1-name');
+  fs.writeFileSync(settingsFile, before); await sleep(1500);
+}
+
+const PARTS = { theme, name };
 
 (async () => { try {
   // A game with some Smidgets, so we can see that nothing happens to it
