@@ -2,7 +2,7 @@
   "name": "cursed-arcade",
   "displayName": "smidge.vscode",
   "description": "A cozy dark-fantasy home for beginner vibecoders: theme, pixel icons, a squashable mascot, quests, and a plain-English dashboard.",
-  "version": "1.16.1",
+  "version": "1.17.0",
   "publisher": "cursed-arcade",
   "private": true,
   "license": "MIT",
@@ -56,6 +56,9 @@
       { "command": "cursedArcade.play", "category": "smidge.vscode", "title": "Play Project" },
       { "command": "cursedArcade.festival", "category": "smidge.vscode", "title": "Play Smidge Festival (rhythm game)" },
       { "command": "cursedArcade.themeStudio", "category": "smidge.vscode", "title": "Open Theme Studio" },
+      { "command": "cursedArcade.focusOn", "category": "smidge.vscode", "title": "Enter Festival Focus Mode", "icon": "$(screen-full)" },
+      { "command": "cursedArcade.focusOff", "category": "smidge.vscode", "title": "Exit Festival Focus Mode", "icon": "$(screen-normal)" },
+      { "command": "cursedArcade.fullScreen", "category": "smidge.vscode", "title": "Toggle VS Code Full Screen (F11)" },
       { "command": "cursedArcade.guide", "category": "smidge.vscode", "title": "Show the First Steps" },
       { "command": "cursedArcade.commandCenter", "category": "smidge.vscode", "title": "Show or Hide the Command Center (terminal)" }
     ],
@@ -79,6 +82,11 @@
       }
     ],
     "menus": {
+      "editor/title": [
+        { "command": "cursedArcade.focusOn", "when": "activeWebviewPanelId == 'cursedArcade.festival' && !cursedArcade.focused", "group": "navigation@1" },
+        { "command": "cursedArcade.focusOff", "when": "activeWebviewPanelId == 'cursedArcade.festival' && cursedArcade.focused", "group": "navigation@1" },
+        { "command": "cursedArcade.fullScreen", "when": "activeWebviewPanelId == 'cursedArcade.festival'", "group": "1_festival@1" }
+      ],
       "view/title": [
         { "command": "cursedArcade.openLobby", "when": "view == cursedArcade.dashboard", "group": "navigation@1" },
         { "command": "cursedArcade.toggleMode", "when": "view == cursedArcade.dashboard", "group": "navigation@2" },
