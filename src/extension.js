@@ -11,6 +11,8 @@ const { ClaudeLink, describe, isInside } = require('./claude');
 const { Usage } = require('./usage');
 const { Festival } = require('./festival');
 const { findNewer } = require('./newer');
+const { cssFor } = require('./palette');
+const { Studio } = require('./studio');
 const setup = require('./setup');
 
 const SKIP = ['node_modules', '.git', 'dist', 'build', 'out', '.next', '.venv', 'venv', '__pycache__', '.cache'];
@@ -47,6 +49,7 @@ function activate(context) {
   let festivalTimer;
   const festival = new Festival(context, () => { clearTimeout(festivalTimer); festivalTimer = setTimeout(() => refresh(), 400); });
   disposables.push({ dispose: () => clearTimeout(festivalTimer) });
+  const studio = new Studio(context, () => recolor()); // Theme Studio: the colors of these panels
 
   // ---------- Panels ----------
   const views = new Map(); // 'mascot' | 'dashboard' | 'lobby' -> webview
@@ -54,19 +57,27 @@ function activate(context) {
   const canSee = (...places) => places.some((place) => views.has(place) && seen.get(place)?.());
   let lobbyPanel = null;
 
+  // New colors: open panels change right away, hidden ones get a new page, so the old colors never flash when they come back
+  const redraws = new Set();
+  const recolor = () => {
+    send(studio.message);
+    for (const redraw of redraws) redraw();
+  };
+
   function html(webview, place) {
     const nonce = crypto.randomBytes(16).toString('base64');
     const media = (name) => webview.asWebviewUri(vscode.Uri.joinPath(context.extensionUri, 'media', name));
-    const scripts = (place === 'mascot' ? ['font.js', 'mascot.js', 'companion.js'] : ['mascot.js', 'dashboard.js'])
+    const scripts = (place === 'mascot' ? ['palette.js', 'font.js', 'mascot.js', 'companion.js'] : ['palette.js', 'mascot.js', 'dashboard.js'])
       .map((s) => `<script nonce="${nonce}" src="${media(s)}"></script>`).join('\n');
+    const colors = cssFor(place === 'mascot' ? 'companion' : 'dashboard', studio.palette); // your own palette, so the first picture is right
     return `<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src ${webview.cspSource}; script-src 'nonce-${nonce}'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src ${webview.cspSource} 'nonce-${nonce}'; script-src 'nonce-${nonce}'">
 ${(place === 'mascot' ? ['look.css', 'companion.css'] : ['arcade.css']).map((s) => `<link rel="stylesheet" href="${media(s)}">`).join('\n')}
-<title>The Cursed Arcade</title>
+${colors && `<style nonce="${nonce}" id="first-colors">${colors}</style>\n`}<title>The Cursed Arcade</title>
 </head>
 <body data-place="${place}">
 <main id="app"></main>
@@ -78,11 +89,23 @@ ${scripts}
   function host(panel, place) {
     const { webview } = panel;
     seen.set(place, () => panel.visible);
-    (panel.onDidChangeVisibility ?? panel.onDidChangeViewState)?.(lookForNewer, null, disposables);
+    let drawn;
+    const draw = () => {
+      drawn = JSON.stringify(studio.palette);
+      webview.html = html(webview, place);
+    };
+    // A hidden panel is built again from its page when it comes back
+    const redraw = () => { if (!panel.visible && drawn !== JSON.stringify(studio.palette)) draw(); };
+    redraws.add(redraw);
+    (panel.onDidChangeVisibility ?? panel.onDidChangeViewState)?.(() => {
+      redraw();
+      lookForNewer();
+    }, null, disposables);
     webview.options = { enableScripts: true, localResourceRoots: [vscode.Uri.joinPath(context.extensionUri, 'media')] };
     webview.onDidReceiveMessage(async (msg) => {
       if (msg?.type === 'ready') {
         views.set(place, webview);
+        webview.postMessage(studio.message);
         webview.postMessage({ type: 'state', state: snapshot() });
         countSoon();
         lookForNewer();
@@ -96,8 +119,8 @@ ${scripts}
         vscode.window.showErrorMessage(`The Arcade hit a snag: ${err.message}`);
       }
     }, null, disposables);
-    panel.onDidDispose(() => { if (views.get(place) === webview) views.delete(place); }, null, disposables);
-    webview.html = html(webview, place);
+    panel.onDidDispose(() => { redraws.delete(redraw); if (views.get(place) === webview) views.delete(place); }, null, disposables);
+    draw();
   }
 
   const send = (msg) => { for (const view of views.values()) view.postMessage(msg); };
@@ -359,6 +382,7 @@ ${scripts}
     toggleAnimations: () => settings().update('animations', !settings().get('animations'), vscode.ConfigurationTarget.Global),
     openLobby: () => openLobby(),
     festival: (screen) => festival.open(screen === 'settings' ? 'settings' : undefined),
+    themeStudio: () => studio.open(),
     festivalBrowser: () => festival.openInBrowser(),
     reload: () => newer && run('workbench.action.reloadWindow'),
     hide: async () => {
@@ -615,7 +639,8 @@ ${scripts}
     linked = !linked;
     refresh();
   };
-  disposables.push(vscode.window.onDidChangeWindowState(noticeUse), vscode.window.onDidChangeWindowState(noticeLink), { dispose: () => clearInterval(workTimer) });
+  const noticeColors = (state) => { if (state.focused) studio.lookAgain(); };
+  disposables.push(vscode.window.onDidChangeWindowState(noticeUse), vscode.window.onDidChangeWindowState(noticeLink), vscode.window.onDidChangeWindowState(noticeColors), { dispose: () => clearInterval(workTimer) });
 
   // ---------- A newer version of the Arcade ----------
   // After an update this window keeps running the old version until it is loaded again
@@ -690,7 +715,7 @@ ${scripts}
   const commands = {
     openLobby: 'openLobby', hide: 'hide', toggleMode: 'toggleMode', toggleAnimations: 'toggleAnimations', smash: 'smash',
     setup: 'setup', restore: 'restore', connectClaude: 'connect', disconnectClaude: 'disconnect',
-    openClaude: 'claude', play: 'play', commandCenter: 'commandCenter', festival: 'festival'
+    openClaude: 'claude', play: 'play', commandCenter: 'commandCenter', festival: 'festival', themeStudio: 'themeStudio'
   };
   for (const [command, action] of Object.entries(commands)) {
     disposables.push(vscode.commands.registerCommand(`cursedArcade.${command}`, () => actions[action]()));

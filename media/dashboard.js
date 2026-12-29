@@ -168,6 +168,7 @@
     }
 
     cards.push(errorCard(s));
+    cards.push(card('Make it yours', '', p('Choose your own colors for the Arcade and for Smidge\'s panel.', 'soft'), row(button('Theme Studio', 'themeStudio'))));
     return cards;
   }
 
@@ -339,6 +340,9 @@
           'Look at "How much Claude have I used?" in the Now tab.',
           'For the newest numbers, type /usage in the Claude chat and press Enter.',
           'If you run out, wait for the reset time shown there. Starting a new chat for each new task helps your limit last longer.'])),
+        section('colors', 'Change the colors of the Arcade', steps([
+          'Open Theme Studio and pick a ready palette, or change one color at a time.', 'The preview shows it right away. Press Save when you like it.',
+          'Reset all brings the original colors back.']), row(button('Theme Studio', 'themeStudio'))),
         section('save', 'Save my progress', steps([
           'Press Ctrl+S to save the file you are in. A dot on a tab means "not saved yet".',
           'To get an older version back, right-click a file in My Files and choose Open Timeline. VS Code keeps copies each time you save.',
