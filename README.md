@@ -46,6 +46,8 @@ Press **Play** or the picture on the Smidge Festival card, or **Change keys** to
 
 **New computer?** In the game, open *Settings*, then *Save file*, and press **Save my game**. Take the file with you and press **Choose a file** on the other computer. It also works between VS Code and the browser copy. Your XP and quests are not in that file.
 
+**Focus Mode** gives the game more room. Press *Focus Mode* in the game's menu or pause screen, or the screen button at the top right of its tab. The side bars and the panel at the bottom go away, and *Leave Focus Mode* brings back the ones that were open. If the game pauses meanwhile, press *Resume*: your song and points are still there. For the whole screen press **F11** as well. No setting of VS Code is changed.
+
 The game's source code is in the `smidge-festival` folder, with its own README.
 
 ## Theme Studio

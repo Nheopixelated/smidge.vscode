@@ -4,7 +4,7 @@ A 3D rhythm game with 48 songs, an endless mode and a shop full of hats, starrin
 
 ## Play
 
-- **From smidge.vscode:** open the *Now* tab and press **Play** on the Smidge Festival card.
+- **From smidge.vscode:** open the *Now* tab and press **Play** on the Smidge Festival card. *Focus Mode* in the menu puts VS Code's bars away, so the game has more room.
 - **On its own:** double-click `start.cmd`. It opens the game in your browser. Close the black window to stop it.
 
 Notes are drums that roll towards you. Press **D F J K** when they reach the pads, hold the key while a long ribbon runs in, and press two keys at once for drums tied by a rope. **Esc** pauses, and holding **R** starts the song over. You can change your keys in *Settings*.

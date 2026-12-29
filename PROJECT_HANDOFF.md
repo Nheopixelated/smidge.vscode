@@ -1,7 +1,7 @@
 # Project handoff: smidge.vscode and Smidge Festival
 
 **Audience:** an AI assistant taking over as technical reviewer and prompt engineer.
-**Last updated:** 2026-12-30, for extension v1.16.1 and game v2.0.0.
+**Last updated:** 2026-12-30, for extension v1.17.0 and game v2.1.0.
 **State:** complete and working. Nothing is half-built. See section 4 for what comes next.
 
 This repository holds two connected products:
@@ -192,6 +192,7 @@ Game.pose() ──> Pose ──> motion() ──> block, .glb or .png Smidge
 | `claude.js` | `ClaudeLink`: adds and removes hooks, reads signals, turns events into moods and sentences |
 | `usage.js` | `Usage`: counts today's tokens from Claude Code's chat files and reads the cached plan limits |
 | `festival.js` | `Festival`: opens the game tab, saves its data one save at a time (`inTurn`), checks purchases, supplies the dashboard card |
+| `focus.js` | `Focus`: Festival Focus Mode, without `vscode`. Closes the bars one by one, notes which were open, and puts everything back, one change at a time |
 | `palette.js` | Theme Studio's rules, without `vscode`: `TOKENS` (41 colors), six `PRESETS`, contrast `PAIRS`, `hex()`, `cleanPalette()` (never fails, drops what is wrong), `checkPalette()` (refuses instead), `cssFor()`, `varsFor()`, palette files |
 | `studio.js` | `Studio`: the Theme Studio tab, saving, reset, import and export, colors not saved yet |
 | `newer.js` | `findNewer()`: is a newer version of the extension installed beside this one? An open window keeps the old one until it is reloaded |
@@ -320,6 +321,7 @@ Game.pose() ──> Pose ──> motion() ──> block, .glb or .png Smidge
 - **First steps**: a VS Code walkthrough with five steps (`contributes.walkthroughs`), also through the command *Show the First Steps*.
 - **Clicking Smidge** makes him react. It gives no XP and sends nothing to the extension, on purpose: rewards must not come from spamming.
 - **Theme Studio** (v1.16.0, command `cursedArcade.themeStudio`): own tab with live preview, six presets, color picker and HEX code, reset per color, *Reset all* with a question, export and import, contrast warnings, *Not saved yet*. Changes the dashboard, Lobby and companion, never VS Code or the game.
+- **Festival Focus Mode** (v1.17.0, commands `cursedArcade.focusOn`, `focusOff`, `fullScreen`): puts away the side bars and the panel, makes the game's editor group big, and puts back exactly what was open. Buttons in the title of the game's tab, in the game's menu, pause screen and *Settings > Looks* (only inside VS Code).
 - **Smidge Festival card**: Play, Change keys, Open in browser, plus current keys, the Smidge Power key, best scores, Smidgets and the daily streak.
 
 ### Game
@@ -442,10 +444,13 @@ No confirmed bug is open. Everything found in the 2026-12-28 review was fixed in
 - **Custom models** compressed with Draco or Meshopt will not load, because no decoder is set up. They fall back to the block Smidge.
 - **Open in browser** may not load a custom character, because browsers restrict files opened from a folder.
 
+- **Focus Mode after closing VS Code**: if VS Code itself is closed while Focus Mode is on, the bars probably stay closed at the next start, because nothing is remembered. From code.
+- **Focus Mode and the bottom panel**: if the game tab is closed in the very moment the panel closes, or the panel reacts slower than about half a second, it stays closed afterwards. From code.
+
 ### Gaps in testing and upkeep
 
 - **Test leftovers fill the disk.** Pictures, trial builds and throwaway VS Code profiles from one long session had grown to 2.2 GB in the temp folder, and the owner's drive has little free space. They were cleared on 2026-12-30. Delete your own at the end of a piece of work. Look for folder links to `node_modules` inside first, because a recursive delete may follow them. Sizes that are normal: installed extension 8 MB, `.git` 31 MB, `node_modules` 237 MB (needed only for building).
-- **The GIFs of Smidge** (`gifs/` and the root folder) still show his older drawing.
+- **The two PNG picture sheets** (`smidge-bonk.png`, `smidge-chill.png`) still show the old orange Smidge. The GIFs are new.
 - **The robots need Windows, Microsoft Edge and a graphics card**, and take about 6 minutes. They do not run on GitHub. The sound measurements (loudness, stereo width) are still not in the repository.
 - **No automated checks run on GitHub**, and there is no linter or type check for the extension's JavaScript.
 - **Nothing detects an outdated game build.** A test checks that the files exist, not that they match the source. Always run both builds in order after a game change.
@@ -460,6 +465,7 @@ Git history begins on 2026-12-27 with v1.3.0, so earlier work is not recorded th
 
 | Commit | Version | What changed |
 | --- | --- | --- |
+| Commit titled "Release smidge.vscode 1.17.0" and the commits before it | 1.17.0 | Festival Focus Mode, and Smidge Festival 2.1.0 with layouts for small windows (details below) |
 | Commit titled "Release smidge.vscode 1.16.1" and the commits before it | 1.16.1 | The product is called smidge.vscode, and Smidge is dark blue (see section 7) |
 | Commit titled "Release Cursed Arcade 1.16.0" and the commits before it | 1.16.0 | Theme Studio (details below) |
 | Commit titled "Release Cursed Arcade 1.15.0" and the commits before it | 1.15.0 | Smidge Festival 2.0.0: visual overhaul of road, notes, hits, places, display, menus (details below) |
@@ -482,6 +488,20 @@ Git history begins on 2026-12-27 with v1.3.0, so earlier work is not recorded th
 | `f247596` | 1.4.0 | Finished the game and connected it to the dashboard: `src/festival.js`, the card, and the build into `media/festival` |
 | `623303a` | 1.3.0 | Added `.gitignore` and the unfinished game source |
 | `557845a` | 1.3.0 | First upload of the extension |
+
+Changed in 1.17.0 (game 2.1.0):
+
+- **Festival Focus Mode.** VS Code does not tell add-ons which bars are open. So `focus.js` asks the game for its size (`festival-measure`, answered with `festival-size`) before and after closing each bar, and also reads the sizes of the editor groups. What grew was open. The tab is never built again, so a song, its score and the sound go on. Zen Mode is not used on purpose: it also changes full screen, and `Esc` twice leaves it, while `Esc` is pause in the game.
+- Losing the keyboard still pauses the game. That is why it waits after a click on a VS Code button, and *Resume* goes on at the same place.
+- **Small windows**: Song Select, the menu, the display and the results were fixed between 640×480 and 1920×1080. *Play* is always in sight, the marked song stays in the middle when the window changes, and the camera steps back in narrow windows.
+- Charts, points, timing, prices, ids and saves did not change.
+- Tests: `test/focus.js` (47), and the part `focus` in `robots/arcade.cjs`.
+
+Checked: 112 of 112 extension tests, 364 of 364 game tests, the type check, and a clean build that equals the packed files. In a real VS Code 1.151.1 the robot `arcade.cjs` passed with all three parts (`theme`, `name`, `focus`): 64 checks, among them ten times in and out during a song and closing the tab in Focus Mode. All hidden game robots passed too, `preview` three times. Not checked: VS Code 1.100, macOS, Linux, a screen reader.
+
+About the robot: while a song plays, the command box of VS Code can open late. `command()` in `vscode-driver.cjs` looks at the box now and tries again, instead of waiting a fixed time. Run the parts in their normal order: after `focus`, VS Code can bring an old file back at the next start, and then the Lobby stays closed on purpose.
+
+`smidge-social-preview.png` (1280 × 640) is the picture for GitHub's *Social preview*. The owner uploads it by hand in the settings of the repository. Smidge is orange there on purpose, only in this picture.
 
 Changed in 1.16.0 (game unchanged):
 
