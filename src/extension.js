@@ -1,4 +1,4 @@
-// The Cursed Arcade: the main file. It gathers facts about your project,
+// smidge.vscode: the main file. It gathers facts about your project,
 // sends them to the panels, and carries out the buttons you press.
 const vscode = require('vscode');
 const path = require('path');
@@ -19,7 +19,7 @@ const SKIP = ['node_modules', '.git', 'dist', 'build', 'out', '.next', '.venv', 
 const SKIP_GLOB = `**/{${SKIP.join(',')}}/**`;
 const FILE_LIMIT = 500;
 const BONK_EVERY = 10 * 1000; // how often Smidge is bonked while Claude works
-const LOOK_EVERY = 3 * 60 * 1000; // how often we look for a newer version of the Arcade, at most
+const LOOK_EVERY = 3 * 60 * 1000; // how often we look for a newer version of smidge.vscode, at most
 const QUIET_AFTER = 5 * 60 * 1000; // no Claude signal for this long = we stop claiming it is busy
 
 const run = (command, ...args) => vscode.commands.executeCommand(command, ...args);
@@ -77,7 +77,7 @@ function activate(context) {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src ${webview.cspSource} 'nonce-${nonce}'; script-src 'nonce-${nonce}'">
 ${(place === 'mascot' ? ['look.css', 'companion.css'] : ['arcade.css']).map((s) => `<link rel="stylesheet" href="${media(s)}">`).join('\n')}
-${colors && `<style nonce="${nonce}" id="first-colors">${colors}</style>\n`}<title>The Cursed Arcade</title>
+${colors && `<style nonce="${nonce}" id="first-colors">${colors}</style>\n`}<title>smidge.vscode</title>
 </head>
 <body data-place="${place}">
 <main id="app"></main>
@@ -116,7 +116,7 @@ ${scripts}
       try {
         await action(msg.value);
       } catch (err) {
-        vscode.window.showErrorMessage(`The Arcade hit a snag: ${err.message}`);
+        vscode.window.showErrorMessage(`smidge.vscode hit a snag: ${err.message}`);
       }
     }, null, disposables);
     panel.onDidDispose(() => { redraws.delete(redraw); if (views.get(place) === webview) views.delete(place); }, null, disposables);
@@ -396,8 +396,8 @@ ${scripts}
       if (chosen.length) {
         const pick = await vscode.window.showInformationMessage('Some settings are already the way you like them.', {
           modal: true,
-          detail: `You chose these yourself:\n${chosen.map((c) => `- ${c.key}`).join('\n')}\n\nShould the Arcade change them too? A backup is made either way.`
-        }, 'Keep mine', "Use the Arcade's");
+          detail: `You chose these yourself:\n${chosen.map((c) => `- ${c.key}`).join('\n')}\n\nShould smidge.vscode change them too? A backup is made either way.`
+        }, 'Keep mine', "Use smidge.vscode's");
         if (!pick) return;
         if (pick !== 'Keep mine') items = [...free, ...chosen];
       }
@@ -414,7 +414,7 @@ ${scripts}
     restore: async () => {
       const result = await setup.restore(context);
       refresh();
-      if (!result) vscode.window.showInformationMessage('There is nothing to put back. The Arcade has not changed your settings.');
+      if (!result) vscode.window.showInformationMessage('There is nothing to put back. smidge.vscode has not changed your settings.');
       else if (result.failed.length) vscode.window.showWarningMessage(`Some settings could not be put back: ${result.failed.join(', ')}. The backup is still saved, so you can try again.`);
       else vscode.window.showInformationMessage(`Put back ${result.restored} settings.${result.kept.length ? ` Left ${result.kept.length} alone because you changed them since.` : ''}`);
     },
@@ -642,7 +642,7 @@ ${scripts}
   const noticeColors = (state) => { if (state.focused) studio.lookAgain(); };
   disposables.push(vscode.window.onDidChangeWindowState(noticeUse), vscode.window.onDidChangeWindowState(noticeLink), vscode.window.onDidChangeWindowState(noticeColors), { dispose: () => clearInterval(workTimer) });
 
-  // ---------- A newer version of the Arcade ----------
+  // ---------- A newer version of smidge.vscode ----------
   // After an update this window keeps running the old version until it is loaded again
   let newer = null;
   let lookedAt = -Infinity;
@@ -668,19 +668,19 @@ ${scripts}
     }
     if (JSON.stringify(usage.summary(folders())) !== before) refresh();
   }
-  const countSoon = () => { countUsage().catch((err) => console.error('Cursed Arcade (usage):', err)); };
+  const countSoon = () => { countUsage().catch((err) => console.error('smidge.vscode (usage):', err)); };
   const usageTimer = setInterval(() => { countSoon(); lookForNewer(); }, 10000); // also how soon the hammer notices Claude is working again
   disposables.push({ dispose: () => clearInterval(usageTimer) });
 
   // ---------- Buttons along the bottom edge ----------
   const bar = [
-    ['$(game) Arcade', 'cursedArcade.openLobby', 'Open the Arcade Lobby'],
+    ['$(game) smidge', 'cursedArcade.openLobby', 'Open the Lobby'],
     ['$(comment-discussion) Claude', 'cursedArcade.openClaude', 'Talk to Claude'],
     ['$(play) Play Project', 'cursedArcade.play', 'Run your project'],
     ['$(terminal) Command Center', 'cursedArcade.commandCenter', 'Show or hide the terminal']
   ].map(([text, command, tooltip], i) => {
     const item = vscode.window.createStatusBarItem(`cursedArcade.bar${i}`, vscode.StatusBarAlignment.Left, 100 - i);
-    Object.assign(item, { name: `Cursed Arcade: ${tooltip}`, text, command, tooltip });
+    Object.assign(item, { name: `smidge.vscode: ${tooltip}`, text, command, tooltip });
     disposables.push(item);
     return item;
   });
@@ -690,7 +690,7 @@ ${scripts}
       const { status } = state.claude;
       const words = status === 'waiting' ? '$(bell) Claude needs you' : status === 'idle' ? '$(comment-discussion) Claude' : `$(${state.animations ? 'loading~spin' : 'loading'}) Claude is working`;
       if (bar[1].text !== words) bar[1].text = words;
-      const name = state.mode === 'arcade' ? `$(game) Arcade: level ${state.level.level}` : '$(game) Arcade';
+      const name = state.mode === 'arcade' ? `$(game) smidge: level ${state.level.level}` : '$(game) smidge';
       if (bar[0].text !== name) bar[0].text = name;
     }
     const show = settings().get('statusBarButtons');
@@ -700,7 +700,7 @@ ${scripts}
   // ---------- Lobby (the big dashboard tab) ----------
   function openLobby() {
     if (lobbyPanel) return lobbyPanel.reveal();
-    lobbyPanel = vscode.window.createWebviewPanel('cursedArcade.lobby', 'Arcade Lobby', vscode.ViewColumn.Active, {});
+    lobbyPanel = vscode.window.createWebviewPanel('cursedArcade.lobby', 'Smidge Lobby', vscode.ViewColumn.Active, {});
     lobbyPanel.iconPath = vscode.Uri.joinPath(context.extensionUri, 'media', 'arcade.svg');
     lobbyPanel.onDidDispose(() => { lobbyPanel = null; }, null, disposables);
     host(lobbyPanel, 'lobby');
@@ -739,7 +739,7 @@ ${scripts}
   // Everything above is ready by now. Each extra runs on its own, so if one breaks
   // the panels still open.
   const extra = (name, job) => {
-    Promise.resolve().then(job).catch((err) => console.error(`Cursed Arcade (${name}):`, err));
+    Promise.resolve().then(job).catch((err) => console.error(`smidge.vscode (${name}):`, err));
   };
   updateStatusBar();
   extra('project list', () => { if (folder()) save.rememberProject(projectKey(), folder().name); });

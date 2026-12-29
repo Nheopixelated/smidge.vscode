@@ -268,7 +268,7 @@ const styleIn = (html) => [...html.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)]
 test('the Theme Studio opens by command and from the dashboard, once, on a safe page', () => withArcade({}, async (world) => {
   const pkg = JSON.parse(read('package.json'));
   const entry = pkg.contributes.commands.find((c) => c.command === STUDIO);
-  assert.deepEqual([entry?.title, entry?.category], ['Open Theme Studio', 'Cursed Arcade']);
+  assert.deepEqual([entry?.title, entry?.category], ['Open Theme Studio', 'smidge.vscode']);
   const panel = await openStudio(world);
   assert.equal(panel.title, 'Theme Studio');
   const options = { ...panel.options, ...panel.webview.options };

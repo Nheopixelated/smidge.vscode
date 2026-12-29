@@ -190,7 +190,7 @@ export class Game {
       else if (!this.live && this.conductor?.paused) void this.conductor.resume();
     };
     document.addEventListener('visibilitychange', () => seen(!document.hidden));
-    // The Cursed Arcade says when its tab is hidden, and can ask an open game to show the settings
+    // smidge.vscode says when its tab is hidden, and can ask an open game to show the settings
     window.addEventListener('message', (e: MessageEvent) => {
       if (e.data?.type === 'festival-visible') seen(Boolean(e.data.visible));
       if (e.data?.type === 'festival-purse') this.till.answer(e.data as Answer);

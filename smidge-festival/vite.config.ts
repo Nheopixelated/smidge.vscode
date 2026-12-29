@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 
-// The finished game is one plain script, so it also runs inside the Cursed Arcade
+// The finished game is one plain script, so it also runs inside smidge.vscode
 // and by double-clicking index.html. Browsers refuse "module" scripts there.
 const plainScript: Plugin = {
   name: 'plain-script',
@@ -27,7 +27,7 @@ export default defineConfig({
   base: './',
   plugins: [react(), plainScript, licences],
   build: {
-    outDir: '../media/festival', // the Cursed Arcade extension picks it up from here
+    outDir: '../media/festival', // the extension smidge.vscode picks it up from here
     emptyOutDir: true,
     modulePreload: false,
     cssCodeSplit: false, // one separate style file: VS Code blocks styles hidden inside scripts

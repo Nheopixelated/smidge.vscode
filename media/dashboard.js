@@ -105,7 +105,7 @@
     r('#2f56b8', x, y + 1, 13, 10); r('#5a82e4', x, y + 1, 13, 2); r('#1c367e', x, y + 10, 13, 1);
     r('#2f56b8', x - 3, y + 1, 3, 2); r('#2f56b8', x + 13, y - 1, 3, 2); // both arms up
     r('#170d2c', x + 3, y + 4, 1, 3); r('#170d2c', x + 9, y + 4, 1, 3); r('#170d2c', x + 5, y + 8, 3, 1); r('#ff9aa8', x + 1, y + 7, 2, 1); r('#ff9aa8', x + 10, y + 7, 2, 1);
-    r('#182e6c', x + 2, y + 11, 3, 2); r('#182e6c', x + 8, y + 11, 3, 2);
+    r('#24449a', x + 2, y + 11, 3, 2); r('#24449a', x + 8, y + 11, 3, 2);
     return canvas;
   }
 
@@ -127,7 +127,7 @@
   function nowTab(s) {
     const cards = [];
     if (!s.isSetUp) {
-      cards.push(card('Welcome to the Cursed Arcade', 'glow wide',
+      cards.push(card('Welcome to smidge.vscode', 'glow wide',
         p('One button gives VS Code bigger text, less clutter, the dark arcade colours, and Claude on the right side. It also saves your files automatically, and hides VS Code\'s built-in AI chat (Copilot) so it doesn\'t get mixed up with Claude.'),
         p('Your current settings are backed up first, and you can put them back any time.', 'soft'),
         row(button('Set up my cozy workspace', 'setup', undefined, 'main'))));
@@ -168,7 +168,7 @@
     }
 
     cards.push(errorCard(s));
-    cards.push(card('Make it yours', '', p('Choose your own colors for the Arcade and for Smidge\'s panel.', 'soft'), row(button('Theme Studio', 'themeStudio'))));
+    cards.push(card('Make it yours', '', p('Choose your own colors for smidge.vscode and for Smidge\'s panel.', 'soft'), row(button('Theme Studio', 'themeStudio'))));
     return cards;
   }
 
@@ -340,7 +340,7 @@
           'Look at "How much Claude have I used?" in the Now tab.',
           'For the newest numbers, type /usage in the Claude chat and press Enter.',
           'If you run out, wait for the reset time shown there. Starting a new chat for each new task helps your limit last longer.'])),
-        section('colors', 'Change the colors of the Arcade', steps([
+        section('colors', 'Change the colors of smidge.vscode', steps([
           'Open Theme Studio and pick a ready palette, or change one color at a time.', 'The preview shows it right away. Press Save when you like it.',
           'Reset all brings the original colors back.']), row(button('Theme Studio', 'themeStudio'))),
         section('save', 'Save my progress', steps([
@@ -356,12 +356,12 @@
         place('Things to Fix', '(Problems)', 'A list of mistakes VS Code noticed in your code.', 'thingsToFix'),
         place('Fix Bugs', '(Run and Debug)', 'Runs code one step at a time to find mistakes. You can ignore it for now.', 'fixBugs'),
         place('Add-ons', '(Extensions)', 'Extra powers for VS Code. Only install ones you trust.', 'addOns'),
-        place('All commands', '(Ctrl+Shift+P)', 'Search for anything VS Code can do. Type "Cursed Arcade" to see mine.', 'allCommands'))),
-      card('Arcade controls', '',
+        place('All commands', '(Ctrl+Shift+P)', 'Search for anything VS Code can do. Type "smidge.vscode" to see mine.', 'allCommands'))),
+      card('smidge.vscode controls', '',
         row(button(`Animations: ${s.animations ? 'on' : 'off'}`, 'toggleAnimations'),
           button(s.isSetUp ? 'Put my old settings back' : 'Set up my cozy workspace', s.isSetUp ? 'restore' : 'setup'),
           s.claude.supported && button(s.claude.connected ? 'Disconnect from Claude' : 'Connect to Claude', s.claude.connected ? 'disconnect' : 'connect')),
-        p('To hide the Arcade, press "Hide and focus" or click another icon on the far left.', 'soft'))
+        p('To hide smidge.vscode, press "Hide and focus" or click another icon on the far left.', 'soft'))
     ];
   }
 
@@ -372,7 +372,7 @@
   };
 
   function title() {
-    return el('h1', { class: 'title' }, ['CURSED', 'ARCADE'].map((word, i) => {
+    return el('h1', { class: 'title', 'aria-label': 'smidge.vscode' }, ['SMIDGE', '.VSCODE'].map((word, i) => {
       const canvas = el('canvas', { class: 'pixels' });
       window.pixelTitle(canvas, word, i ? '#B6FF65' : '#FF4FD8');
       return canvas;

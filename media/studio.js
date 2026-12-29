@@ -201,7 +201,7 @@
         el('div', { class: 'under' }, d('gold', el('span', { class: 'xp' }, '25 XP')), !done && button('cyan', 'Ask Claude', 'link'))));
     return [
       d('side', el('div', { class: 'page', 'data-place': 'dashboard' }, el('div', { id: 'app' },
-        el('div', { class: 'top' }, el('div', { class: 'title' }, word('CURSED', '#FF4FD8'), word('ARCADE', '#B6FF65'))),
+        el('div', { class: 'top' }, el('div', { class: 'title' }, word('SMIDGE', '#FF4FD8'), word('.VSCODE', '#B6FF65'))),
         el('div', { class: 'level' },
           el('div', { class: 'names' }, el('span', null, d('gold', el('b', null, 'Level 4')), ' Apprentice'), d('soft', el('span', { class: 'soft' }, '65 / 100 XP'))),
           bar('progress', '', 65)),
@@ -298,9 +298,9 @@
     app.replaceChildren(
       el('header', { class: 'top' },
         el('div', null, el('h1', null, 'Theme Studio'),
-          el('p', { class: 'help' }, "Change the colors of the Arcade's dashboard, the Lobby and Smidge's panel. VS Code itself and the game keep their colors.")),
+          el('p', { class: 'help' }, "Change the colors of smidge.vscode's dashboard, the Lobby and Smidge's panel. VS Code itself and the game keep their colors.")),
         el('div', { class: 'tools' }, act('import'), act('export', () => ({ colors })), page.reset)),
-      el('p', { class: 'contrast-note' }, 'VS Code uses a high contrast theme now. The Arcade then shows its own high contrast colors. Yours come back with a normal theme.'),
+      el('p', { class: 'contrast-note' }, 'VS Code uses a high contrast theme now. smidge.vscode then shows its own high contrast colors. Yours come back with a normal theme.'),
       el('section', { class: 'presets', 'aria-labelledby': 'ready' }, el('h2', { id: 'ready' }, 'Ready palettes'), el('div', { class: 'shelf' }, page.presets.map((x) => x.node))),
       el('div', { class: 'bench' },
         el('section', { class: 'controls', 'aria-label': 'Colors' },

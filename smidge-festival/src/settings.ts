@@ -1,4 +1,4 @@
-// Your settings and best scores. Saved in the browser, or by the Cursed Arcade when the
+// Your settings and best scores. Saved in the browser, or by smidge.vscode when the
 // game runs inside VS Code. Broken or missing data always falls back to safe defaults.
 import { DIFFICULTIES, type Difficulty } from './game/difficulty';
 import { addToPurse, cleanPurse, mergePurses, type Gain, type Purse } from './game/coins';

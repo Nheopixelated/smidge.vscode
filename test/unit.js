@@ -246,7 +246,7 @@ test('a setup that gets cut off is finished on the next start, and can still be 
   assert.deepEqual(user, { 'editor.fontSize': 13, 'editor.wordWrap': 'off' });
 });
 
-test('the Arcade starts even when old Claude signals are waiting', async () => {
+test('smidge.vscode starts even when old Claude signals are waiting', async () => {
   // This crashed version 1.0.1: signals from an earlier day arrived before the buttons existed.
   const project = temp();
   const config = temp();

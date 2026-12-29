@@ -1,4 +1,4 @@
-// Theme Studio: a tab where you choose the colors of the Arcade's own panels. The page only makes proposals:
+// Theme Studio: a tab where you choose the colors of smidge.vscode's own panels. The page only makes proposals:
 // every color is checked here again (src/palette.js) before it is kept, shown or written to a file.
 const vscode = require('vscode');
 const crypto = require('crypto');
@@ -6,7 +6,7 @@ const os = require('os');
 const path = require('path');
 const { KEY, MAX_FILE, TOKENS, PRESETS, PAIRS, cleanPalette, checkPalette, varsFor, openFile, writeFile } = require('./palette');
 
-const FILE_TYPE = { 'Cursed Arcade colors': ['json'] };
+const FILE_TYPE = { 'smidge.vscode colors': ['json'] };
 const same = (a, b) => JSON.stringify(cleanPalette(a)) === JSON.stringify(cleanPalette(b));
 
 class Studio {
@@ -121,7 +121,7 @@ class Studio {
     if (this.draft && same(this.draft, next)) this.draft = null; // you may have changed something in the meantime
     this.known = JSON.stringify(this.palette);
     this.onChange();
-    return { ok: true, text: empty ? 'Saved. The original colors are back.' : 'Saved. The Arcade wears your colors now.' };
+    return { ok: true, text: empty ? 'Saved. The original colors are back.' : 'Saved. smidge.vscode wears your colors now.' };
   }
 
   async reset() {

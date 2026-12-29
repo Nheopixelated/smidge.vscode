@@ -1,6 +1,6 @@
 {
   "$schema": "vscode://schemas/color-theme",
-  "name": "Cursed Arcade",
+  "name": "smidge.vscode",
   "type": "dark",
   "semanticHighlighting": true,
   "colors": {

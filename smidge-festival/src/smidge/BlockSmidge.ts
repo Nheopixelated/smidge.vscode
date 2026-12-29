@@ -1,4 +1,4 @@
-// The original Smidge: the same little pixel wizard as in the Cursed Arcade, built from 3D blocks.
+// The original Smidge: the same little pixel wizard as in smidge.vscode, built from 3D blocks.
 import * as THREE from 'three';
 import { blocks, disposeTree, type Block } from '../scene/blocks';
 import { floorLift, motion, newMotion, pace, Settle, stepsAt } from './motion';

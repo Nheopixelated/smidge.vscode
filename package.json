@@ -1,8 +1,8 @@
 {
   "name": "cursed-arcade",
-  "displayName": "The Cursed Arcade",
-  "description": "A cozy dark-fantasy arcade for beginner vibecoders: theme, pixel icons, a squashable mascot, quests, and a plain-English dashboard.",
-  "version": "1.16.0",
+  "displayName": "smidge.vscode",
+  "description": "A cozy dark-fantasy home for beginner vibecoders: theme, pixel icons, a squashable mascot, quests, and a plain-English dashboard.",
+  "version": "1.16.1",
   "publisher": "cursed-arcade",
   "private": true,
   "license": "MIT",
@@ -20,14 +20,14 @@
   },
   "contributes": {
     "themes": [
-      { "label": "Cursed Arcade", "uiTheme": "vs-dark", "path": "./themes/cursed-arcade-color-theme.json" }
+      { "id": "Cursed Arcade", "label": "smidge.vscode", "uiTheme": "vs-dark", "path": "./themes/cursed-arcade-color-theme.json" }
     ],
     "iconThemes": [
-      { "id": "cursed-arcade-icons", "label": "Cursed Arcade Pixel Icons", "path": "./icons/icon-theme.json" }
+      { "id": "cursed-arcade-icons", "label": "smidge.vscode Pixel Icons", "path": "./icons/icon-theme.json" }
     ],
     "viewsContainers": {
       "activitybar": [
-        { "id": "cursedArcade", "title": "Cursed Arcade", "icon": "media/arcade.svg" }
+        { "id": "cursedArcade", "title": "smidge.vscode", "icon": "media/arcade.svg" }
       ]
     },
     "views": {
@@ -43,35 +43,35 @@
       ]
     },
     "commands": [
-      { "command": "cursedArcade.openLobby", "category": "Cursed Arcade", "title": "Open the Arcade Lobby (big dashboard)", "icon": "$(link-external)" },
-      { "command": "cursedArcade.hide", "category": "Cursed Arcade", "title": "Hide the Arcade and Focus on Code", "icon": "$(eye-closed)" },
-      { "command": "cursedArcade.toggleMode", "category": "Cursed Arcade", "title": "Switch Between Beginner Mode and Arcade Mode", "icon": "$(arrow-swap)" },
-      { "command": "cursedArcade.toggleAnimations", "category": "Cursed Arcade", "title": "Turn Animations On or Off" },
-      { "command": "cursedArcade.smash", "category": "Cursed Arcade", "title": "SMASH!" },
-      { "command": "cursedArcade.setup", "category": "Cursed Arcade", "title": "Set Up My Cozy Workspace" },
-      { "command": "cursedArcade.restore", "category": "Cursed Arcade", "title": "Put My Old Settings Back" },
-      { "command": "cursedArcade.connectClaude", "category": "Cursed Arcade", "title": "Connect the Mascot to Claude Code" },
-      { "command": "cursedArcade.disconnectClaude", "category": "Cursed Arcade", "title": "Disconnect the Mascot from Claude Code" },
-      { "command": "cursedArcade.openClaude", "category": "Cursed Arcade", "title": "Talk to Claude" },
-      { "command": "cursedArcade.play", "category": "Cursed Arcade", "title": "Play Project" },
-      { "command": "cursedArcade.festival", "category": "Cursed Arcade", "title": "Play Smidge Festival (rhythm game)" },
-      { "command": "cursedArcade.themeStudio", "category": "Cursed Arcade", "title": "Open Theme Studio" },
-      { "command": "cursedArcade.guide", "category": "Cursed Arcade", "title": "Show the First Steps" },
-      { "command": "cursedArcade.commandCenter", "category": "Cursed Arcade", "title": "Show or Hide the Command Center (terminal)" }
+      { "command": "cursedArcade.openLobby", "category": "smidge.vscode", "title": "Open the Lobby (big dashboard)", "icon": "$(link-external)" },
+      { "command": "cursedArcade.hide", "category": "smidge.vscode", "title": "Hide smidge.vscode and Focus on Code", "icon": "$(eye-closed)" },
+      { "command": "cursedArcade.toggleMode", "category": "smidge.vscode", "title": "Switch Between Beginner Mode and Arcade Mode", "icon": "$(arrow-swap)" },
+      { "command": "cursedArcade.toggleAnimations", "category": "smidge.vscode", "title": "Turn Animations On or Off" },
+      { "command": "cursedArcade.smash", "category": "smidge.vscode", "title": "SMASH!" },
+      { "command": "cursedArcade.setup", "category": "smidge.vscode", "title": "Set Up My Cozy Workspace" },
+      { "command": "cursedArcade.restore", "category": "smidge.vscode", "title": "Put My Old Settings Back" },
+      { "command": "cursedArcade.connectClaude", "category": "smidge.vscode", "title": "Connect the Mascot to Claude Code" },
+      { "command": "cursedArcade.disconnectClaude", "category": "smidge.vscode", "title": "Disconnect the Mascot from Claude Code" },
+      { "command": "cursedArcade.openClaude", "category": "smidge.vscode", "title": "Talk to Claude" },
+      { "command": "cursedArcade.play", "category": "smidge.vscode", "title": "Play Project" },
+      { "command": "cursedArcade.festival", "category": "smidge.vscode", "title": "Play Smidge Festival (rhythm game)" },
+      { "command": "cursedArcade.themeStudio", "category": "smidge.vscode", "title": "Open Theme Studio" },
+      { "command": "cursedArcade.guide", "category": "smidge.vscode", "title": "Show the First Steps" },
+      { "command": "cursedArcade.commandCenter", "category": "smidge.vscode", "title": "Show or Hide the Command Center (terminal)" }
     ],
     "walkthroughs": [
       {
         "id": "firstSteps",
-        "title": "First steps in the Cursed Arcade",
+        "title": "First steps in smidge.vscode",
         "description": "Five small steps, about three minutes. You can stop at any time.",
         "steps": [
-          { "id": "setup", "title": "Make VS Code cozy", "description": "Bigger text, less clutter and the Arcade colors. Your own settings are saved first, and you can put them back any time.\n[Set up my cozy workspace](command:cursedArcade.setup)",
-            "media": { "image": "media/guide/setup.jpg", "altText": "The Arcade dashboard with Smidge, the level and the next thing to do" }, "completionEvents": ["onCommand:cursedArcade.setup"] },
+          { "id": "setup", "title": "Make VS Code cozy", "description": "Bigger text, less clutter and dark colors. Your own settings are saved first, and you can put them back any time.\n[Set up my cozy workspace](command:cursedArcade.setup)",
+            "media": { "image": "media/guide/setup.jpg", "altText": "The smidge.vscode dashboard with Smidge, the level and the next thing to do" }, "completionEvents": ["onCommand:cursedArcade.setup"] },
           { "id": "claude", "title": "Tell Claude what you want", "description": "Use normal words, like \"Make the background purple\". Read what Claude says before you say yes.\n[Talk to Claude](command:cursedArcade.openClaude)",
             "media": { "image": "media/guide/claude.jpg", "altText": "The dashboard shows what Claude is doing" }, "completionEvents": ["onCommand:cursedArcade.openClaude"] },
           { "id": "connect", "title": "Let Smidge watch Claude", "description": "Then Smidge shows when Claude is thinking, changing files or waiting for you. It adds a small note-taking script to your Claude settings, and you can take it out again.\n[Connect Smidge to Claude Code](command:cursedArcade.connectClaude)",
             "media": { "image": "media/guide/smidge.jpg", "altText": "Smidge gets bonked by a giant hammer while Claude works" }, "completionEvents": ["onCommand:cursedArcade.connectClaude"] },
-          { "id": "play", "title": "Run your project", "description": "The Arcade finds out what kind of project it is and starts it. Open your project folder first.\n[Play Project](command:cursedArcade.play)",
+          { "id": "play", "title": "Run your project", "description": "smidge.vscode finds out what kind of project it is and starts it. Open your project folder first.\n[Play Project](command:cursedArcade.play)",
             "media": { "image": "media/guide/quests.jpg", "altText": "The quest board with small things to build" }, "completionEvents": ["onCommand:cursedArcade.play"] },
           { "id": "festival", "title": "Take a break", "description": "Smidge Festival is a rhythm game with 48 songs. Finished songs earn Smidgets for hats and colors.\n[Play Smidge Festival](command:cursedArcade.festival)",
             "media": { "image": "media/guide/festival.jpg", "altText": "Smidge runs beside the notes in Smidge Festival" }, "completionEvents": ["onCommand:cursedArcade.festival"] }
@@ -86,7 +86,7 @@
       ]
     },
     "configuration": {
-      "title": "Cursed Arcade",
+      "title": "smidge.vscode",
       "properties": {
         "cursedArcade.mode": {
           "type": "string",
@@ -109,13 +109,13 @@
           "type": "boolean",
           "default": true,
           "scope": "application",
-          "description": "Open the Arcade Lobby when VS Code starts and no files are open."
+          "description": "Open the Lobby when VS Code starts and no files are open."
         },
         "cursedArcade.statusBarButtons": {
           "type": "boolean",
           "default": true,
           "scope": "application",
-          "description": "Show the Arcade, Claude, Play Project and Command Center buttons along the bottom edge."
+          "description": "Show smidge.vscode, Claude, Play Project and Command Center buttons along the bottom edge."
         }
       }
     }

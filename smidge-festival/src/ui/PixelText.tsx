@@ -1,4 +1,4 @@
-// Chunky pixel lettering, drawn from the same alphabet style as the Cursed Arcade.
+// Chunky pixel lettering, drawn from the same alphabet style as smidge.vscode.
 import { memo } from 'react';
 
 export const FONT: Record<string, string> = {

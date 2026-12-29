@@ -105,9 +105,10 @@ button.smash:active { transform: translateY(3px); box-shadow: none; }
 
 /* ---------- Dashboard ---------- */
 .top { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
-.title { display: flex; gap: 8px 10px; flex-wrap: wrap; }
+.title { display: flex; gap: 8px 3px; flex-wrap: wrap; } /* 3px: one square, so both parts read as one word */
 .title canvas { height: 15px; }
 body[data-place="lobby"] .title canvas { height: 30px; }
+body[data-place="lobby"] .title { column-gap: 6px; }
 
 .hero { display: grid; grid-template-columns: minmax(220px, 340px) 1fr; gap: 24px; align-items: center; margin-bottom: 20px; }
 .hero .stage { margin: 0; }

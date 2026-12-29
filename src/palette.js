@@ -1,4 +1,4 @@
-// Every color of the Arcade's own panels that you can change in Theme Studio, and the checks that keep a palette safe.
+// Every color of smidge.vscode's own panels that you can change in Theme Studio, and the checks that keep a palette safe.
 // Only what is in TOKENS can ever change, and only to a plain color like #a855f7.
 // The same colors stand at the top of media/arcade.css and media/look.css. A color changed there must be changed here too.
 const KEY = 'palette'; // where it is kept, apart from your XP, quests and game
@@ -83,7 +83,7 @@ function preset(id, name, about, ...rows) {
   return { id, name, about, colors: Object.fromEntries(TOKENS.map((t, i) => [t.id, `#${list[i]}`])) };
 }
 const PRESETS = [
-  { id: 'original', name: 'Original Cursed Arcade', about: 'Purple night, slime green buttons.', colors: {} },
+  { id: 'original', name: 'Original', about: 'Purple night, slime green buttons.', colors: {} },
   preset('moonlit', 'Moonlit Library', 'Blue ink, old paper and brass.',
     '101826 0a101b 18243a 0c1423 33466a 7fa4e8', 'e9eefb f4e3b8 aebbd6 9dabc9 8fd0ff f0cd84',
     'f0cd84 f8dfa8 131a28 253654 30456a e9eefb f0cd84 8fd0ff 6283bd 8c9bbd', '7fa4e8 a9dcb0 ff9f9f b9c9f2 d0dbf8 5b6c9c',
