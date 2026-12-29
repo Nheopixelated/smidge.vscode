@@ -13,7 +13,10 @@ const { Usage, readLimits } = require('../src/usage');
 const { findNewer } = require('../src/newer');
 const { ClaudeLink, addHooks, removeHooks, isConnected, describe, isInside } = require('../src/claude');
 
-const temp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'cursed arcade '));
+const made = [];
+const temp = () => { const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cursed arcade ')); made.push(dir); return dir; };
+// Nothing stays behind on the disk
+process.on('exit', () => made.forEach((dir) => { try { fs.rmSync(dir, { recursive: true, force: true, maxRetries: 3 }); } catch { /* still in use */ } }));
 const folderWith = (files) => {
   const dir = temp();
   for (const [name, text] of Object.entries(files)) fs.writeFileSync(path.join(dir, name), text);
