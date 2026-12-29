@@ -821,3 +821,5 @@ test('the theme is readable (contrast at least 4.5 to 1)', () => {
   ];
   for (const [fg, bg] of pairs) assert.ok(ratio(c[fg], c[bg]) >= 4.5, `${fg} on ${bg}: ${ratio(c[fg], c[bg]).toFixed(2)}`);
 });
+
+require('./theme'); // Theme Studio
