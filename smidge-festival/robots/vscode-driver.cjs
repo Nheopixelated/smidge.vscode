@@ -36,7 +36,22 @@ async function connect() { for (let i = 0; i < 60; i++) { const t = (await targe
 async function frame(place, tries = 40) { for (let i = 0; i < tries; i++) { for (const t of await targets()) { if (t.type !== 'iframe' || !/vscode-webview/.test(t.url)) continue; if (!frames.has(t.id)) { const f = new Tab(t.webSocketDebuggerUrl); await f.open; f.name = t.id; await f.send('Runtime.enable'); frames.set(t.id, f); await sleep(200); } const f = frames.get(t.id); const p = await Promise.race([f.inner('return document.body.dataset.place'), sleep(1500)]); if (p === place) return f; } await sleep(500); } return null; }
 const shot = async (name) => { const r = await main.send('Page.captureScreenshot', { format: 'png' }); fs.writeFileSync(path.join(shots, name + '.png'), Buffer.from(r.result.data, 'base64')); };
 const key = async (k, code, vk, mod = 0) => { for (const type of ['rawKeyDown', 'keyUp']) await main.send('Input.dispatchKeyEvent', { type, key: k, code, windowsVirtualKeyCode: vk, modifiers: mod }); };
-async function command(title) { await key('p', 'KeyP', 80, 10); await sleep(500); await main.send('Input.insertText', { text: title }); await sleep(900); await key('Enter', 'Enter', 13); await sleep(900); }
+// Runs a command by its name. With a song playing the box can open late, so look at it instead of waiting a fixed time
+const box = () => main.js("(()=>{const w=document.querySelector('.quick-input-widget');if(!w||w.offsetHeight===0)return null;return {typed:w.querySelector('input')?.value||'',first:w.querySelector('.monaco-list-row.focused')?.getAttribute('aria-label')||''}})()");
+async function command(title) {
+  const words = title.toLowerCase().match(/[\w.]+/g), fits = (label) => words.every((x) => label.toLowerCase().includes(x)); // VS Code changes its own names a little now and then
+  const wait = async (ok, ms) => { for (const end = Date.now() + ms; Date.now() < end; await sleep(100)) if (ok(await box())) return true; return false; };
+  for (let i = 1; i <= 3; i++) {
+    await key('p', 'KeyP', 80, 10);
+    if (await wait((b) => b?.typed.startsWith('>'), 3000)) {
+      await main.send('Input.insertText', { text: title });
+      if (await wait((b) => b && fits(b.first), 3000)) { await key('Enter', 'Enter', 13); await wait((b) => !b, 3000); await sleep(900); return true; }
+    }
+    console.log(`note: the command box was not ready for "${title}", try ${i}`, JSON.stringify(await box()));
+    if (await box()) { await key('Escape', 'Escape', 27); await sleep(300); }
+  }
+  console.log('note: could not run', title); return false;
+}
 const dialog = (label) => main.js(`(()=>{const b=[...document.querySelectorAll('.monaco-dialog-box .monaco-button')].find(x=>x.textContent.trim().startsWith(${JSON.stringify(label)}));const t=document.querySelector('.monaco-dialog-box')?.innerText;b?.click();return b? 'clicked: '+t?.slice(0,900):'no button; dialog='+t})()`);
 const click = (label) => `const b=[...document.querySelectorAll('button')].find(x=>x.textContent===${JSON.stringify(label)}); if(!b) return 'missing '+${JSON.stringify(label)}; b.click(); await new Promise(r=>setTimeout(r,700)); return 'ok'`;
 const kill = () => { if (child && child.exitCode === null) spawnSync('taskkill', ['/pid', String(child.pid), '/T', '/F']); }; // when it is gone already, its number may belong to another program
