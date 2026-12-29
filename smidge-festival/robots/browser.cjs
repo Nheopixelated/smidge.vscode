@@ -12,6 +12,9 @@ exports.open = async (url, { w = 1920, h = 1080, limit = 90, dir, ready = 'Boole
   const proc = spawn(EDGE, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${home}`, `--window-size=${w},${h}`, '--no-first-run', '--mute-audio', '--disable-extensions', '--disable-component-update', '--disable-background-networking', '--disable-sync', '--allow-file-access-from-files', 'about:blank'], { stdio: 'ignore' });
   if (process.env.PRIORITY !== 'normal') try { os.setPriority(0, os.constants.priority.PRIORITY_BELOW_NORMAL); os.setPriority(proc.pid, os.constants.priority.PRIORITY_BELOW_NORMAL); } catch {} // BELOW normal: someone may be using this computer
   const kill = () => { try { proc.kill(); } catch {} };
+  // One profile is about 19 MB, and hundreds of them once filled the disk
+  const tidy = () => { if (!dir) try { fs.rmSync(home, { recursive: true, force: true, maxRetries: 12, retryDelay: 150 }); } catch {} };
+  process.once('exit', tidy);
   const timer = setTimeout(() => { exports.log('TIME LIMIT'); kill(); process.exit(2); }, limit * 1000);
   let port; for (let i = 0; i < 100 && !port; i++) { await exports.sleep(100); try { port = fs.readFileSync(path.join(home, 'DevToolsActivePort'), 'utf8').split('\n')[0]; } catch {} }
   const target = (await (await fetch(`http://127.0.0.1:${port}/json`)).json()).find((t) => t.type === 'page');
@@ -35,7 +38,7 @@ exports.open = async (url, { w = 1920, h = 1080, limit = 90, dir, ready = 'Boole
   const press = async (text) => { const ok = await run(`(()=>{const b=[...document.querySelectorAll('button')].find(b=>(b.querySelector('svg')?.getAttribute('aria-label')||b.textContent).trim().toLowerCase().startsWith(${JSON.stringify(text.toLowerCase())}));if(!b)return null;b.scrollIntoView({block:'center'});const r=b.getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]})()`); if (!ok) throw new Error('No button ' + text);
     for (const type of ['mouseMoved', 'mousePressed', 'mouseReleased']) await send('Input.dispatchMouseEvent', { type, x: ok[0], y: ok[1], button: type === 'mouseMoved' ? 'none' : 'left', clickCount: 1 }); await exports.sleep(250); };
   const shot = async (file) => { const r = await send('Page.captureScreenshot', { format: 'jpeg', quality: 80 }); fs.writeFileSync(file, Buffer.from(r.result.data, 'base64')); };
-  const close = async () => { clearTimeout(timer); await Promise.race([send('Browser.close'), exports.sleep(1500)]); kill(); };
+  const close = async () => { clearTimeout(timer); await Promise.race([send('Browser.close'), exports.sleep(1500)]); kill(); await exports.sleep(200); tidy(); };
   return { run, down, up, tap, press, shot, send, errors, close, home };
 };
 // Plays with real key presses, aiming exactly at each note
