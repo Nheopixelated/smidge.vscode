@@ -12,7 +12,7 @@
     line: '#22122F', ink: '#1D1230', cream: '#FFF0D2', gold: '#FFC95C', goldDark: '#C98A3C', pink: '#FF6EC7', teal: '#5CC8B8', white: '#FFFFFF',
     orange: '#F2934A', red: '#C94A4A', redDark: '#8F3040', wood: '#8A5238', woodLight: '#B0703F', woodDark: '#4D2C29'
   };
-  const CLAY = { body: '#2F56B8', side: '#24449A', low: '#1C367E', light: '#6A92F0', hand: '#3E68CC', foot: '#182E6C', cheek: '#FF7F9E' };
+  const CLAY = { body: '#2F56B8', side: '#24449A', low: '#1C367E', light: '#6A92F0', hand: '#3E68CC', foot: '#24449A', cheek: '#FF7F9E' };
   const GHOST = { body: '#CFD3F0', side: '#AEB1DC', low: '#9A9CCB', light: '#F2F3FF', hand: '#E0E3F8', foot: '#9A9CCB', cheek: '#E3A3CF' };
   const HAT = { main: '#7430B4', light: '#9C55DC', dark: '#511E87' };
 
@@ -329,7 +329,7 @@
     if (o.wave !== undefined) for (let i = 0; i < 5; i++) boxes.push([x + 1 + i * (w / 5), bottom - 1, 4, 3 + ((i + o.wave) % 2), i > 3 ? s.side : s.body]);
     else if (feet) {
       const step = o.step || [0, 0];
-      [-1, 1].forEach((side, i) => boxes.push([o.x + side * (w * 0.29) - 3, bottom - 1 - step[i], 6, feet + 1, s.foot], [o.x + side * (w * 0.29) - 3, bottom + feet - 1 - step[i], 6, 1, '#8A3F2C']));
+      [-1, 1].forEach((side, i) => boxes.push([o.x + side * (w * 0.29) - 3, bottom - 1 - step[i], 6, feet + 1, s.foot], [o.x + side * (w * 0.29) - 3, bottom + feet - 1 - step[i], 6, 1, s.low]));
     }
     // Arms. The hand moves in a small bow around the shoulder.
     [-1, 1].forEach((side, i) => {
