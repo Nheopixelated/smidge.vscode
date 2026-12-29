@@ -53,7 +53,7 @@ const mix = (a: string, b: string, t: number) => '#' + [1, 3, 5].map((i) => Math
 const arms = (y: number, color: string): Block[] => both((s): Block[] => [[s * 11.6, y, 8.9, 4.2, 1.1, 0.9, color], [s * 13.4, y, 4.4, 0.8, 1.1, 9.8, color], [s * 13.4, y - 1.4, -0.8, 0.8, 2.4, 1.2, color]]);
 
 const colors: Item[] = [
-  { id: 'clay', name: 'Classic clay', about: 'The Smidge you know and love.', slot: 'color', price: 0, skin: { body: '#e88a5c', shade: '#bd6240', light: '#ffb990', cheek: '#ff8aa8' } },
+  { id: 'clay', name: 'Classic clay', about: 'The Smidge you know and love.', slot: 'color', price: 0, skin: { body: '#2f56b8', shade: '#1f3b86', light: '#7ea2f4', cheek: '#ff8aa8' } },
   { id: 'mint', name: 'Mint', about: 'Smells fresh. Probably.', slot: 'color', price: 60, skin: { body: '#74d9a8', shade: '#459c74', light: '#bdfbdc', cheek: '#ff9ab5',
     // A sprig of mint on his back and a leaf by his cheek
     marks: [...spots('back', '#3c8a63', [[0, 6, 1.1, 7]]), ...([[-2.4, 7.4], [2.4, 9], [-2.4, 11], [2.2, 12.4]] as const).flatMap(([x, y]): Block[] => [[x, y, -8, 3.4, 1.8, 0.7, '#4fb483'], [x * 1.25, y + 0.5, -8.2, 1.8, 0.8, 0.7, '#bdfbdc']]), [10.6, 14, 8, 3, 1.6, 0.6, '#4fb483'], [11.2, 14.4, 8.2, 1.4, 0.7, 0.6, '#bdfbdc']] } },
