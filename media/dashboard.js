@@ -102,10 +102,10 @@
     });
     const x = mid + 34, y = 21; // Smidge in his wizard hat
     r('#5b2a9a', x + 3, y - 7, 6, 3); r('#ffc95c', x + 8, y - 8, 2); r('#7a35c0', x + 2, y - 4, 9, 3); r('#ffc95c', x + 1, y - 2, 11, 1); r('#7a35c0', x - 2, y - 1, 17, 2);
-    r('#e0763f', x, y + 1, 13, 10); r('#f08a50', x, y + 1, 13, 2); r('#c4602e', x, y + 10, 13, 1);
-    r('#e0763f', x - 3, y + 1, 3, 2); r('#e0763f', x + 13, y - 1, 3, 2); // both arms up
+    r('#2f56b8', x, y + 1, 13, 10); r('#5a82e4', x, y + 1, 13, 2); r('#1c367e', x, y + 10, 13, 1);
+    r('#2f56b8', x - 3, y + 1, 3, 2); r('#2f56b8', x + 13, y - 1, 3, 2); // both arms up
     r('#170d2c', x + 3, y + 4, 1, 3); r('#170d2c', x + 9, y + 4, 1, 3); r('#170d2c', x + 5, y + 8, 3, 1); r('#ff9aa8', x + 1, y + 7, 2, 1); r('#ff9aa8', x + 10, y + 7, 2, 1);
-    r('#a94c22', x + 2, y + 11, 3, 2); r('#a94c22', x + 8, y + 11, 3, 2);
+    r('#182e6c', x + 2, y + 11, 3, 2); r('#182e6c', x + 8, y + 11, 3, 2);
     return canvas;
   }
 
@@ -414,7 +414,7 @@
     const parts = [];
     if (lobby && arcade) {
       if (!hero) {
-        const canvas = el('canvas', { class: 'pixels stage', role: 'img', 'aria-label': 'Smidge, a small orange creature in a wizard hat' });
+        const canvas = el('canvas', { class: 'pixels stage', role: 'img', 'aria-label': 'Smidge, a small dark blue creature in a wizard hat' });
         mascot = new window.Mascot(canvas);
         hero = { canvas };
       }

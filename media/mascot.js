@@ -12,7 +12,7 @@
     line: '#22122F', ink: '#1D1230', cream: '#FFF0D2', gold: '#FFC95C', goldDark: '#C98A3C', pink: '#FF6EC7', teal: '#5CC8B8', white: '#FFFFFF',
     orange: '#F2934A', red: '#C94A4A', redDark: '#8F3040', wood: '#8A5238', woodLight: '#B0703F', woodDark: '#4D2C29'
   };
-  const CLAY = { body: '#E88A5C', side: '#CE7348', low: '#B65C3B', light: '#FFB486', hand: '#F5A377', foot: '#A85236', cheek: '#FF7F9E' };
+  const CLAY = { body: '#2F56B8', side: '#24449A', low: '#1C367E', light: '#6A92F0', hand: '#3E68CC', foot: '#182E6C', cheek: '#FF7F9E' };
   const GHOST = { body: '#CFD3F0', side: '#AEB1DC', low: '#9A9CCB', light: '#F2F3FF', hand: '#E0E3F8', foot: '#9A9CCB', cheek: '#E3A3CF' };
   const HAT = { main: '#7430B4', light: '#9C55DC', dark: '#511E87' };
 

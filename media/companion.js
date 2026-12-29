@@ -3,7 +3,7 @@
   const vscode = acquireVsCodeApi();
   const app = document.getElementById('app');
   app.innerHTML = `
-    <div class="stage"><canvas class="pixels" role="img" aria-label="Smidge, a small orange creature in a wizard hat, in a haunted forest at night"></canvas></div>
+    <div class="stage"><canvas class="pixels" role="img" aria-label="Smidge, a small dark blue creature in a wizard hat, in a haunted forest at night"></canvas></div>
     <div class="talk"><p class="speech" aria-live="polite"><span></span></p></div>
     <div class="buttons">
       <button class="smash" id="smash">
