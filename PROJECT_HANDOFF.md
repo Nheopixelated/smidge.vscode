@@ -387,7 +387,15 @@ Game.pose() ──> Pose ──> motion() ──> block, .glb or .png Smidge
 
 ## 4. Features currently being developed
 
-None half-built. The owner gave a standing order on 2026-12-28: keep improving the game (looks first), test, commit and push each piece. Finished from that list: the save file, the browser robots, a new Endless screen, the tap test, the race against your best, the stamp card, the poster on the dashboard, the dressing room, the rebuilt worlds the new companion, and the visual overhaul of v1.15.0.
+**Being built since 2026-12-30, in tested pieces on `main`:**
+
+1. **The big Theme Studio** (5 pieces). Finished: piece 1, `src/workbench.js`, the safe way to change the colors of VS Code itself. **Nothing calls it yet**: there is no button, and `extension.js` does not load it. Still to come: Smidge's own colors in VS Code (not in the game), a dashboard section *Themes* and a bigger editor with a drawn VS Code as preview, nine ready themes with own themes and files, and the last polish.
+2. **The Agent Hub**: one tab for Claude Code, Codex, Copilot, Antigravity and other AI tools in real terminals, with a small quick chat. Not on `main` yet.
+3. **Getting ready for other people**: checks on GitHub, a changelog, first steps. Nothing is published.
+
+How `src/workbench.js` keeps settings safe: it writes only into the block of one theme inside `workbench.colorCustomizations`, always starts from the value of one place (`inspect()`, never the mixed `get()`), saves a backup and a readable copy before the first write, and `restore()` gives back only what still equals our value. `apply()` takes only plans that `planApply()` made. It also knows `setup.js`, which can change the theme too: both can be taken back in any order. VS Code itself drops comments inside that one setting when an add-on writes it, so the question before Apply has to say so. `test/data/vscode-colors.json` is the list of official color ids; every id we use must be in it.
+
+The owner gave a standing order on 2026-12-28: keep improving the game (looks first), test, commit and push each piece. Finished from that list: the save file, the browser robots, a new Endless screen, the tap test, the race against your best, the stamp card, the poster on the dashboard, the dressing room, the rebuilt worlds the new companion, and the visual overhaul of v1.15.0.
 
 **Not now: publishing the extension.** The owner said on 2026-12-28 that it is too unpolished to publish as a plugin and that they still want to do a lot in the game. Do not prepare a store listing until they ask.
 
