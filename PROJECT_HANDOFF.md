@@ -1,7 +1,7 @@
 # Project handoff: The Cursed Arcade and Smidge Festival
 
 **Audience:** an AI assistant taking over as technical reviewer and prompt engineer.
-**Last updated:** 2026-12-29, for extension v1.15.0 and game v2.0.0.
+**Last updated:** 2026-12-30, for extension v1.15.0 and game v2.0.0.
 **State:** complete and working. Nothing is half-built. See section 4 for what comes next.
 
 This repository holds two connected products:
@@ -391,6 +391,8 @@ The security policy of the webview blocks all network requests today. That is a 
 
 ### Still open: the owner's verdict
 
+**The new look of v1.15.0 has no verdict yet.** Ask how the drums read at speed, whether the ribbons flicker, and which place they like least, before changing its style again.
+
 Only the owner can say whether the songs sound good, the notes on the recordings feel right, Smidge Power feels fun, Expert is fair, and Smidgets come in at a nice speed. The whole music system was rebuilt for v1.5.0 without anybody hearing it. All of that was judged by measurement only. Do not assume that the ideas in section 8 were approved.
 
 ---
@@ -431,6 +433,8 @@ No confirmed bug is open. Everything found in the 2026-12-28 review was fixed in
 
 ### Gaps in testing and upkeep
 
+- **Test leftovers fill the disk.** Pictures, trial builds and throwaway VS Code profiles from one long session had grown to 2.2 GB in the temp folder, and the owner's drive has little free space. They were cleared on 2026-12-30. Delete your own at the end of a piece of work. Look for folder links to `node_modules` inside first, because a recursive delete may follow them. Sizes that are normal: installed extension 8 MB, `.git` 31 MB, `node_modules` 237 MB (needed only for building).
+- **The GIFs of Smidge** (`gifs/` and the root folder) still show his older drawing.
 - **The robots need Windows, Microsoft Edge and a graphics card**, and take about 6 minutes. They do not run on GitHub. The sound measurements (loudness, stereo width) are still not in the repository.
 - **No automated checks run on GitHub**, and there is no linter or type check for the extension's JavaScript.
 - **Nothing detects an outdated game build.** A test checks that the files exist, not that they match the source. Always run both builds in order after a game change.
