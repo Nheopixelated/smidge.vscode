@@ -1,0 +1,122 @@
+/* Theme Studio. Colors, letters and buttons come from look.css. This page keeps its own colors, whatever palette you make,
+   so you can always read it. Only the two previews wear your colors. */
+html { scroll-padding: 12px 0 84px; } /* the keyboard never lands behind the counter at the bottom */
+body { padding: 0; }
+#app { max-width: 1340px; margin: 0 auto; padding: 18px 24px 0; }
+h1 { font-size: 24px; line-height: 30px; font-weight: 700; color: var(--gold); }
+h2, h3 { font-size: 16px; line-height: 21px; font-weight: 700; }
+ul { list-style: none; padding: 0; }
+[hidden] { display: none !important; }
+.help { font: 13px/18px var(--reading); color: var(--muted); }
+button:disabled { background: none; box-shadow: inset 0 0 0 var(--px) var(--raised); color: var(--muted); cursor: default; transform: none; }
+button.main:disabled:hover { background: none; color: var(--muted); }
+
+.top { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px 24px; }
+.top > div:first-child { flex: 1 1 320px; }
+.tools { display: flex; flex-wrap: wrap; gap: 9px; }
+.contrast-note { display: none; margin-top: 12px; padding: 9px 12px; border: 1px solid var(--cream); font: 13px/18px var(--reading); }
+.vscode-high-contrast .contrast-note, .vscode-high-contrast-light .contrast-note { display: block; }
+
+/* ---------- Ready palettes: paint cards of paper, like in a paint shop ---------- */
+.presets { margin-top: 18px; }
+.shelf { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; margin-top: 9px; padding-bottom: 3px; }
+.preset { display: grid; grid-template-rows: 27px auto 1fr; gap: 3px; min-height: 0; padding: 0 0 7px; background: var(--paper); color: var(--ink); text-align: left; overflow: hidden; }
+.preset:hover { background: #fff8e8; }
+.preset > b { padding: 3px 9px 0; line-height: 18px; }
+.preset .about { padding: 0 9px; font: 12.5px/16px var(--reading); color: var(--paper-soft); }
+.strip { display: flex; height: 27px; }
+.strip span { flex: 1; }
+.preset[aria-pressed="true"] { box-shadow: 0 var(--px) var(--drop), 0 0 0 var(--px) var(--plum), 0 0 0 6px var(--gold); }
+
+/* ---------- The bench: the colors on the left, the panels on the right ---------- */
+.bench { display: grid; grid-template-columns: minmax(0, 1fr) 636px; gap: 24px; align-items: start; margin-top: 21px; }
+.tabs { display: flex; gap: 3px; }
+.tabs button { background: var(--night); box-shadow: none; color: var(--muted); padding: 6px 15px 8px; }
+.tabs button:hover { background: var(--raised); color: var(--cream); }
+.tabs button:active { transform: none; }
+.tabs button[aria-selected="true"] { background: var(--raised); color: var(--gold); }
+.groups { background: var(--raised); padding: 12px; box-shadow: 0 var(--px) var(--drop); }
+.group + .group { margin-top: 15px; }
+.group h3 { margin-bottom: 6px; color: var(--cream); }
+.colors { display: grid; gap: var(--px); }
+.color {
+  display: grid; grid-template-columns: 36px minmax(0, 1fr) 96px 48px auto; gap: 0 12px; align-items: center;
+  min-height: 48px; padding: 6px 9px; background: var(--plum);
+}
+.color.found { box-shadow: inset var(--px) 0 var(--gold); }
+.color label { display: block; line-height: 19px; cursor: pointer; }
+
+input[type="color"] { width: 36px; height: 36px; padding: 0; border: var(--px) solid var(--cream); border-radius: 0; background: none; cursor: pointer; }
+input[type="color"]::-webkit-color-swatch-wrapper { padding: 0; }
+input[type="color"]::-webkit-color-swatch { border: 0; border-radius: 0; }
+.hex { width: 100%; min-height: 32px; padding: 3px 8px; border: var(--px) solid var(--high); border-radius: 0; background: var(--night); color: var(--cream); font: 14px/20px var(--code); }
+.hex[aria-invalid="true"] { border-color: var(--bad); }
+.sample { display: flex; height: 32px; border: var(--px) solid var(--high); }
+.sample span { flex: 1; }
+.reset { padding: 3px 9px 5px; }
+.reset:disabled { box-shadow: none; color: #8577ab; }
+.note { grid-column: 2 / -1; font: 13px/18px var(--reading); color: var(--gold); }
+.note:not(:empty) { padding-top: 4px; }
+.note.wrong { color: var(--bad); }
+
+/* ---------- The preview ---------- */
+.preview { position: sticky; top: 12px; max-height: calc(100vh - 90px); overflow: auto; scrollbar-width: thin; scrollbar-color: var(--high) var(--night); scrollbar-gutter: stable; }
+.preview > .help { margin: 6px 0 9px; }
+.boards { display: grid; grid-template-columns: minmax(0, 318fr) minmax(0, 282fr); gap: 18px; align-items: start; }
+/* Nothing of this page goes into a preview: "all" takes away its letters and colors */
+.board { all: initial; color-scheme: inherit; display: block; border: var(--px) solid var(--drop); overflow: hidden; }
+
+/* ---------- The counter at the bottom: what is not saved yet ---------- */
+.counter {
+  position: sticky; bottom: 0; z-index: 2; display: flex; align-items: center; gap: 12px; margin: 21px -24px 0; padding: 12px 24px 15px;
+  background: var(--night); border-top: var(--px) solid var(--drop);
+}
+.news { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; }
+.state { color: var(--muted); }
+.state.dirty { padding: 2px 9px 4px; background: var(--gold); color: var(--ink); }
+.state.bad { color: var(--bad); }
+
+@media (max-width: 1239px) { /* one preview: the panel whose colors you are changing */
+  .bench { grid-template-columns: minmax(0, 1fr) 340px; }
+  .boards { grid-template-columns: minmax(0, 1fr); }
+  .board:not(.chosen) { display: none; }
+}
+@media (max-width: 859px) {
+  #app { padding: 15px 15px 0; }
+  .counter { margin: 18px -15px 0; padding: 9px 15px 12px; }
+  .shelf { grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); }
+  .bench { grid-template-columns: minmax(0, 1fr) 306px; gap: 15px; }
+  .color { grid-template-columns: 36px minmax(0, 1fr) 48px auto; }
+  .color .name { grid-column: 2 / -1; }
+  .color input[type="color"] { grid-row: 1 / 3; align-self: start; }
+  .color .hex { grid-column: 2; margin-top: 6px; }
+  .color .sample, .color .reset { margin-top: 6px; }
+}
+@media (max-width: 639px) { /* a side panel: the preview stays on top while the colors go by */
+  html { scroll-padding: calc(40vh + 9px) 0 126px; }
+  #app { padding: 12px 12px 0; }
+  .counter { flex-wrap: wrap; margin: 15px -12px 0; padding: 6px 12px 12px; gap: 6px 9px; }
+  .shelf { grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr)); gap: 6px; }
+  .preset { grid-template: 39px / 90px minmax(0, 1fr); align-items: center; gap: 0; padding: 0; }
+  .preset > b { padding: 0 6px 2px; }
+  .strip { height: 100%; }
+  .preset .about { display: none; }
+  .tools { gap: 6px; }
+  .tools button { padding: 3px 8px 5px; }
+  .bench { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .preview { order: -1; top: 0; z-index: 1; max-height: 40vh; margin: 0 -12px; padding: 6px 12px 9px; background: var(--plum); border-bottom: var(--px) solid var(--drop); }
+  .preview > .help { margin: 0 0 6px; }
+  .groups { padding: 9px 6px; }
+  .color { padding: 6px; gap: 0 9px; }
+  .news { flex: 1 1 100%; }
+  .counter > button { flex: 1 1 auto; }
+}
+@media (max-width: 639px) and (max-height: 520px) { html { scroll-padding: 9px 0; } .preview { position: static; max-height: none; } .counter { position: static; } }
+@media (max-width: 339px) { .color .hex { padding: 3px 4px; } .color { gap: 0 6px; } }
+@media (max-width: 289px) { .color .hex { grid-column: 2 / -1; } .color .sample { grid-column: 2; } .color { grid-template-columns: 36px minmax(0, 1fr) auto; } }
+
+.vscode-high-contrast .groups, .vscode-high-contrast .color, .vscode-high-contrast .tabs button, .vscode-high-contrast button { outline: 1px solid var(--cream); }
+.vscode-high-contrast :focus-visible { outline: var(--px) solid var(--gold); }
+@media (forced-colors: active) { .strip, .sample, .board, input[type="color"] { forced-color-adjust: none; } }
+.vscode-high-contrast button:disabled { outline-style: dashed; color: var(--cream); }
+.vscode-high-contrast .hex, .vscode-high-contrast .sample { border-color: var(--cream); }
