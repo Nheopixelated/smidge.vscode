@@ -1,4 +1,4 @@
-# Draws the icons, runs the quick tests, and packs cursed-arcade.vsix.
+# Draws the icons, runs the quick tests, and packs smidge-vscode.vsix.
 # Uses the Node that lives inside VS Code, so you don't need to install anything.
 #   powershell -ExecutionPolicy Bypass -File tools\build.ps1
 $ErrorActionPreference = 'Stop'

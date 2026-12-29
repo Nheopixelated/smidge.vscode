@@ -1,12 +1,12 @@
-# Project handoff: The Cursed Arcade and Smidge Festival
+# Project handoff: smidge.vscode and Smidge Festival
 
 **Audience:** an AI assistant taking over as technical reviewer and prompt engineer.
-**Last updated:** 2026-12-30, for extension v1.16.0 and game v2.0.0.
+**Last updated:** 2026-12-30, for extension v1.16.1 and game v2.0.0.
 **State:** complete and working. Nothing is half-built. See section 4 for what comes next.
 
 This repository holds two connected products:
 
-1. **The Cursed Arcade**: a VS Code extension for people learning to code with AI. It adds a theme, pixel icons, a plain-English dashboard, quests with XP, and Smidge, an animated mascot that reacts to Claude Code.
+1. **smidge.vscode** (called "The Cursed Arcade" up to v1.16.0): a VS Code extension for people learning to code with AI. It adds a theme, pixel icons, a plain-English dashboard, quests with XP, and Smidge, an animated mascot that reacts to Claude Code.
 2. **Smidge Festival**: a 3D rhythm game with 48 songs to pick from and endless generated music. It has its own source folder and is shipped inside the extension.
 
 ## Read this first
@@ -43,7 +43,7 @@ A good task prompt for this repository includes:
 3. **The design rules at risk**, taken from section 7. The one-clock rule and the honesty rules are the easiest to break by accident.
 4. **What finished means**, using this checklist:
    - Game changes: `npm test`, `npm run build` and `npm run robots` pass in `smidge-festival`.
-   - Any change: `tools\build.ps1` passes and produces a new `cursed-arcade.vsix`.
+   - Any change: `tools\build.ps1` passes and produces a new `smidge-vscode.vsix`.
    - User-visible changes: `version` in `package.json` is raised and the READMEs match.
    - This file is updated (see the last section).
 5. **What only the owner can judge**: how the music sounds and how the timing feels. An assistant can measure both but cannot confirm either.
@@ -54,7 +54,7 @@ A good task prompt for this repository includes:
 | --- | --- | --- |
 | Test the extension | `node test/unit.js` | root |
 | Icons, extension tests and packing | `powershell -ExecutionPolicy Bypass -File tools\build.ps1` | root |
-| Install the result | `code --install-extension cursed-arcade.vsix --force`, then reload the VS Code window | root |
+| Install the result | `code --install-extension smidge-vscode.vsix --force`, then reload the VS Code window | root |
 | Try the extension without installing | F5 (`.vscode/launch.json`) | root |
 | Test the game | `npm test` | `smidge-festival` |
 | Let robots play the built game | `npm run robots`, or with a name such as `npm run robots -- saves` | `smidge-festival` |
@@ -179,7 +179,7 @@ Game.pose() ──> Pose ──> motion() ──> block, .glb or .png Smidge
 | --- | --- |
 | `package.json` | Extension manifest: commands, views, settings, theme, version |
 | `README.md` | User guide for the extension |
-| `cursed-arcade.vsix` | Built installer, committed on purpose so the owner can reinstall easily |
+| `smidge-vscode.vsix` | Built installer, committed on purpose so the owner can reinstall easily |
 | `.gitignore` | Excludes `node_modules`, secrets, logs and personal Claude settings |
 | `smidge-*.gif`, `smidge-*.png` | Mascot pictures. The two GIFs are byte-identical copies of those in `gifs/` |
 
@@ -316,7 +316,7 @@ Game.pose() ──> Pose ──> motion() ──> block, .glb or .png Smidge
 - **Mascot**: idle, thinking and waiting moods, plus bonk, success, error and level-up reactions. Respects the animation setting and reduced motion.
 - **Claude link** (Windows only) through seven hook events: `UserPromptSubmit`, `PreToolUse` (Edit, Write, NotebookEdit), `PostToolUseFailure`, `Notification`, `Stop`, `StopFailure`, `Interrupt`.
 - **Minutes of work per day** are saved, and the state holds `week` with the last seven days and the streak (`weekOf()` in `save.js`). **No panel shows it since v1.14.1.** Each work XP adds 2 minutes to today, by the clock of the computer. A day without work so far does not end the streak. Bonks don't count.
-- **Bottom bar**: the Arcade button shows the level, the Claude button shows *Claude is working* or *Claude needs you*.
+- **Bottom bar**: the smidge button shows the level, the Claude button shows *Claude is working* or *Claude needs you*.
 - **First steps**: a VS Code walkthrough with five steps (`contributes.walkthroughs`), also through the command *Show the First Steps*.
 - **Clicking Smidge** makes him react. It gives no XP and sends nothing to the extension, on purpose: rewards must not come from spamming.
 - **Theme Studio** (v1.16.0, command `cursedArcade.themeStudio`): own tab with live preview, six presets, color picker and HEX code, reset per color, *Reset all* with a question, export and import, contrast warnings, *Not saved yet*. Changes the dashboard, Lobby and companion, never VS Code or the game.
@@ -460,6 +460,7 @@ Git history begins on 2026-12-27 with v1.3.0, so earlier work is not recorded th
 
 | Commit | Version | What changed |
 | --- | --- | --- |
+| Commit titled "Release smidge.vscode 1.16.1" and the commits before it | 1.16.1 | The product is called smidge.vscode, and Smidge is dark blue (see section 7) |
 | Commit titled "Release Cursed Arcade 1.16.0" and the commits before it | 1.16.0 | Theme Studio (details below) |
 | Commit titled "Release Cursed Arcade 1.15.0" and the commits before it | 1.15.0 | Smidge Festival 2.0.0: visual overhaul of road, notes, hits, places, display, menus (details below) |
 | Commit titled "Release Cursed Arcade 1.14.2" and the commits before it | 1.14.2 | Smidge Festival 1.10.1: two layout fixes for narrow windows (details below) |
@@ -485,7 +486,7 @@ Git history begins on 2026-12-27 with v1.3.0, so earlier work is not recorded th
 Changed in 1.16.0 (game unchanged):
 
 - **Theme Studio.** The fixed colors in `arcade.css`, `look.css` and `companion.css` became variables with exactly the old values, and variables that did two jobs were split. 16 pictures of the panels before and after are the same pixel for pixel, apart from the new card *Make it yours* in the Now tab and one Help entry.
-- `smidge-festival/robots/arcade.cjs` is a new robot for the parts around the game, in a separate VS Code: `robots\vscode.ps1 arcade.cjs theme`.
+- `smidge-festival/robots/arcade.cjs` is a new robot for the parts around the game, in a separate VS Code: `robots\vscode.ps1 arcade.cjs theme`. The part `name` checks the new product name and that the old color theme setting still works.
 - The extension tests now remove their practice folders. They had left more than 4,500 of them (1.1 GB) in the temp folder.
 
 Checked: 65 of 65 extension tests. The robot passed all 31 checks in a real, separate VS Code 1.151.1: live preview, saving, colors after a restart, reset, game data and `settings.json` unchanged. All six palettes pass the contrast pairs (4.5 to 1 for words, 3 to 1 for controls). Not checked: a screen reader, two windows at once, VS Code 1.100.
@@ -629,6 +630,8 @@ Notes for 1.5.0 and older are in this file's Git history (last included in the c
 
 ### Extension
 
+- **Visible name smidge.vscode, old ids.** The owner renamed the product on 2026-12-30. Only what people read changed. The extension id `cursed-arcade.cursed-arcade`, all `cursedArcade.*` commands, settings, views and storage keys, the icon theme id and the color theme's id `Cursed Arcade` stay. VS Code ties XP, scores, Smidgets and saved settings to them, so changing one would lose people's progress. `src/setup.js` therefore still writes `Cursed Arcade` as the color theme. Changing the ids before a first publication needs a plan for moving the saved data. "Arcade Mode" remains as the name of the playful mode.
+- **Smidge is a rich dark blue, the interface keeps its colors.** Owner's wish of 2026-12-30: "not the interface, the mascot". His colors are `CLAY` in `media/mascot.js`, the small one in `poster()` in `media/dashboard.js`, and the item `clay` in `smidge-festival/src/smidge/outfits.ts` (same id and price; slightly lighter there, because the lamps in the game darken blue).
 - **Honesty over decoration.** Without the hook link, the dashboard says it cannot see Claude. After five quiet minutes it stops claiming Claude is busy. When no error rule matches, it says so. Keep this behaviour in every new feature.
 - **Hooks and chat files together decide whether Claude is busy.** Hook signals carry no chat id, so a Stop from one chat says nothing about the others. A newer unfinished reply overrides it. A helper's reply starts the bonks but never hides "waiting for your answer".
 - **Rules, not AI, for explanations and suggestions.** This keeps them instant, private and offline.

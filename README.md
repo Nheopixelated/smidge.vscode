@@ -1,4 +1,4 @@
-# The Cursed Arcade
+# smidge.vscode
 
 A cozy dark-fantasy arcade for VS Code, made for people learning to vibecode.
 
@@ -58,26 +58,26 @@ Press **Theme Studio** on the *Make it yours* card in the Now tab, or press **Ct
 - **Reset** puts one color back, **Reset all** puts everything back.
 - **Export** makes a small file with your colors, and **Import** opens one. That is how you share a palette with a friend.
 
-It only changes the Arcade's own panels. VS Code's colors, your settings, your XP and the game stay as they are. In a high contrast theme your palette rests, so everything stays readable.
+It only changes smidge.vscode's own panels. VS Code's colors, your settings, your XP and the game stay as they are. In a high contrast theme your palette rests, so everything stays readable.
 
 ## Put things back
 
 - **The original colors:** Theme Studio > *Reset all*.
 - **My old settings:** Help tab > *Put my old settings back*.
 - **Claude connection:** Help tab > *Disconnect from Claude*. Do this before uninstalling.
-- **Remove everything:** do both steps above, then open Add-ons (Extensions), find The Cursed Arcade, and press Uninstall.
+- **Remove everything:** do both steps above, then open Add-ons (Extensions), find smidge.vscode, and press Uninstall.
 
 ## Good to know
 
-- VS Code doesn't allow add-ons to rename its own panels, so the friendly names (My Files, Command Center, Things to Fix) are used inside the Arcade.
-- A VS Code theme can only change colours. The glow, pixel fonts and animations appear in the Arcade's own panels.
+- VS Code doesn't allow add-ons to rename its own panels, so the friendly names (My Files, Command Center, Things to Fix) are used inside smidge.vscode.
+- A VS Code theme can only change colours. The glow, pixel fonts and animations appear in smidge.vscode's own panels.
 - Setting up the cozy workspace hides VS Code's built-in AI chat (Copilot) so only Claude is on the right. To bring back just that, turn off `chat.disableAIFeatures` in Settings.
 - Error explanations and next steps come from simple rules, not AI. When a rule doesn't fit, it says so.
-- The Arcade sees problems in files you open and in commands started with Play Project. In other terminals, Windows' script safety setting can stop it from seeing errors.
+- smidge.vscode sees problems in files you open and in commands started with Play Project. In other terminals, Windows' script safety setting can stop it from seeing errors.
 - Play Project allows local scripts in its own terminal only (Microsoft's "RemoteSigned" level). Your computer's setting is not changed.
 - Reactions to Claude work on Windows. They use Claude Code hooks, which are added to your Claude Code settings only when you press Connect.
 - The hook saves the time, event, tool name, file name and project folder on this computer. It doesn't save messages or code, and nothing goes online.
-- Token counts come from Claude Code's chat files on this computer, and limits from its last saved check. The Arcade reads only the numbers and never goes online. These files aren't an official format, so a Claude Code update could make the card go blank. `/usage` in the Claude chat is always the final word.
+- Token counts come from Claude Code's chat files on this computer, and limits from its last saved check. smidge.vscode reads only the numbers and never goes online. These files aren't an official format, so a Claude Code update could make the card go blank. `/usage` in the Claude chat is always the final word.
 - Your XP lives in `save.json` in the extension's storage folder.
 
 ## Changing it

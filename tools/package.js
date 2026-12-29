@@ -1,4 +1,4 @@
-// Packs the extension into one installable file: cursed-arcade.vsix
+// Packs the extension into one installable file: smidge-vscode.vsix
 // (A .vsix is just a .zip with a small description file inside.)
 const fs = require('fs');
 const path = require('path');
@@ -77,6 +77,6 @@ end.writeUInt16LE(entries.length, 10);
 end.writeUInt32LE(directory.length, 12);
 end.writeUInt32LE(offset, 16);
 
-const out = path.join(root, `${pkg.name}.vsix`);
+const out = path.join(root, 'smidge-vscode.vsix');
 fs.writeFileSync(out, Buffer.concat([...parts, directory, end]));
 console.log(`Packed ${entries.length} files into ${path.basename(out)} (${Math.round(fs.statSync(out).size / 1024)} KB).`);
