@@ -1,7 +1,7 @@
 # Project handoff: The Cursed Arcade and Smidge Festival
 
 **Audience:** an AI assistant taking over as technical reviewer and prompt engineer.
-**Last updated:** 2026-12-30, for extension v1.15.0 and game v2.0.0.
+**Last updated:** 2026-12-30, for extension v1.16.0 and game v2.0.0.
 **State:** complete and working. Nothing is half-built. See section 4 for what comes next.
 
 This repository holds two connected products:
@@ -112,6 +112,9 @@ Messages:
 | panel to extension | `{type:'ready'}` | The panel loaded. It is registered and sent the state |
 | panel to extension | `{type:'do', name, value}` | Run an action |
 | extension to panel | `{type:'state', state}` | Full snapshot |
+| extension to panel | `{type:'palette', dashboard, companion}` | Changed CSS variables of your palette. Comes before the first state and after every save |
+| Theme Studio to extension | `{type:'studio', do, colors, name}` | `do` is `ready`, `draft`, `save`, `reset`, `export` or `import`. Everything is checked again by `checkPalette()` |
+| extension to Theme Studio | `{type:'studio-state', palette, draft, tokens, presets, pairs, result}` | What to show, and how the last action went |
 | extension to panel | `{type:'react', kind, text}` | One-time mascot animation: `coding` (the bonk), `success`, `error`, `levelup` |
 | game to extension | `{type:'festival-save', n, data:{settings, bests, songBests, gain}}` | Save game data. Rejected if not an object or over 120,000 characters. `gain` is only what is new since the last save: `coins`, `day` for a finished daily song, and `buy: {id, day}` for a purchase. The extension checks it and adds it to the stored `purse`. Endless bests: the higher score wins. `songBests` (song id, then level) are merged number by number. Older saves without `songBests` still work |
 | game to extension | `{type:'festival-file', do:'save' or 'load'}` | Save the progress to a file, or load one. The extension shows the VS Code file window and does the merging |
@@ -136,6 +139,7 @@ Timers and delays in `extension.js`:
 | --- | --- | --- |
 | XP, quests, bosses, achievements, projects, minutes of work per day (400 days) | `save.json` in the extension's global storage folder | Atomic write through a temp file. Re-read before each change. Each entry is checked by `tidy()`. A damaged file is moved aside |
 | Claude activity | `claude/signals.jsonl` in global storage | One JSON line per event. Restarted after about 200 KB |
+| Theme Studio palette | `globalState` key `palette` | `{ "dashboard.gold": "#rrggbb" }`, only colors that differ from the original. No key means the original look. Never mixed with the game or `save.json` |
 | Cozy settings backup | `globalState` key `cozyBackup`, plus a readable copy in `backups/` | Key `cozyTodo` lets an interrupted setup finish later |
 | Game settings, best scores and coins (VS Code) | `globalState` key `festival` | Sent to the page as `window.__FESTIVAL_DATA__` |
 | Game settings, best scores and coins (browser) | `localStorage` keys `smidge-festival` and `smidge-festival-coins` | Separate from the VS Code copy, by design |
@@ -188,6 +192,8 @@ Game.pose() ──> Pose ──> motion() ──> block, .glb or .png Smidge
 | `claude.js` | `ClaudeLink`: adds and removes hooks, reads signals, turns events into moods and sentences |
 | `usage.js` | `Usage`: counts today's tokens from Claude Code's chat files and reads the cached plan limits |
 | `festival.js` | `Festival`: opens the game tab, saves its data one save at a time (`inTurn`), checks purchases, supplies the dashboard card |
+| `palette.js` | Theme Studio's rules, without `vscode`: `TOKENS` (41 colors), six `PRESETS`, contrast `PAIRS`, `hex()`, `cleanPalette()` (never fails, drops what is wrong), `checkPalette()` (refuses instead), `cssFor()`, `varsFor()`, palette files |
+| `studio.js` | `Studio`: the Theme Studio tab, saving, reset, import and export, colors not saved yet |
 | `newer.js` | `findNewer()`: is a newer version of the extension installed beside this one? An open window keeps the old one until it is reloaded |
 | `shop.js` | Prices and the daily shop rules. The same rules are in `smidge-festival/src/game/shop.ts`, and a test compares the two |
 | `setup.js` | The 20 cozy settings in `COZY`, with plan, apply, resume and restore |
@@ -204,6 +210,8 @@ Game.pose() ──> Pose ──> motion() ──> block, .glb or .png Smidge
 | `mascot.js` | Smidge in 2D: 112 × 72 pixel canvas at 14 frames a second, moods, reactions, small idle acts, eyes that follow the mouse, clicks (`onpoke`), pixel title letters |
 | `look.css` | Only for the companion panel, loaded before `companion.css`: the colours, letters and buttons of the game. Square blocks with a hard shadow; no glow, no round corners, no gradients |
 | `arcade.css` | All styling of the dashboard and Lobby, with their own colour palette |
+| `palette.js` | Sets the colors on open panels, from a fixed list of CSS variables and only as `#rrggbb` |
+| `studio.js`, `studio.css` | The Theme Studio page. The preview is two shadow roots that load the real `arcade.css` and `look.css`/`companion.css` |
 | `font.js` | **Generated** by `node tools/build-font.mjs` from the game's `src/ui/font.ts` (needs Node 23.6 or newer; run it only when a letter changes). Sharp at 16, 24 and 32 px only. Long texts, paths and error messages use VS Code's own font (`--reading`) |
 | `guide/` | Pictures of the first-steps guide |
 | `festival/` | **Generated.** The built game. Every game build empties this folder first |
@@ -216,7 +224,9 @@ Game.pose() ──> Pose ──> motion() ──> block, .glb or .png Smidge
 | `themes/` | The colour theme |
 | `icons/` | **Generated** by `tools/build-icons.js` |
 | `gifs/` | **Generated** by `tools/make-gifs.js` from the real mascot code |
-| `test/unit.js` | 35 extension tests using Node's built-in runner and a stand-in `vscode` module |
+| `test/unit.js` | Runs all extension tests (65) with Node's built-in runner: its own 35, then `test/theme.js` |
+| `test/theme.js` | 30 tests of Theme Studio, also with attack texts |
+| `test/fake-vscode.js` | The stand-in `vscode` for the newer tests. It writes down every setting, command and question. `ARCADE_ROOT` tests another copy of the project |
 | `tools/build.ps1` | Draws icons, runs extension tests, packs the installer |
 | `tools/share-game.js` | Packs the built game into one HTML file. The small one sets `window.__FESTIVAL_SMALL__`, which hides the recordings; `--full` includes them |
 | `tools/prepare-songs/` | Turns original MP3s into small files and beat maps, using headless Edge. Only needed when a recording changes. `shelf/` holds three recordings that left the game because the owner found them too calm; nothing loads or ships them |
@@ -309,6 +319,7 @@ Game.pose() ──> Pose ──> motion() ──> block, .glb or .png Smidge
 - **Bottom bar**: the Arcade button shows the level, the Claude button shows *Claude is working* or *Claude needs you*.
 - **First steps**: a VS Code walkthrough with five steps (`contributes.walkthroughs`), also through the command *Show the First Steps*.
 - **Clicking Smidge** makes him react. It gives no XP and sends nothing to the extension, on purpose: rewards must not come from spamming.
+- **Theme Studio** (v1.16.0, command `cursedArcade.themeStudio`): own tab with live preview, six presets, color picker and HEX code, reset per color, *Reset all* with a question, export and import, contrast warnings, *Not saved yet*. Changes the dashboard, Lobby and companion, never VS Code or the game.
 - **Smidge Festival card**: Play, Change keys, Open in browser, plus current keys, the Smidge Power key, best scores, Smidgets and the daily streak.
 
 ### Game
@@ -449,6 +460,7 @@ Git history begins on 2026-12-27 with v1.3.0, so earlier work is not recorded th
 
 | Commit | Version | What changed |
 | --- | --- | --- |
+| Commit titled "Release Cursed Arcade 1.16.0" and the commits before it | 1.16.0 | Theme Studio (details below) |
 | Commit titled "Release Cursed Arcade 1.15.0" and the commits before it | 1.15.0 | Smidge Festival 2.0.0: visual overhaul of road, notes, hits, places, display, menus (details below) |
 | Commit titled "Release Cursed Arcade 1.14.2" and the commits before it | 1.14.2 | Smidge Festival 1.10.1: two layout fixes for narrow windows (details below) |
 | Commit titled "Release Cursed Arcade 1.14.1" and the commits before it | 1.14.1 | The earlier dashboard, theme and file icons are back; the new companion stays (details below) |
@@ -469,6 +481,14 @@ Git history begins on 2026-12-27 with v1.3.0, so earlier work is not recorded th
 | `f247596` | 1.4.0 | Finished the game and connected it to the dashboard: `src/festival.js`, the card, and the build into `media/festival` |
 | `623303a` | 1.3.0 | Added `.gitignore` and the unfinished game source |
 | `557845a` | 1.3.0 | First upload of the extension |
+
+Changed in 1.16.0 (game unchanged):
+
+- **Theme Studio.** The fixed colors in `arcade.css`, `look.css` and `companion.css` became variables with exactly the old values, and variables that did two jobs were split. 16 pictures of the panels before and after are the same pixel for pixel, apart from the new card *Make it yours* in the Now tab and one Help entry.
+- `smidge-festival/robots/arcade.cjs` is a new robot for the parts around the game, in a separate VS Code: `robots\vscode.ps1 arcade.cjs theme`.
+- The extension tests now remove their practice folders. They had left more than 4,500 of them (1.1 GB) in the temp folder.
+
+Checked: 65 of 65 extension tests. The robot passed all 31 checks in a real, separate VS Code 1.151.1: live preview, saving, colors after a restart, reset, game data and `settings.json` unchanged. All six palettes pass the contrast pairs (4.5 to 1 for words, 3 to 1 for controls). Not checked: a screen reader, two windows at once, VS Code 1.100.
 
 Changed in 1.15.0 (game 2.0.0):
 
@@ -616,6 +636,9 @@ Notes for 1.5.0 and older are in this file's Git history (last included in the c
 - **Official Claude Code features only.** Reactions use hooks, and messages are placed in the chat box for the user to send.
 - **Hooks never slow Claude.** They run with `async: true` and a 5 second limit, and the script always exits with 0.
 - **Only our own hooks are touched.** `removeHooks()` recognises them by script name and leaves all others as they were. An unusual settings file stops the change with an error.
+- **A palette can only ever be plain colors.** The page is not trusted: `src/studio.js` checks every color again, only ids in `TOKENS` count, and only `#rrggbb` reaches CSS. A color changed in a stylesheet must be changed in `TOKENS` too; a test compares them. Three names (`--gold`, `--pink`, `--raised`) exist in both stylesheets with other values, so ids carry the panel (`dashboard.gold`, `companion.gold`).
+- **High contrast beats a palette.** The high contrast rules sit on `body`, the palette on the root element.
+- **The original look is the default** and the owner's choice. Theme Studio offers other colors; it is no reason to restyle the panels.
 - **Text from projects is never inserted as HTML.** `dashboard.js` creates elements with `el()`. Keep it that way.
 - **`chat.disableAIFeatures` is always applied last**, because it can restart extensions midway. `cozyTodo` exists for the same reason.
 - **`RemoteSigned` applies to the Play Project terminal only**, through an environment variable. The computer's policy is not changed.

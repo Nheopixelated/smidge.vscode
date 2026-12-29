@@ -17,6 +17,7 @@ A cozy dark-fantasy arcade for VS Code, made for people learning to vibecode.
 | Inventory | Your projects and achievements |
 | Help | Short answers and a guide to every panel |
 | Smidge Festival | A 3D rhythm game with 48 songs, a daily song, an endless mode and outfits for Smidge. Press **Play** on its card in the *Now* tab |
+| Theme Studio | Your own colors for the dashboard, the Lobby and Smidge's panel |
 | Bottom edge | Your level, and whether Claude is working or needs you |
 | Companion | Smidge, who gets bonked by a giant hammer every 10 seconds while Claude works, and whenever your own work earns XP |
 
@@ -47,8 +48,21 @@ Press **Play** or the picture on the Smidge Festival card, or **Change keys** to
 
 The game's source code is in the `smidge-festival` folder, with its own README.
 
+## Theme Studio
+
+Press **Theme Studio** on the *Make it yours* card in the Now tab, or press **Ctrl+Shift+P** and type *Open Theme Studio*.
+
+- Start with one of six ready palettes, or change one color at a time with the color picker or a code like `#ffc95c`.
+- The preview on the page changes right away. The real panels change when you press **Save**. Your colors are still there after a restart.
+- It tells you when words would be hard to read.
+- **Reset** puts one color back, **Reset all** puts everything back.
+- **Export** makes a small file with your colors, and **Import** opens one. That is how you share a palette with a friend.
+
+It only changes the Arcade's own panels. VS Code's colors, your settings, your XP and the game stay as they are. In a high contrast theme your palette rests, so everything stays readable.
+
 ## Put things back
 
+- **The original colors:** Theme Studio > *Reset all*.
 - **My old settings:** Help tab > *Put my old settings back*.
 - **Claude connection:** Help tab > *Disconnect from Claude*. Do this before uninstalling.
 - **Remove everything:** do both steps above, then open Add-ons (Extensions), find The Cursed Arcade, and press Uninstall.
