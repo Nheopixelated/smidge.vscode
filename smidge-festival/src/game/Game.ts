@@ -11,7 +11,7 @@ import { Stage } from '../scene/Stage';
 import { calm } from '../comfort';
 import { FORCE } from '../scene/force';
 import type { View } from '../scene/view';
-import { cleanSaved, laneKeys, load, pickFile, save, saveFile, type Best, type FileAnswer, type Saved, type Settings, type SongBest } from '../settings';
+import { cleanSaved, laneKeys, load, pickFile, save, saveFile, sendSize, type Best, type FileAnswer, type Saved, type Settings, type SongBest } from '../settings';
 import { ChartWriter, type Note } from './chart';
 import { FILE_NEWS } from './backup';
 import { DAILY_NEEDS, dailySong, dayNumber, dayOf, endlessPay, finishDaily, payFor, refusal, type Gain, type Pay, type Refusal } from './coins';
@@ -50,6 +50,7 @@ export interface Ui extends Saved { intro: boolean; screen: Screen; back: Screen
   loading: string | null; // id of the picked song whose recording is being loaded
   problem: string; // shown when that failed, otherwise empty
   fileNews: string; // how it went with your save file
+  focused: boolean; // Focus Mode: the game has the whole window of VS Code. Never saved
 }
 export interface Hud {
   score: number; combo: number; multiplier: number; accuracy: number; difficulty: Difficulty;
@@ -166,7 +167,7 @@ export class Game {
     const { settings } = saved;
     const start: Screen = window.__FESTIVAL_START__ === 'settings' ? 'settings' : 'title';
     const intro = start === 'title' && (!location.search.includes('debug') || location.search.includes('intro')); // tests go straight to the title
-    this.ui = new Store<Ui>({ ...saved, intro, screen: start, back: 'main', results: null, count: 3, loading: null, problem: '', fileNews: '' });
+    this.ui = new Store<Ui>({ ...saved, intro, screen: start, back: 'main', results: null, count: 3, loading: null, problem: '', fileNews: '', focused: false });
     this.till = new Till(saved.purse, (n, gain) => save(this.ui.get(), gain, n), (purse) => this.ui.set({ purse }), (id, refused) => this.bought(id, refused));
     this.stage = new Stage(canvas);
     this.stage.apply(settings);
@@ -195,6 +196,9 @@ export class Game {
       if (e.data?.type === 'festival-visible') seen(Boolean(e.data.visible));
       if (e.data?.type === 'festival-purse') this.till.answer(e.data as Answer);
       if (e.data?.type === 'festival-file') this.filed(e.data as FileAnswer);
+      // Focus Mode only changes the size of the window. A song goes on, or waits when you had to click somewhere else for it
+      if (e.data?.type === 'festival-measure') sendSize(e.data.n);
+      if (e.data?.type === 'festival-focus') this.ui.set({ focused: e.data.on === true });
       if (e.data?.type !== 'festival-open' || e.data.screen !== 'settings') return;
       if (this.screen === 'playing' || this.screen === 'countdown') this.pause();
       if (this.screen !== 'settings') this.go('settings', this.live ? 'paused' : 'main');

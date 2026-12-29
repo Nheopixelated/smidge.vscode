@@ -258,7 +258,7 @@ export class Stage {
     } else {
       const shot = demo ? DEMO : v.menu ? NARROW[`${v.mode}${above ? 'Shop' : 'Menu'}`] : v.ending ? ENDING[v.mode] : PLAY;
       // On narrow windows, step back so all lanes stay visible
-      const back = demo ? Math.max(0, 1.72 - aspect) * 6 + this.extra : v.menu ? 0 : Math.max(0, 1.25 * this.wide - aspect) * (v.ending ? 0.5 : 1) * 4 * this.wide;
+      const back = demo ? Math.max(0, 1.72 - aspect) * 6 + this.extra : v.menu ? 0 : Math.max(0, 1.25 * this.wide - aspect) * (v.ending ? 0.5 : 1) * 4 * this.wide + (v.ending ? 0 : Math.max(0, 0.7 - aspect) * 9);
       const side = (v.menu || v.ending) && v.mode === 'runner' ? this.extra : 0; // he runs further to the right beside a wider road
       goal.from.set(shot.from[0] + side, shot.from[1] + back * 0.7, shot.from[2] + back);
       goal.to.set(shot.to[0] + side, shot.to[1], shot.to[2]);

@@ -230,6 +230,15 @@ export function save({ settings, bests, songBests }: Saved, gain: Gain = {}, n =
   } catch { return { n, purse: before, saved: false, refused: refused ?? (gain.buy ? 'storage' : null) }; }
 }
 
+// ---------- The window of VS Code ----------
+// Only smidge.vscode can change that window. In a browser there is nothing to ask, so the buttons are not shown there
+export const inVsCode = Boolean(vscode);
+// Focus Mode puts away the bars around the game. The answer comes as a 'festival-focus' message
+export const wantFocus = (want: boolean) => vscode?.postMessage({ type: 'festival-focus', want });
+export const fullScreen = () => vscode?.postMessage({ type: 'festival-fullscreen' });
+// smidge.vscode compares the size before and after, to know which bars were open. n is the number of its question
+export const sendSize = (n: unknown) => vscode?.postMessage({ type: 'festival-size', n, w: innerWidth, h: innerHeight });
+
 // ---------- The save file ----------
 // What came of it, and with 'loaded' everything that is stored now. Inside VS Code the answer comes later, as a 'festival-file' message
 export interface FileAnswer { result: FileResult; data?: unknown }

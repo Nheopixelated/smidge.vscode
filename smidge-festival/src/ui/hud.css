@@ -96,6 +96,7 @@
   .judge-slot { height: 66px; } .judge { font-size: 25px; } .judge-perfect.loud { font-size: 35px; } .judge-great.loud, .judge-miss { font-size: 30px; } .judge-good { font-size: 20px; } .judge small { height: 22px; line-height: 22px; } .combo { font-size: 75px; } .combo.hot { font-size: 90px; } .cheer { padding: 7px 16px 8px 34px; bottom: -21px; font-size: var(--lead); } .power { --lamp: 20px; gap: 13px; }
   .banner-place { left: 380px; right: 380px; } .banner { padding: 24px 46px 32px; } .banner .pixel { font-size: 35px; }
 }
+@media (max-width: 1120px) { .banner .pixel { font-size: 20px; } }
 /* A small window: the same things, just tighter, so nothing covers the road */
 @media (max-width: 960px), (max-height: 660px) {
   .hud { --edge-x: 10px; } .hud-song { width: 194px; padding: 13px 12px 14px; gap: 8px; } .hud-title { gap: 9px; } .hud-title .cover { width: 32px; height: 32px; } .hud-title b { -webkit-line-clamp: 3; } .hud-grade { gap: 9px; } .hud-grade > span { width: 32px; font-size: 25px; } .hud-hint { bottom: 10px; }
@@ -103,6 +104,7 @@
   .says { width: 214px; margin-top: 16px; padding: 9px 12px 11px; font-size: 16px; } .judge-slot { height: 40px; } .judge { gap: 4px; font-size: 15px; } .judge-perfect.loud, .judge-miss { font-size: 20px; } .judge-good { font-size: 10px; } .combo { font-size: 35px; gap: 5px; } .combo.hot { font-size: 40px; } .hud-combo { gap: 9px; } .power { --lamp: 10px; gap: 8px; } .power-active .power-say .pixel { font-size: 15px; }
   .banner-place { left: 212px; right: 212px; } .with-singer .banner-place { width: 194px; padding-top: calc(142px + var(--race, 0px)); } .with-singer .banner .pixel { font-size: 15px; } .banner { padding: 13px 24px 22px; } .banner .pixel { font-size: 15px; } .banner p { font-size: 16px; } .recap { max-width: 178px; padding: 5px 9px; font-size: 16px; }
 }
+@media (max-width: 860px) { .cheer { padding-left: 18px; right: min(-4px, 50vw - 33vh - 218px); } } /* its first letter stays in the picture */
 /* No room beside the road: judgment, combo and power go under the score */
 @media (max-width: 699px), (max-aspect-ratio: 6/5) {
   .hud-side:has(.says) ~ .banner-place { display: none; } /* the lesson is more important than the title */
@@ -111,5 +113,10 @@
 @media (max-width: 699px) {
   .banner-place { left: 162px; right: 0; top: calc(142px + var(--race, 0px)); justify-items: end; } .with-singer .banner-place { top: 0; } .count { font-size: 100px; } .count.call-ready { font-size: 45px; } .count.call-go { font-size: 80px; }
 }
+/* Beside the keys there is no room for the hints here, but under the score there is */
+@media (min-width: 700px) and (max-width: 860px) and (min-aspect-ratio: 6/5) { .hud-hint { bottom: auto; top: 106px; gap: 6px; } }
+/* Narrow and low: the hints in one line under the keys, the title under the ticket and not over the road */
+@media (max-width: 699px) { .hud-hint { grid-auto-flow: column; gap: 16px; bottom: 6px; } }
+@media (min-width: 560px) and (max-width: 699px) and (max-height: 640px) { .hud:not(.with-singer) .banner-place { left: auto; width: 222px; } .hud:not(.with-singer) .banner { padding-inline: 14px; } .hud:not(.with-singer) .banner .pixel { font-size: 10px; } }
 /* Too narrow for two boards and Smidge: the ticket keeps only the grade */
-@media (max-width: 559px) { .hud-title, .hud-clean { display: none; } .hud-song { width: auto; padding-top: 16px; } .banner-place, .with-singer .banner-place { top: 122px; padding-top: 0; } }
+@media (max-width: 559px) { .hud-title, .hud-clean { display: none; } .hud-song { width: auto; padding-top: 16px; } .banner-place, .with-singer .banner-place { top: 122px; padding-top: 0; } } @media (max-width: 760px) { .banner.banner .pixel { font-size: 10px; } } @media (max-width: 399px) { .hud-race { display: none; } }

@@ -83,7 +83,7 @@ export const SCENES: Record<string, [w: number, h: number, draw: (p: Pencil) => 
     p.r('#1c1038', 0, 19, 128, 13); [19, 21, 24, 28].forEach((y) => p.r('#7a3aa8', 0, y, 128, 1)); for (let y = 19; y < 32; y++) for (let k = -14; k < 9; k++) p.r('#5a2a86', Math.round(88 + k * (5 + (y - 19) * 1.1)), y, 1); for (let y = 19; y < 32; y++) { const half = (y - 17) * 1.5; p.r('#0d0818', Math.round(88 - half), y, Math.round(half * 2), 1); p.r('#ffc95c', Math.round(88 - half), y, 1); p.r('#ffc95c', Math.round(88 + half), y, 1); } [20, 23, 27].forEach((y, i) => p.r('#fff0d2', 88, y, 1, 1 + i)); }]
 };
 export { smidge as drawSmidge };
-function smidge(p: Pencil, cx: number, y: number, hat: string, body = '#e0733f') {
+function smidge(p: Pencil, cx: number, y: number, hat: string, body = '#3563d0') {
   p.r(body, cx - 6, y, 13, 9); p.r('#ffffff44', cx - 6, y, 13, 1); p.r('#00000033', cx + 5, y, 2, 9); p.r(body, cx - 8, y + 4, 2, 2); p.r(body, cx + 7, y + 3, 2, 2); p.r('#00000055', cx - 4, y + 9, 3, 2); p.r('#00000055', cx + 2, y + 9, 3, 2);
   p.r('#1d1330', cx - 3, y + 3, 1, 2); p.r('#1d1330', cx + 2, y + 3, 1, 2); p.r('#1d1330', cx - 1, y + 6, 2, 1); p.r('#ff8fb0', cx - 5, y + 5, 1); p.r('#ff8fb0', cx + 4, y + 5, 1); p.r(hat, cx - 7, y - 2, 15, 2); p.r(hat, cx - 3, y - 6, 7, 4); p.r('#ffc95c', cx - 3, y - 3, 7, 1);
 }

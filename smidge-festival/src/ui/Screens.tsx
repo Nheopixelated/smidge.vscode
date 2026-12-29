@@ -11,7 +11,7 @@ import { useStore } from '../game/store';
 import { COUNT_IN, GAP, measure, TapTest, TICKS } from '../game/taptest';
 import { STYLES } from '../music/song';
 import { SONGS } from '../music/songs';
-import { bindControl, canBind, DEFAULTS, FIFTH_PRESETS, HIGHWAY_PRESETS, keyName, laneColors, laneKeys, NOTE_PRESETS, type Effects, type EndlessVibe, type Moves, type PowerGlow, type SmidgeMode } from '../settings';
+import { bindControl, canBind, DEFAULTS, FIFTH_PRESETS, fullScreen, HIGHWAY_PRESETS, inVsCode, keyName, laneColors, laneKeys, NOTE_PRESETS, wantFocus, type Effects, type EndlessVibe, type Moves, type PowerGlow, type SmidgeMode } from '../settings';
 import { StampIcon } from './Card';
 import { Coins } from './Coins';
 import { calm } from '../comfort';
@@ -26,12 +26,13 @@ import { Shelf } from './shelves';
 
 type P = { game: Game };
 
-// color: a small mark in front of the name, for the difficulties. box: a box with a picture, large, half or small
-function Item({ game, label, note, onClick, first, color, box, children }: P & { label: string; note?: string; onClick: () => void; first?: boolean; color?: string; box?: 'large' | 'half' | 'small'; children?: ReactNode }) {
+// color: a small mark in front of the name, for the difficulties. box: a box with a picture, large, half or small.
+// most: letters in one line, for a long name in a small box
+function Item({ game, label, note, onClick, first, color, box, most, children }: P & { label: string; note?: string; onClick: () => void; first?: boolean; color?: string; box?: 'large' | 'half' | 'small' | 'small focus'; most?: number; children?: ReactNode }) {
   return (
     <button className={box ? `item box ${box}` : 'item'} data-first={first || undefined}
       style={color ? { '--own': color } as CSSProperties : undefined} onClick={() => { game.click(); onClick(); }} onMouseEnter={(e) => e.currentTarget.focus({ preventScroll: true })}>
-      <span className="item-name">{color && <i className="mark" style={{ background: color }} />}<PixelText text={label} /></span>
+      <span className="item-name">{color && <i className="mark" style={{ background: color }} />}{most ? <><span className="unseen">{label}</span><span aria-hidden="true"><Lines text={label} most={most} /></span></> : <PixelText text={label} />}</span>
       {note && <span className="item-note">{note}</span>}
       {children}
     </button>
@@ -42,6 +43,14 @@ const Logo = () => <h1 className="logo"><i className="lanterns" aria-hidden="tru
 const Scene = ({ id }: { id: string }) => <Picture id={id} draw={drawScene} className="scene" w={SCENES[id][0]} h={SCENES[id][1]} />;
 const Icon = ({ d }: { d: string }) => <svg className="icon" viewBox="0 0 11 11" aria-hidden="true" shapeRendering="crispEdges"><path d={d} fill="currentColor" /></svg>;
 const KNOBS = 'M0 2h11v1h-11zM2 0h3v5h-3zM0 8h11v1h-11zM6 6h3v5h-3z', ASK = 'M2 0h7v1h1v4h-1v1h-2v2h-3v-3h1v-1h2v-2h-3v1h-3v-2h1zM4 9h3v2h-3z', LOVE = 'M1 1h3v1h1v1h1v-1h1v-1h3v1h1v4h-1v1h-1v1h-1v1h-1v1h-1v1h-1v-1h-1v-1h-1v-1h-1v-1h-1v-1h-1v-4h1z';
+
+// Inside VS Code: more room for the game, and the way back in the same place
+const GROW = 'M0 0h4v2h-2v2h-2zM7 0h4v4h-2v-2h-2zM0 7h2v2h2v2h-4zM9 7h2v4h-4v-2h2z', SHRINK = 'M2 0h2v4h-4v-2h2zM7 0h2v2h2v2h-4zM0 7h4v4h-2v-2h-2zM7 7h4v2h-2v2h-2z';
+const focusName = (on: boolean) => (on ? 'Leave Focus Mode' : 'Focus Mode');
+function FocusItem({ game }: P) {
+  const { focused } = useStore(game.ui);
+  return inVsCode && <Item game={game} box="small focus" most={10} label={focusName(focused)} onClick={() => wantFocus(!focused)}><Icon d={focused ? SHRINK : GROW} /></Item>;
+}
 
 export const Title = ({ game }: P) => {
   useEffect(() => {
@@ -60,13 +69,14 @@ export const Title = ({ game }: P) => {
 export const Main = ({ game }: P) => (
   <div className="sheet front">
     <Logo />
-    <nav className="boxes" data-grid>
+    <nav className={inVsCode ? 'boxes four' : 'boxes'} data-grid>
       <Item game={game} box="large" first label="Play" note={`${SONGS.length} songs and Endless`} onClick={() => game.go('mode')}><Scene id="play" /></Item>
       <Item game={game} box="half" label="Shop" onClick={() => game.go('shop')}><Scene id="shop" /><Coins n={balance(useStore(game.ui).purse)} /></Item>
       <Item game={game} box="half" label="Customize" onClick={() => game.go('dress')}><Scene id="customize" /></Item>
       <Item game={game} box="small" label="Settings" onClick={() => game.go('settings', 'main')}><Icon d={KNOBS} /></Item>
       <Item game={game} box="small" label="How to play" onClick={() => game.go('help')}><Icon d={ASK} /></Item>
       <Item game={game} box="small" label="Credits" onClick={() => game.go('credits')}><Icon d={LOVE} /></Item>
+      <FocusItem game={game} />
     </nav>
   </div>
 );
@@ -148,8 +158,9 @@ export const Paused = ({ game }: P) => {
       <div><Head title="Paused" /><b>{h.title}</b><p>{h.about}{h.about && ' · '}{RULES[h.difficulty].name}</p>
         {h.progress === null ? <p>{h.score.toLocaleString('en-US')} points</p> : <div className="pause-road"><i style={{ transform: `scaleX(${h.progress})` }} /><span>{clock(h.progress * h.seconds)} of {clock(h.seconds)}</span></div>}</div>
     </header>
-    <nav className="boxes" data-grid>
+    <nav className={picked ? 'boxes four' : 'boxes'} data-grid>
       <Item game={game} box="large" first label="Resume" onClick={() => game.resume()}><Icon d={PLAY} /></Item>
+      <FocusItem game={game} />
       <Item game={game} box="small" label="Restart" onClick={() => game.restart()}><Icon d={AGAIN} /></Item>
       <Item game={game} box="small" label="Settings" onClick={() => game.go('settings', 'paused')}><Icon d={KNOBS} /></Item>
       {/* Only a picked song has progress. Leaving early never saves a score, so go straight to the list */}
@@ -366,6 +377,14 @@ const GlowRow = ({ game }: P) => (
   <Choice<PowerGlow> label="Smidge Power glow" hint="How bright the light is" value={useStore(game.ui).settings.powerGlow} options={[['off', 'Off'], ['soft', 'Soft'], ['full', 'Full']]} onChange={(powerGlow) => game.change({ powerGlow })} />
 );
 
+const WindowRows = ({ game }: P) => {
+  const { focused } = useStore(game.ui);
+  return inVsCode && <>
+    <Row label="Focus Mode" hint="Puts the bars of VS Code away"><button className="small-button" onClick={() => { game.click(!focused); wantFocus(!focused); }}>{focusName(focused)}</button></Row>
+    <Row label="Full screen" hint="The same as the F11 key"><button className="small-button" onClick={() => { game.click(); fullScreen(); }}>Full screen on or off</button></Row>
+  </>;
+};
+
 // Off is the normal game. In a paused song the lanes can't change any more
 const FifthRow = ({ game }: P) => {
   const { settings: { fifthLane, fifthKey }, back } = useStore(game.ui);
@@ -539,7 +558,7 @@ export const SettingsScreen = ({ game }: P) => {
           <Slider label="Music" hint="How loud the songs are" min={0} max={1} step={0.05} value={s.music} show={`${Math.round(s.music * 100)}%`} onChange={(music) => game.change({ music })} />
           <Slider label="Sound effects" hint="Hits, menus and Smidge" min={0} max={1} step={0.05} value={s.sfx} show={`${Math.round(s.sfx * 100)}%`} onChange={(sfx) => { game.change({ sfx }); game.click(); }} />
         </>}
-        {page === 'looks' && <><Choice<Effects> label="Visual effects" hint="Choose Low if the game stutters" value={s.effects} options={[['low', 'Low'], ['medium', 'Medium'], ['high', 'High']]} onChange={(effects) => game.change({ effects })} /><Looks game={game} /></>}
+        {page === 'looks' && <><WindowRows game={game} /><Choice<Effects> label="Visual effects" hint="Choose Low if the game stutters" value={s.effects} options={[['low', 'Low'], ['medium', 'Medium'], ['high', 'High']]} onChange={(effects) => game.change({ effects })} /><Looks game={game} /></>}
         {page === 'file' && <SaveFile game={game} />}
         {page !== 'looks' && <Shelf id="bench" />}
       </div>

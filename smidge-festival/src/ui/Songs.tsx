@@ -55,8 +55,11 @@ export const SongsScreen = ({ game }: { game: Game }) => {
     return glide(box, places.sort((a, b) => Math.abs(a - box.scrollTop) - Math.abs(b - box.scrollTop))[0], jump === 0);
   }, [jump]);
   useLayoutEffect(() => {
-    const box = list.current!, turn = () => { if (!rolling) stay(box); bend(box); };
-    const size = new ResizeObserver(turn);
+    const box = list.current!;
+    // Which card is in the middle, also between two. When the window gets another size, the same one has to be there again
+    let middle = 0;
+    const turn = () => { if (!rolling) stay(box); bend(box); middle = middleCard(box); };
+    const size = new ResizeObserver(() => { const { first, step } = cardsOf(box); if (step) box.scrollTop = first + middle * step - box.clientHeight / 2; turn(); });
     size.observe(box);
     box.addEventListener('scroll', turn, { passive: true });
     turn();
@@ -165,6 +168,10 @@ function stay(box: HTMLElement) {
   if (round && middle < round) box.scrollTop += round; else if (round && middle >= round * 2) box.scrollTop -= round;
 }
 
+// The middle of the first card, and how far it is to the next one
+const cardsOf = (box: HTMLElement) => { const [a, b] = [...box.children] as HTMLElement[]; return a && b ? { first: a.offsetTop + a.offsetHeight / 2, step: b.offsetTop - a.offsetTop } : { first: 0, step: 0 }; };
+const middleCard = (box: HTMLElement) => { const { first, step } = cardsOf(box); return step ? (box.scrollTop + box.clientHeight / 2 - first) / step : 0; };
+
 // Rolls the list until a place is in the middle. Answers how to stop it
 function glide(box: HTMLElement, to: number, atOnce: boolean) {
   const from = box.scrollTop, start = performance.now();
@@ -184,10 +191,10 @@ function glide(box: HTMLElement, to: number, atOnce: boolean) {
 
 // The bend of the wheel: the further a card is from the middle, the more it steps back
 function bend(box: HTMLElement) {
-  const half = box.clientHeight / 2, middle = box.scrollTop + half;
+  const half = box.clientHeight / 2, middle = box.scrollTop + half, most = Math.min(21, Math.round(box.clientWidth / 32)); // a narrow wheel bends less, so the names keep their room
   const cards = [...box.children] as HTMLElement[], places = cards.map((c) => c.offsetTop + c.offsetHeight / 2);
   cards.forEach((c, i) => {
-    const far = Math.min(1, Math.abs(places[i] - middle) / half), x = `${Math.round(far * far * 21) * 4}px`;
+    const far = Math.min(1, Math.abs(places[i] - middle) / half), x = `${Math.round(far * far * most) * 4}px`;
     if (c.style.marginLeft !== x) c.style.marginLeft = x;
   });
 }
