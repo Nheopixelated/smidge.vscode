@@ -4,6 +4,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const Module = require('module');
+const assert = require('node:assert/strict');
 
 // Tests can look at another copy of the project: ARCADE_ROOT=C:/other/copy node test/theme.js
 const ROOT = path.resolve(__dirname, process.env.ARCADE_ROOT || '..');
@@ -153,10 +154,25 @@ async function withArcade(options, run) {
 // Loads a file of the add-on for a test. When it isn't there, that is one clear failure and the rest of its tests are skipped
 function part(...names) {
   const { test } = require('node:test');
+  const load = Module._load;
+  Module._load = (name, ...rest) => (name === 'vscode' ? anything() : load(name, ...rest)); // some files ask for VS Code as soon as they load
   try { return require(path.join(ROOT, 'src', ...names)); } catch (error) {
     test(`src/${names.join('/')} can be loaded`, () => { throw error; });
     return null;
-  }
+  } finally { Module._load = load; }
 }
 
-module.exports = { ROOT, part, temp, anything, having, fakeVscode, withArcade, forget };
+// The page may only load our own files, and only scripts and styles that carry the secret word of this page
+function checkPage(html) {
+  const policy = html.match(/Content-Security-Policy" content="([^"]*)"/)[1];
+  const word = policy.match(/script-src 'nonce-([^']+)'/)?.[1];
+  assert.match(policy, /default-src 'none'/);
+  assert.ok(word?.length >= 16 && !/unsafe|\*|https?:(?!\/\/safe\.example)/.test(policy), policy);
+  for (const [tag] of html.matchAll(/<(?:script|style)\b[^>]*>/g)) assert.ok(tag.includes(`nonce="${word}"`), tag);
+  if (/<style/.test(html)) assert.ok(policy.match(/style-src ([^;]*)/)[1].includes(`'nonce-${word}'`), 'the first paint would have the old colors');
+  assert.ok(!/\son\w+\s*=|javascript:|\sstyle=/i.test(html), 'code or style inside a tag');
+  for (const [, link] of html.matchAll(/(?:src|href)="([^"]*)"/g)) assert.ok(link.startsWith('https://safe.example/media/') && fs.existsSync(path.join(ROOT, link.slice(21))), link);
+  return word;
+}
+
+module.exports = { ROOT, part, checkPage, temp, anything, having, fakeVscode, withArcade, forget };
