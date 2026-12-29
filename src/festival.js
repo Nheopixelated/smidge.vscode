@@ -6,6 +6,7 @@ const os = require('os');
 const path = require('path');
 const shop = require('./shop');
 const { findNewer } = require('./newer');
+const { Focus } = require('./focus');
 
 const PLACE = 'festival';
 const NAMES = {
@@ -134,12 +135,74 @@ function takeOff(settings, id) {
 let queue = Promise.resolve();
 const inTurn = (job) => (queue = queue.then(job).catch((error) => console.error('Smidge Festival could not save', error)));
 
+const run = (command, ...args) => vscode.commands.executeCommand(command, ...args);
+const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
+const ANSWER = 500; // milliseconds the game has to say how big it is
+const START = 8000; // and as long as this when it has only just been opened
+const pixels = (x) => typeof x === 'number' && Number.isFinite(x) && x >= 0 && x <= 100000;
+
 class Festival {
   constructor(context, onChange) {
     this.context = context;
     this.onChange = onChange;
     this.panel = null;
+    this.asked = new Map(); // questions about the size that wait for an answer: number -> what to do with it
+    this.questions = 0;
+    this.told = false;
+    this.focus = new Focus({
+      run, known: () => vscode.commands.getCommands(true), measure: () => this.measure(),
+      reveal: () => this.panel?.reveal(),
+      onChange: (on) => this.showFocus(on)
+    });
   }
+
+  // ---------- Focus Mode: the game gets the whole window (see focus.js) ----------
+  showFocus(on) {
+    run('setContext', 'cursedArcade.focused', on); // picks the button in the title of the tab
+    this.panel?.webview.postMessage({ type: 'festival-focus', on });
+  }
+
+  // How big the game is right now, or null when it does not answer in time
+  measure(wait = ANSWER) {
+    const { panel } = this;
+    if (!panel) return Promise.resolve(null);
+    const n = ++this.questions;
+    return new Promise((done) => {
+      const answer = (size) => { clearTimeout(timer); this.asked.delete(n); done(size); };
+      const timer = setTimeout(() => answer(null), wait);
+      this.asked.set(n, answer);
+      panel.webview.postMessage({ type: 'festival-measure', n });
+    });
+  }
+
+  async focusOn() {
+    if (!this.panel) {
+      this.open();
+      const { panel } = this;
+      // The page needs a moment to load, and does not hear questions before that
+      for (const end = Date.now() + START; this.panel === panel && Date.now() < end && !(await this.measure());) await sleep(50);
+      if (this.panel !== panel) return;
+    }
+    await this.focus.enter();
+    this.tellMissing();
+  }
+  async focusOff() {
+    await this.focus.leave();
+    this.tellMissing();
+  }
+  // Nobody waits for the answer: a message stays until you close it
+  tellMissing() {
+    const { missing } = this.focus;
+    if (this.focus.on && this.focus.blind) {
+      vscode.window.showInformationMessage('The game did not answer, so the bars around it stay open. Leave Focus Mode and try again in a moment.');
+    } else if (missing.size && !this.told) {
+      this.told = true;
+      const names = [...missing].join(', ').replace(/, ([^,]*)$/, ' and $1');
+      vscode.window.showInformationMessage(`Focus Mode can not change everything in this version of VS Code: it leaves ${names} alone. Everything else works.`);
+    }
+  }
+  // Only VS Code knows whether it is on, so nothing here says so. F11 does the same
+  fullScreen() { return run('workbench.action.toggleFullScreen'); }
 
   // What the dashboard card shows
   summary() {
@@ -176,7 +239,11 @@ class Festival {
     });
     this.panel = panel;
     panel.iconPath = vscode.Uri.joinPath(media, 'arcade.svg');
-    panel.onDidDispose(() => { this.panel = null; });
+    panel.onDidDispose(() => {
+      this.panel = null;
+      for (const answer of [...this.asked.values()]) answer(null);
+      this.focus.closed();
+    });
     // Stops the music when you switch to another tab
     panel.onDidChangeViewState(() => panel.webview.postMessage({ type: 'festival-visible', visible: panel.visible }));
     panel.webview.onDidReceiveMessage((msg) => {
@@ -185,6 +252,12 @@ class Festival {
           .catch((error) => { console.error('Smidge Festival: the save file', error); return { result: 'failed' }; })
           .then((answer) => { if (this.panel === panel) panel.webview.postMessage({ type: 'festival-file', ...answer }); });
       }
+      if (msg?.type === 'festival-size') {
+        if (pixels(msg.w) && pixels(msg.h)) this.asked.get(msg.n)?.({ w: msg.w, h: msg.h });
+        return;
+      }
+      if (msg?.type === 'festival-focus') return msg.want === true ? this.focusOn() : msg.want === false ? this.focusOff() : undefined;
+      if (msg?.type === 'festival-fullscreen') return this.fullScreen();
       if (msg?.type !== 'festival-save') return;
       return inTurn(async () => {
         const answer = await this.save(msg.data);

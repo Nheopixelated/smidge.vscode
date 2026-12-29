@@ -48,6 +48,7 @@ function activate(context) {
   const usage = new Usage();
   let festivalTimer;
   const festival = new Festival(context, () => { clearTimeout(festivalTimer); festivalTimer = setTimeout(() => refresh(), 400); });
+  festival.showFocus(false); // after a restart the window is a normal one
   disposables.push({ dispose: () => clearTimeout(festivalTimer) });
   const studio = new Studio(context, () => recolor()); // Theme Studio: the colors of these panels
 
@@ -721,6 +722,8 @@ ${scripts}
     disposables.push(vscode.commands.registerCommand(`cursedArcade.${command}`, () => actions[action]()));
   }
 
+  // Not in the list above, because the side panels may not ask for these: only you and the game itself
+  for (const name of ['focusOn', 'focusOff', 'fullScreen']) disposables.push(vscode.commands.registerCommand(`cursedArcade.${name}`, () => festival[name]()));
   disposables.push(vscode.commands.registerCommand('cursedArcade.guide', () => vscode.commands.executeCommand('workbench.action.openWalkthrough', `${context.extension.id}#firstSteps`, false)));
 
   let problemTimer;
