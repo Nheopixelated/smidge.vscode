@@ -184,6 +184,13 @@ form { display: grid; gap: 8px; }
 .theme > .strip { height: 24px; margin-bottom: 4px; }
 .theme > canvas { width: 100%; height: 58px; margin-bottom: 4px; background: var(--well); object-fit: none; } /* one square is one pixel here */
 .theme[aria-pressed="true"] { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold); }
+/* Whole themes: three next to each other, two where it is narrow */
+.themes.whole { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (max-width: 319px) { .themes.whole { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.mini { position: relative; display: block; height: 84px; margin-bottom: 4px; overflow: hidden; }
+.mini canvas { position: absolute; left: 0; top: 0; image-rendering: pixelated; }
+.mini canvas + canvas { left: auto; right: 4px; top: 26px; }
+h3 { font-size: 13px; font-weight: 600; color: var(--soft); }
 .theme:disabled { background: none; color: var(--soft); cursor: default; transform: none; }
 .theme:disabled:hover { border-color: var(--button-line); }
 .theme:disabled > canvas { filter: grayscale(0.6) brightness(0.6); }

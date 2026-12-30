@@ -12,7 +12,8 @@
   let hero = null;
   let look = window.Mascot.first; // what Smidge wears, null is the classic one
   let themes = null; // what the tab Themes shows: ready palettes and looks, and what is in use
-  const puttingOn = {}; // the palette or look you just clicked, until the add-on answers
+  let gallery = null; // and the whole themes
+  const puttingOn = {}; // the theme, palette or look you just clicked, until the add-on answers
   const wornBefore = {}; // what was on before that click, so you can go back
 
   const remember = () => vscode.setState(memory);
@@ -324,8 +325,27 @@
   const strip = (colors) => el('span', { class: 'strip', 'aria-hidden': 'true' }, colors.map((color) => { const i = el('i'); i.style.backgroundColor = color; return i; }));
   const portrait = (worn) => { const canvas = el('canvas', { class: 'pixels', 'aria-hidden': 'true' }); window.Mascot.portrait(canvas, worn); return canvas; };
 
+  // Panels, VS Code and Smidge together. VS Code asks before anything changes
+  function wholeThemes() {
+    const { on, back } = gallery;
+    const use = (t) => {
+      if (puttingOn.theme || (on?.id === t.id && on.code)) return;
+      puttingOn.theme = t.name;
+      render(true);
+      act('useTheme', t.id);
+    };
+    const tile = (t) => button([
+      window.themeCard({ picture: t.picture, worn: t.look }), el('b', null, t.name), on?.id === t.id && el('span', { class: 'xp' }, on.code ? 'In use' : 'On the panels')
+    ], 'useTheme', t.id, 'theme', { 'aria-pressed': String(on?.id === t.id), title: t.about, onclick: () => use(t) });
+    return card('Themes', '', p('For everything at once: these panels, VS Code itself and Smidge. VS Code asks you first.', 'soft'),
+      puttingOn.theme ? el('div', { role: 'status' }, p(`${puttingOn.theme}: VS Code has a question for you.`, 'soft'))
+        : back && button(`Back to ${back.name.replace(/^Your own/, 'your own')}`, 'themeBack', undefined, 'link'),
+      el('div', { class: 'themes whole' }, gallery.themes.map(tile)),
+      gallery.own.length > 0 && [el('h3', null, 'Your themes'), el('div', { class: 'themes whole' }, gallery.own.map(tile))]);
+  }
+
   function themesTab() {
-    if (!themes) return [card('In use now', 'glow', p('Loading your colors...', 'soft'))];
+    if (!themes || !gallery) return [card('In use now', 'glow', p('Loading your colors...', 'soft'))];
     const lists = {
       palette: { action: 'wearPalette', own: themes.ownPalette, ownName: 'Your own colors', items: themes.palettes.map((x) => ({ ...x, open: true, picture: strip(x.strip) })), ownPicture: strip },
       look: { action: 'wearLook', own: themes.ownLook, ownName: 'Your own look', items: themes.looks.map((x) => ({ ...x, picture: portrait(x.look) })), ownPicture: portrait }
@@ -352,21 +372,21 @@
         ], action, x.id, 'theme', { 'aria-pressed': String(x.id === on), disabled: !x.open && x.id !== on, onclick: () => wear(x.id) })))
       ];
     };
-    const { palette, vscode } = themes;
+    const { vscode } = themes;
     const paint = pixels(PAINT, { y: '#D99A3C', r: '#FF4FD8', c: '#55EFFF', g: '#B6FF65' });
     paint.classList.add('icon');
-    const [colors, smidge] = [themes.palettes.find((x) => x.id === palette), themes.looks.find((x) => x.id === themes.look)];
     const line = (picture, what, name, more) => el('li', { class: 'item inuse' }, picture, el('div', { class: 'grow' }, el('div', { class: 'when' }, what), el('b', null, name), more && el('div', { class: 'when' }, more)));
     return [
       card('In use now', 'glow',
         el('ul', { class: 'list' },
-          line(strip(colors?.strip ?? themes.ownPalette ?? []), 'Panels', colors?.name ?? 'Your own colors'),
-          line(portrait(smidge?.look ?? themes.ownLook), 'Smidge', smidge?.name ?? 'Your own look'),
-          line(paint, 'VS Code', vscode.theme ?? 'Unknown theme', vscode.colors ? `${vscode.colors} ${vscode.colors === 1 ? 'color' : 'colors'} from you` : 'No colors from you')),
+          line(strip(gallery.wears.panels.strip), 'Panels', gallery.wears.panels.name),
+          line(portrait(gallery.wears.look.look), 'Smidge', gallery.wears.look.name),
+          line(paint, 'VS Code', gallery.vscode ?? 'Unknown theme', vscode.colors ? `${vscode.colors} ${vscode.colors === 1 ? 'color' : 'colors'} from you` : 'No colors from you')),
         row(button('Open Theme Studio', 'themeStudio', undefined, 'main'), vscode.backup && button('Put old VS Code colors back', 'themeStudio', 'files', 'quiet'))),
-      card('Panel colors', '', p('For this dashboard, the Lobby, the Agent Hub and Smidge\'s panel. One click puts them on.', 'soft'), tiles('palette'),
-        !themes.ownPalette && p('You have no colors of your own yet. You can make them in Theme Studio.', 'soft small')),
-      card('What Smidge wears', '', tiles('look')),
+      wholeThemes(),
+      card('One part at a time', '',
+        section('palettes', 'Only panel colors', p('For this dashboard, the Lobby, the Agent Hub and Smidge\'s panel. One click puts them on.', 'soft'), tiles('palette')),
+        section('looks', 'What Smidge wears', tiles('look'))),
       card('Colors of VS Code itself', '', p('The editor, the files on the left, the tabs and the terminal. You choose them in Theme Studio, and VS Code asks you before anything changes.', 'soft'), row(button('Choose VS Code colors', 'themeStudio', 'vscode')))
     ];
   }
@@ -401,8 +421,8 @@
           'For the newest numbers, type /usage in the Claude chat and press Enter.',
           'If you run out, wait for the reset time shown there. Starting a new chat for each new task helps your limit last longer.'])),
         section('colors', 'Change the colors of smidge.vscode', steps([
-          'Open the Themes tab here and click a ready palette. It is on right away.', 'For your own colors, open Theme Studio. Its preview shows every change, and Save keeps it.',
-          'To go back, click "Original" in the Themes tab.']), row(button('Go to Themes', 'tab', 'themes'), button('Theme Studio', 'themeStudio'))),
+          'Open the Themes tab here and click a theme. VS Code asks you before it changes.', 'For your own colors, open Theme Studio. Its preview shows every change, and Save keeps it.',
+          'To go back, press "Back to ..." in the Themes tab.']), row(button('Go to Themes', 'tab', 'themes'), button('Theme Studio', 'themeStudio'))),
         section('save', 'Save my progress', steps([
           'Press Ctrl+S to save the file you are in. A dot on a tab means "not saved yet".',
           'To get an older version back, right-click a file in My Files and choose Open Timeline. VS Code keeps copies each time you save.',
@@ -510,6 +530,9 @@
     if (data.type === 'state') {
       state = data.state;
       render();
+    } else if (data.type === 'gallery') { // the message 'themes' comes right after it
+      gallery = data;
+      delete puttingOn.theme;
     } else if (data.type === 'themes') {
       themes = data;
       for (const list of ['palette', 'look']) delete puttingOn[list];
