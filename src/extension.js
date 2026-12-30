@@ -67,6 +67,7 @@ function activate(context) {
     send(studio.lookMessage);
     hub.recolor();
     for (const redraw of redraws) redraw();
+    tellThemes();
   };
 
   function html(webview, place) {
@@ -113,6 +114,7 @@ ${scripts}
         webview.postMessage(studio.message);
         webview.postMessage(studio.lookMessage);
         webview.postMessage({ type: 'state', state: snapshot() });
+        if (place !== 'mascot') { const now = themesNow(); if (now) webview.postMessage(now); }
         countSoon();
         lookForNewer();
         return;
@@ -136,7 +138,20 @@ ${scripts}
     shown = state.claude.status;
     send({ type: 'state', state });
     updateStatusBar(state);
+    tellThemes();
   };
+  // What the section Themes shows. A new level can open a look, so this is looked at together with the rest
+  let themesShown = '';
+  function themesNow() { // only one section. When something is wrong with it, everything else still works
+    try { return studio.summary; } catch (error) { console.error('Theme Studio:', error); return null; }
+  }
+  function tellThemes(always) { // always: somebody clicked, and waits for an answer
+    const now = themesNow();
+    if (!now) return;
+    if (!always && JSON.stringify(now) === themesShown) return;
+    themesShown = JSON.stringify(now);
+    for (const place of ['dashboard', 'lobby']) views.get(place)?.postMessage(now);
+  }
   const react = (kind, text) => send({ type: 'react', kind, text });
 
   // ---------- What the panels show ----------
@@ -388,7 +403,9 @@ ${scripts}
     toggleAnimations: () => settings().update('animations', !settings().get('animations'), vscode.ConfigurationTarget.Global),
     openLobby: () => openLobby(),
     festival: (screen) => festival.open(screen === 'settings' ? 'settings' : undefined),
-    themeStudio: () => studio.open(),
+    themeStudio: (tab) => studio.open(tab),
+    wearPalette: async (id) => { await studio.wearPalette(id); tellThemes(true); },
+    wearLook: async (id) => { await studio.wearLook(id); tellThemes(true); },
     agentHub: () => hub.open(),
     festivalBrowser: () => festival.openInBrowser(),
     reload: () => newer && run('workbench.action.reloadWindow'),
@@ -753,7 +770,9 @@ ${scripts}
   updateStatusBar();
   extra('project list', () => { if (folder()) save.rememberProject(projectKey(), folder().name); });
   extra('files', () => scanFiles().then(refresh));
-  extra('setup', async () => { if (await setup.resume(context)) refresh(); });
+  extra('setup', async () => {
+    try { if (await setup.resume(context)) refresh(); } finally { await studio.code.resume(); } // the setup first: both can change the theme
+  });
   extra('claude script', () => { if (linked) claude.installScript(); });
   extra('claude signals', () => {
     disposables.push(claude.watch(() => readSignals(false)));

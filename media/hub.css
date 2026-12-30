@@ -3,7 +3,7 @@
   --side: #151023; --bg: #0b0914; --panel: #1d1530; --well: #0b0914; --line: #3a2b5c;
   --text: #ede7ff; --soft: #b7abd6; --gold: #ffd166;
   --main: #b6ff65; --on-main: #0b0914; --main-hover: #c9ff8c;
-  --raised: #2a1f45; --on-raised: #ede7ff; --raised-hover: #35275a;
+  --raised: #2a1f45; --on-raised: #ede7ff; --raised-hover: #35275a; --button-line: #3a2b5c; --tab-hover: #1d1530;
   --focus: #55efff; --input-line: #6b4fa3; --hint: #9387b8; --green: #b6ff65; --red: #ff8fad;
 }
 :root {
@@ -23,7 +23,7 @@ h1 { font-size: 24px; line-height: 30px; color: var(--gold); }
 .help { font-size: 13px; line-height: 18px; color: var(--soft); }
 
 button, textarea { border-radius: 0; color: inherit; }
-button { min-height: 32px; padding: 3px 12px 5px; border: 0; background: var(--raised); box-shadow: 0 var(--px) var(--line); color: var(--on-raised); cursor: pointer; }
+button { min-height: 32px; padding: 3px 12px 5px; border: 0; background: var(--raised); box-shadow: 0 var(--px) var(--button-line); color: var(--on-raised); cursor: pointer; }
 button:hover { background: var(--raised-hover); }
 button:active { transform: translateY(var(--px)); box-shadow: none; }
 button.go { background: var(--main); color: var(--on-main); font-weight: 700; }
@@ -46,7 +46,7 @@ button:disabled, button:disabled:hover { background: none; box-shadow: inset 0 0
 .side h2 { margin-bottom: 6px; color: var(--soft); }
 .side li + li { margin-top: var(--px); }
 .row { display: grid; grid-template-columns: 9px minmax(0, 1fr) auto; gap: 0 9px; align-items: center; width: 100%; min-height: 42px; padding: 3px 9px 4px; background: none; box-shadow: none; color: var(--text); text-align: left; }
-.row:hover { background: var(--panel); }
+.row:hover { background: var(--tab-hover); }
 .row:active { transform: none; }
 .row[aria-current] { background: var(--raised); color: var(--on-raised); box-shadow: inset var(--px) 0 var(--main); }
 .names { min-width: 0; }
@@ -127,7 +127,7 @@ textarea::placeholder { color: var(--hint); opacity: 1; }
 @media (max-width: 339px) { .row { grid-template-columns: 9px minmax(0, 1fr); min-height: 48px; } .word { grid-column: 2; } .more { display: none; } .side { padding: 9px 6px; } .tool, .chat { padding: 9px; } .under .help { font-size: 12px; } button { padding-left: 9px; padding-right: 9px; } }
 @media (max-height: 520px) { #app { height: auto; } .side, .tool { overflow: visible; } .log { flex: none; height: 180px; } }
 
-.vscode-high-contrast, .vscode-high-contrast-light { --side: #000; --bg: #000; --panel: #000; --well: #000; --line: #ede7ff; --soft: #ede7ff; --hint: #ede7ff; --input-line: #ede7ff; }
+.vscode-high-contrast, .vscode-high-contrast-light { --side: #000; --bg: #000; --panel: #000; --well: #000; --line: #ede7ff; --button-line: #ede7ff; --tab-hover: #000; --soft: #ede7ff; --hint: #ede7ff; --input-line: #ede7ff; }
 .vscode-high-contrast button, .vscode-high-contrast .side, .vscode-high-contrast .tool, .vscode-high-contrast .chat, .vscode-high-contrast .log, .vscode-high-contrast .tag, .vscode-high-contrast .safe { outline: 1px solid var(--text); }
 .vscode-high-contrast .row, .vscode-high-contrast button.quiet, .vscode-high-contrast button.link { outline-color: transparent; }
 .vscode-high-contrast .row[aria-current] { outline-color: var(--text); }

@@ -824,6 +824,16 @@
     canvas.setAttribute('aria-label', word);
   }
 
+  // Only Smidge, without the forest, drawn once: for the cards where you choose what he wears
+  Mascot.portrait = (canvas, look, face) => {
+    canvas.width = 56; // this also wipes the old picture
+    canvas.height = 52;
+    const ctx = canvas.getContext('2d');
+    ctx.setTransform(1, 0, 0, 1, 28 - CX, 49 - FLOOR);
+    const p = painter(ctx);
+    p.look = wear(look);
+    drawSmidge(p, { eyes: 'open', mouth: 'cat', ...face });
+  };
   Mascot.first = first;
   Mascot.changed = changed;
   window.Mascot = Mascot;
