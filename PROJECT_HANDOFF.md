@@ -199,6 +199,7 @@ Game.pose() ──> Pose ──> motion() ──> block, .glb or .png Smidge
 | `festival.js` | `Festival`: opens the game tab, saves its data one save at a time (`inTurn`), checks purchases, supplies the dashboard card |
 | `focus.js` | `Focus`: Festival Focus Mode, without `vscode`. Closes the bars one by one, notes which were open, and puts everything back, one change at a time |
 | `palette.js` | Theme Studio's rules, without `vscode`: `TOKENS` (56 colors; `like` marks a part that once shared another color), six `PRESETS`, contrast `PAIRS`, `hex()`, `cleanPalette()` (never fails, drops what is wrong), `checkPalette()` (refuses instead), `cssFor()`, `varsFor()`, palette files |
+| `themes.js` | The nine ready `THEMES` (panels, VS Code, code words, Smidge), the rules for own themes (at most 30, key `ownThemes`), and theme files of format 2 (`openTheme()`, `writeTheme()`). Without `vscode`. It can't know the XP level, so the host must run `checkLook()` before Smidge wears a look from a file |
 | `smidge-look.js` | What Smidge can wear in VS Code, without `vscode`: 13 `PARTS`, 11 `LOOKS` (3 open at level 3, 5 and 8), patterns, `cleanLook()` (never fails), `checkLook()` (refuses instead, also a locked look), `wornLook()` |
 | `studio.js` | `Studio`: the Theme Studio tab, saving, reset, import and export, colors not saved yet |
 | `hub.js` | `Hub`: the Agent Hub tab. Checks every message, asks before a first start, opens terminals. The only hub file with `vscode` |
@@ -235,11 +236,12 @@ Game.pose() ──> Pose ──> motion() ──> block, .glb or .png Smidge
 | Path | Purpose |
 | --- | --- |
 | `hooks/claude-signal.ps1` | Script Claude Code runs. Writes time, event, tool, file name, notice type and folder. Never messages or code |
-| `themes/` | The colour theme |
+| `themes/` | The colour themes. `smidge-*.json` are **generated** by `node tools/build-themes.js` from `src/themes.js` (`--check` only compares) |
 | `icons/` | **Generated** by `tools/build-icons.js` |
 | `gifs/` | **Generated** by `tools/make-gifs.js` from the real mascot code |
 | `test/unit.js` | Runs all extension tests (65) with Node's built-in runner: its own 35, then `test/theme.js` |
 | `test/theme.js` | 30 tests of Theme Studio, also with attack texts |
+| `test/themes.js` | Tests of the nine themes: official ids, contrast, telling colors apart with red-green blindness, same bytes every time, own themes, hostile files |
 | `test/look.js`, `test/fakes/pictures.js`, `test/data/before-looks.json` | Tests of the looks. The data file holds how 1.17.0 drew Smidge and colored the panels, so a changed default is noticed |
 | `test/studio.js` | Tests of `src/workbench.js`, with settings that behave like the real ones |
 | `test/agents.js`, `test/fakes/agent.js` | Tests of the Agent Hub. The pretend AI tool runs as a real program |
@@ -406,7 +408,7 @@ Game.pose() ──> Pose ──> motion() ──> block, .glb or .png Smidge
 
 **Being built since 2026-12-30, in tested pieces on `main`:**
 
-1. **The big Theme Studio** (5 pieces). Finished: piece 1, `src/workbench.js`, the safe way to change the colors of VS Code itself. **Nothing calls it yet**: there is no button, and `extension.js` does not load it. Piece 2, `src/smidge-look.js`: Smidge can wear looks in VS Code (not in the game) and the panels have 56 colors. It is on `main` but not in a released package yet, and **there is no button for the looks yet**. Still to come: a dashboard section *Themes* and a bigger editor with a drawn VS Code as preview, nine ready themes with own themes and files, and the last polish.
+1. **The big Theme Studio** (5 pieces). Finished: piece 1, `src/workbench.js`, the safe way to change the colors of VS Code itself. **Nothing calls it yet**: there is no button, and `extension.js` does not load it. Piece 2, `src/smidge-look.js`: Smidge can wear looks in VS Code (not in the game) and the panels have 56 colors. It is on `main` but not in a released package yet, and **there is no button for the looks yet**. The nine ready themes (`src/themes.js`) are on `main` too, and VS Code will list them after the next release. Still to come: a dashboard section *Themes* and a bigger editor with a drawn VS Code as preview, buttons for the ready themes, own themes and files, and the last polish.
 2. **The Agent Hub** is finished in 1.18.0. Open: a real answer from Copilot, Codex and Antigravity, so that `tried` can become true in `providers.js`.
 3. **Getting ready for other people**: checks on GitHub, a changelog, first steps. Nothing is published.
 
