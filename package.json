@@ -2,7 +2,7 @@
   "name": "cursed-arcade",
   "displayName": "smidge.vscode",
   "description": "A cozy dark-fantasy home for beginner vibecoders: theme, pixel icons, a squashable mascot, quests, and a plain-English dashboard.",
-  "version": "1.17.1",
+  "version": "1.18.0",
   "publisher": "cursed-arcade",
   "private": true,
   "license": "MIT",
@@ -14,7 +14,7 @@
   "capabilities": {
     "untrustedWorkspaces": {
       "supported": "limited",
-      "description": "Play Project is turned off until you trust the folder."
+      "description": "Play Project and the Agent Hub are turned off until you trust the folder."
     },
     "virtualWorkspaces": false
   },
@@ -56,6 +56,7 @@
       { "command": "cursedArcade.play", "category": "smidge.vscode", "title": "Play Project" },
       { "command": "cursedArcade.festival", "category": "smidge.vscode", "title": "Play Smidge Festival (rhythm game)" },
       { "command": "cursedArcade.themeStudio", "category": "smidge.vscode", "title": "Open Theme Studio" },
+      { "command": "cursedArcade.agentHub", "category": "smidge.vscode", "title": "Open Agent Hub" },
       { "command": "cursedArcade.focusOn", "category": "smidge.vscode", "title": "Enter Festival Focus Mode", "icon": "$(screen-full)" },
       { "command": "cursedArcade.focusOff", "category": "smidge.vscode", "title": "Exit Festival Focus Mode", "icon": "$(screen-normal)" },
       { "command": "cursedArcade.fullScreen", "category": "smidge.vscode", "title": "Toggle VS Code Full Screen (F11)" },
