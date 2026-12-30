@@ -410,7 +410,8 @@ class Studio {
       return { ok: false, text: `${code ? 'VS Code has its old colors back, but the' : 'The'} panels or Smidge could not go back. Please try again.` };
     }
     const { last: gone, ...rest } = this.before;
-    await Promise.resolve(this.context.globalState.update(BEFORE, rest)).catch((error) => console.error('Theme Studio:', error));
+    const kept = Object.entries(rest).filter(([, x]) => x); // nothing put aside leaves nothing behind
+    await Promise.resolve(this.context.globalState.update(BEFORE, kept.length ? Object.fromEntries(kept) : undefined)).catch((error) => console.error('Theme Studio:', error));
     this.onChange();
     return { ok: true, text: `Back to ${last.name}.` };
   }
