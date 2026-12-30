@@ -86,7 +86,7 @@ async function theme(lobby) {
     const goldOf = (id) => P.resolve(T.theme(id).panels)[GOLD.id];
     const [FOREST, EMBER] = ['smidge-forest', 'smidge-ember'], card = `[data-act='useTheme "${FOREST}"']`;
     await d.command(named('openLobby')); await click(lobby, '#tab-themes'); await sleep(500);
-    same('the nine themes are on the dashboard', await lobby.inner("return document.querySelectorAll('[data-act^=\"useTheme \\\"smidge-\"]').length"), 9);
+    same('the nine themes are on the dashboard', await lobby.inner("return document.querySelectorAll('[data-act^=useTheme][data-act*=smidge-]').length"), 9);
     const said = await answer(lobby, card, 'Cancel', 't19-use', 'use Forest');
     check('it says what changes', said.includes('Forest') && said.includes('workbench.colorTheme'), said || gone); check('Cancel changes nothing', bytes() === original); same('nor the panels', await color(lobby, GOLD.name), GOLD.old);
     await answer(lobby, card, 'Use it everywhere', 't20-use', 'use Forest again');
@@ -325,7 +325,9 @@ async function hub(lobby) {
   await lobby.inner("[...document.querySelectorAll('button')].find(x=>x.textContent==='Agent Hub')?.scrollIntoView({block:'center'})"); await shot('h1-card');
   same('the dashboard has a button for the Agent Hub', await lobby.inner("const b=[...document.querySelectorAll('button')].find(x=>x.textContent==='Agent Hub'); if(!b) return 'missing'; setTimeout(()=>b.click(),50); return 'ok'"), 'ok');
   const page = await frame('hub'); if (!check('the Agent Hub opens', !!page)) return lobby;
-  same('it found the pretend Codex', await says(page, /Codex[\s\S]*Available/), true); await sleep(1500); await shot('h2-hub');
+  // Only ever the pretend tool. Without it the hub shows a real one, and then this part must stop before it presses anything
+  await page.inner("[...document.querySelectorAll('.side li button')].find(b=>/OpenAI/.test(b.textContent))?.click()"); await sleep(1500); await shot('h2-hub');
+  const shown = await words(page); if (!check('it found the pretend Codex (Node has to be in the PATH)', shown.includes(path.join(d.sandbox, 'bin')), shown.slice(0, 900))) return lobby;
   same('opening it starts no program', read(starts), []);
 
   await press(page, 'New chat'); await sleep(700); await shot('h3-question'); const question = await d.dialog('Cancel');

@@ -17,7 +17,7 @@ const env = { ...process.env, CLAUDE_CONFIG_DIR: cfg }; delete env.ELECTRON_RUN_
 for (const k of Object.keys(env)) if (/^VSCODE_|^ELECTRON_|^CLAUDE_CODE|^CLAUDECODE|^PSExecutionPolicy|^PSModulePath/i.test(k)) delete env[k];
 const common = [`--user-data-dir=${udd}`, `--extensions-dir=${ext}`];
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const cliDir = fs.readdirSync(path.dirname(CODE)).map((n) => path.join(path.dirname(CODE), n, 'resources', 'app', 'out', 'cli.js')).find((f) => fs.existsSync(f));
+const cliDir = ['.', ...fs.readdirSync(path.dirname(CODE))].map((n) => path.join(path.dirname(CODE), n, 'resources', 'app', 'out', 'cli.js')).find((f) => fs.existsSync(f));
 const inst = spawnSync(CODE, [cliDir, ...common, '--install-extension', path.join(__dirname, '../../smidge-vscode.vsix')], { env: { ...env, ELECTRON_RUN_AS_NODE: '1' }, encoding: 'utf8' });
 console.log('install:', inst.status, (inst.stdout + inst.stderr).trim().split('\n').slice(-3).join(' | '));
 const PORT = Number(process.env.RUNPORT || 9347);
