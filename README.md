@@ -17,7 +17,7 @@ A cozy dark-fantasy arcade for VS Code, made for people learning to vibecode.
 | Inventory | Your projects and achievements |
 | Help | Short answers and a guide to every panel |
 | Smidge Festival | A 3D rhythm game with 48 songs, a daily song, an endless mode and outfits for Smidge. Press **Play** on its card in the *Now* tab |
-| Theme Studio | Your own colors for the dashboard, the Lobby and Smidge's panel |
+| Themes | Nine ready themes, and Theme Studio for your own colors of VS Code, the panels and Smidge |
 | Agent Hub | Claude Code, Codex, Copilot and other AI tools in one tab |
 | Bottom edge | Your level, and whether Claude is working or needs you |
 | Companion | Smidge, who gets bonked by a giant hammer every 10 seconds while Claude works, and whenever your own work earns XP |
@@ -53,15 +53,30 @@ The game's source code is in the `smidge-festival` folder, with its own README.
 
 ## Theme Studio
 
-Press **Theme Studio** on the *Make it yours* card in the Now tab, or press **Ctrl+Shift+P** and type *Open Theme Studio*.
+Open the **Themes** tab of the dashboard. There you pick one of nine ready themes or a look for Smidge. **Open Theme Studio** brings you to the big page, where you can change every color yourself. (Or press **Ctrl+Shift+P** and type *Open Theme Studio*.)
 
-- Start with one of six ready palettes, or change one color at a time with the color picker or a code like `#ffc95c`.
-- The preview on the page changes right away. The real panels change when you press **Save**. Your colors are still there after a restart.
-- It tells you when words would be hard to read.
-- **Reset** puts one color back, **Reset all** puts everything back.
-- **Export** makes a small file with your colors, and **Import** opens one. That is how you share a palette with a friend.
+A theme has up to three parts:
 
-It only changes smidge.vscode's own panels. VS Code's colors, your settings, your XP and the game stay as they are. In a high contrast theme your palette rests, so everything stays readable.
+| Part | What it colors |
+| --- | --- |
+| Panels | The dashboard, the Lobby and Smidge's panel |
+| VS Code | The editor, the lists, the tabs, the terminal and more |
+| Smidge | His body, hat, eyes and so on, only in VS Code. In the game he keeps the clothes you gave him there |
+
+- **Looking is free.** A click on a theme only shows it on the page. VS Code itself stays as it is.
+- **Before VS Code changes, you are asked.** The question says which settings change and where: in all your projects, or only in this one. *Cancel* changes nothing.
+- **There is a way back.** *Back to ...* returns to how it was before the last theme. *Put my old VS Code colors back* on the *Files* tab takes out what Theme Studio changed in VS Code. What you changed in the settings yourself stays.
+- **Your own themes:** save up to 30, copy a ready one, and give them names. The ready ones can't be deleted.
+- **Files:** *Export* makes a small file with a theme, and *Import* opens one from a friend. A file can only bring colors. You see it first, and nothing changes until you say so.
+- It tells you when words would be hard to read. You decide.
+
+What it can't do:
+
+- VS Code doesn't let add-ons color everything, for example the pages of other add-ons.
+- The colors of code words come with the nine ready themes. You can't change them one by one here.
+- Only for this project means a file, `.vscode/settings.json`, in your project folder. Others can get it when you share the project.
+- When you have written comments inside `workbench.colorCustomizations` in your settings, VS Code removes them when an add-on changes that part. The question tells you.
+- In a high contrast theme the panels use the colors of that theme, so everything stays readable.
 
 ## Agent Hub
 
@@ -81,10 +96,12 @@ Your questions go to the AI service of the tool you choose, the same way as with
 
 ## Put things back
 
-- **The original colors:** Theme Studio > *Reset all*.
+- **The colors from before the last theme:** Themes tab > *Back to ...*.
+- **The old colors of VS Code:** Theme Studio > *Files* > *Put my old VS Code colors back*. Do this before uninstalling.
+- **The original colors of the panels:** Theme Studio > *Files* > *Reset the panels*. *Classic Smidge* beside it brings back his dark blue.
 - **My old settings:** Help tab > *Put my old settings back*.
 - **Claude connection:** Help tab > *Disconnect from Claude*. Do this before uninstalling.
-- **Remove everything:** do both steps above, then open Add-ons (Extensions), find smidge.vscode, and press Uninstall.
+- **Remove everything:** do the steps above, then open Add-ons (Extensions), find smidge.vscode, and press Uninstall.
 
 ## Good to know
 
