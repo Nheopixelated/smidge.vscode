@@ -82,7 +82,7 @@
       {
         "id": "firstSteps",
         "title": "First steps in smidge.vscode",
-        "description": "Five small steps, about three minutes. You can stop at any time.",
+        "description": "Six small steps, about four minutes. You can stop at any time.",
         "steps": [
           { "id": "setup", "title": "Make VS Code cozy", "description": "Bigger text, less clutter and dark colors. Your own settings are saved first, and you can put them back any time.\n[Set up my cozy workspace](command:cursedArcade.setup)",
             "media": { "image": "media/guide/setup.jpg", "altText": "The smidge.vscode dashboard with Smidge, the level and the next thing to do" }, "completionEvents": ["onCommand:cursedArcade.setup"] },
@@ -92,6 +92,8 @@
             "media": { "image": "media/guide/smidge.jpg", "altText": "Smidge gets bonked by a giant hammer while Claude works" }, "completionEvents": ["onCommand:cursedArcade.connectClaude"] },
           { "id": "play", "title": "Run your project", "description": "smidge.vscode finds out what kind of project it is and starts it. Open your project folder first.\n[Play Project](command:cursedArcade.play)",
             "media": { "image": "media/guide/quests.jpg", "altText": "The quest board with small things to build" }, "completionEvents": ["onCommand:cursedArcade.play"] },
+          { "id": "themes", "title": "Make it yours", "description": "Nine ready themes for VS Code, these panels and Smidge, or your own colors. Click one to see it first. Nothing changes before you say yes, and you can go back.\n[Open Theme Studio](command:cursedArcade.themeStudio)",
+            "media": { "image": "media/guide/themes.jpg", "altText": "Theme Studio with nine ready themes on the left and a preview of VS Code on the right" }, "completionEvents": ["onCommand:cursedArcade.themeStudio"] },
           { "id": "festival", "title": "Take a break", "description": "Smidge Festival is a rhythm game with 48 songs. Finished songs earn Smidgets for hats and colors.\n[Play Smidge Festival](command:cursedArcade.festival)",
             "media": { "image": "media/guide/festival.jpg", "altText": "Smidge runs beside the notes in Smidge Festival" }, "completionEvents": ["onCommand:cursedArcade.festival"] }
         ]
