@@ -110,14 +110,19 @@ function isInside(child, parent) {
   return rel === '' || (!rel.startsWith('..') && !path.isAbsolute(rel));
 }
 
+// Where everything of the connection is. This only makes names, it doesn't touch a file
+function claudePlaces(storageDir) {
+  const dir = path.join(storageDir, 'claude');
+  return {
+    settingsFile: path.join(process.env.CLAUDE_CONFIG_DIR || path.join(os.homedir(), '.claude'), 'settings.json'),
+    dir, script: path.join(dir, SCRIPT), log: path.join(dir, 'signals.jsonl')
+  };
+}
+
 class ClaudeLink {
   constructor(storageDir, extensionDir) {
-    const base = process.env.CLAUDE_CONFIG_DIR || path.join(os.homedir(), '.claude');
-    this.settingsFile = path.join(base, 'settings.json');
+    Object.assign(this, claudePlaces(storageDir));
     this.source = path.join(extensionDir, 'hooks', SCRIPT);
-    this.dir = path.join(storageDir, 'claude');
-    this.script = path.join(this.dir, SCRIPT);
-    this.log = path.join(this.dir, 'signals.jsonl');
     this.offset = 0;
     fs.mkdirSync(this.dir, { recursive: true });
   }
@@ -212,4 +217,4 @@ class ClaudeLink {
   }
 }
 
-module.exports = { ClaudeLink, addHooks, removeHooks, isConnected, describe, isInside };
+module.exports = { ClaudeLink, claudePlaces, addHooks, removeHooks, isConnected, describe, isInside };

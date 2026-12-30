@@ -14,6 +14,7 @@ const { findNewer } = require('./newer');
 const { cssFor } = require('./palette');
 const { Studio } = require('./studio');
 const { Hub } = require('./hub');
+const { checkup } = require('./checkup');
 const setup = require('./setup');
 
 const SKIP = ['node_modules', '.git', 'dist', 'build', 'out', '.next', '.venv', 'venv', '__pycache__', '.cache'];
@@ -27,6 +28,8 @@ const run = (command, ...args) => vscode.commands.executeCommand(command, ...arg
 const settings = () => vscode.workspace.getConfiguration('cursedArcade');
 
 function activate(context) {
+  // First of all, so it can still say what is wrong when something below can't start
+  context.subscriptions.push(vscode.commands.registerCommand('cursedArcade.checkup', () => checkup(context)));
   const storage = context.globalStorageUri.fsPath;
   const save = new SaveFile(storage);
   const claude = new ClaudeLink(storage, context.extensionPath);
