@@ -1,7 +1,7 @@
 {
   "name": "cursed-arcade",
   "displayName": "smidge.vscode",
-  "description": "A cozy dark-fantasy home for beginner vibecoders: theme, pixel icons, a squashable mascot, quests, and a plain-English dashboard.",
+  "description": "A cozy pixel-art home for people learning to build with AI: a plain-English dashboard, quests, themes, a rhythm game, a hub for AI tools, and a squashable mascot.",
   "version": "1.19.0",
   "publisher": "cursed-arcade",
   "private": true,

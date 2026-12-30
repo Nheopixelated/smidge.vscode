@@ -494,7 +494,7 @@ No confirmed bug is open. Everything found in the 2026-12-28 review was fixed in
 - **No automated checks run on GitHub**, and there is no linter or type check for the extension's JavaScript.
 - **Nothing detects an outdated game build.** A test checks that the files exist, not that they match the source. Always run both builds in order after a game change.
 - **Licensing is incomplete.** `package.json` says MIT but there is no `LICENSE` file for the owner's own code. That is the owner's decision. The build writes the licences of the bundled libraries to `media/festival/LICENSES.txt`.
-- **Tested on one computer**: Windows 10, VS Code 1.151.1, RTX 2060 SUPER, 144 Hz. The declared minimum, VS Code 1.100, has not been tried.
+- **Tested on one computer**: Windows 10, VS Code 1.151.1, RTX 2060 SUPER, 144 Hz. The declared minimum, VS Code 1.100.0, was tried on 2026-12-30 with the official zip from Microsoft: all 425 extension tests on its Node 20.19, and all four parts of the robot `arcade.cjs` (1.19.0). It prints "ResizeObserver loop" now and then, which is harmless.
 
 ---
 

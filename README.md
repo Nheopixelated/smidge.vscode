@@ -1,12 +1,18 @@
 # smidge.vscode
 
-A cozy dark-fantasy arcade for VS Code, made for people learning to vibecode.
+A cozy, dark pixel-art home inside VS Code, made for people who are learning to build things with AI. You get a dashboard in plain English, quests with XP, themes, a rhythm game, and Smidge, a small blue mascot in a wizard hat.
+
+![The dashboard with Smidge, the level and the next thing to do](media/guide/home.jpg)
+
+**You don't need Claude Code or any other AI tool.** The dashboard, quests, themes and the game work without one. With Claude Code, Smidge also shows what it is doing.
 
 ## Start here
 
 1. Click the **ghost icon** on the far left, or **smidge** along the bottom edge.
-2. Press **Set up my cozy workspace**. You get bigger text, less clutter, the dark theme, pixel icons, autosave, and Claude on the right.
-3. Press **Connect to Claude** if you want the mascot to react to what Claude Code really does. If nothing shows up, start a new Claude chat.
+2. If you like, press **Set up my cozy workspace**. You get bigger text, less clutter, the dark theme, pixel icons, autosave, and Claude on the right. Your own settings are saved first, and one button puts them back.
+3. If you use Claude Code, press **Connect to Claude**. Then Smidge reacts to what it really does. If nothing shows up, start a new Claude chat.
+
+For a short guide with pictures, press **Ctrl+Shift+P**, type *First Steps* and press Enter.
 
 ## What is inside
 
@@ -24,8 +30,6 @@ A cozy dark-fantasy arcade for VS Code, made for people learning to vibecode.
 
 **Beginner Mode** shows only Now, Themes and Help. **Arcade Mode** shows everything. Switch with the button at the top of the dashboard.
 
-New here? Press **Ctrl+Shift+P**, type *First Steps* and press Enter for a short guide with pictures.
-
 ## How to earn XP
 
 | What | XP |
@@ -41,6 +45,8 @@ Work only counts while you are using VS Code or Claude is busy. To add your own 
 
 ## Smidge Festival
 
+![Smidge runs beside the notes in the rhythm game](media/guide/festival.jpg)
+
 Press **Play** or the picture on the Smidge Festival card, or **Change keys** to pick your own keys. When five of the ten Smidge Power lanterns are lit, press **Space** for double points. Finishing songs earns Smidgets, play money for hats, colors and accessories in the game's shop, which has new things every day. The game saves your settings, best scores and Smidgets by itself. Two of the songs are recordings by Kevin MacLeod (incompetech.com), used under the CC BY 4.0 license. The *Credits* screen in the game has the details.
 
 *Open in browser* starts the same game outside VS Code. That copy keeps its own keys and scores.
@@ -52,6 +58,8 @@ Press **Play** or the picture on the Smidge Festival card, or **Change keys** to
 The game's source code is in the `smidge-festival` folder, with its own README.
 
 ## Theme Studio
+
+![Theme Studio with nine ready themes and a preview of VS Code](media/guide/themes.jpg)
 
 Open the **Themes** tab of the dashboard. There you pick one of nine ready themes or a look for Smidge. **Open Theme Studio** brings you to the big page, where you can change every color yourself. (Or press **Ctrl+Shift+P** and type *Open Theme Studio*.)
 
@@ -102,6 +110,24 @@ Your questions go to the AI service of the tool you choose, the same way as with
 - **My old settings:** Help tab > *Put my old settings back*.
 - **Claude connection:** Help tab > *Disconnect from Claude*. Do this before uninstalling.
 - **Remove everything:** do the steps above, then open Add-ons (Extensions), find smidge.vscode, and press Uninstall.
+
+## Your privacy
+
+- **smidge.vscode never goes online by itself.** It has no accounts, no tracking and no ads. Links open in your browser only after you click them.
+- **Your progress stays on this computer**, in VS Code's own folder for add-ons.
+- **The AI tools do go online.** When you use Claude Code, Codex or another tool, your questions go to its maker, the same way as without smidge.vscode.
+- **What it changes, and only after you press a button:** VS Code settings (cozy workspace, themes), and the settings of Claude Code when you press *Connect to Claude*. Both are backed up first.
+
+## What it runs on
+
+- Made and tested on **Windows 10** with VS Code 1.151. It also ran fine in 1.100, the oldest version it supports.
+- **macOS and Linux:** nobody has tried it there yet. Smidge's reactions to Claude Code are only for Windows.
+- Projects on another computer (SSH, WSL, containers) and VS Code in the browser are not supported.
+
+## Something doesn't work?
+
+1. Press **Ctrl+Shift+P**, type *Check smidge.vscode for Problems* and press Enter. The list says what is fine and what you can do about the rest.
+2. Still stuck? Write to us on the [Issues page](https://github.com/Nheopixelated/smidge.vscode/issues). *Copy for a bug report* in that list copies only versions, yes and no, and nothing private.
 
 ## Good to know
 
