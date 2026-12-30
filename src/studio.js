@@ -313,16 +313,19 @@ class Studio {
       palette: was.palette, look: was.look, ...(on?.code && { id: on.id }), ...(withCode && { code: scope }), name: on?.code || (on && !withCode) ? on.name : [this.gallery.wears.panels.name, withCode && oldTheme].filter(Boolean).join(' and '),
       to: { palette: panels ?? was.palette, look: look && !locked ? look : was.look }
     };
-    const undo = async () => {
-      const back = [this.save(was.palette), this.wear(was.look)];
-      const done = (await Promise.all(back)).every((x) => x.ok);
-      await Promise.resolve(this.context.globalState.update(BEFORE, was.before)).catch(() => {});
+    const undo = async (partly) => {
+      await Promise.all([this.save(was.palette), this.wear(was.look, true)]);
+      const done = full(this.palette) === full(was.palette) && fullLook(this.look) === fullLook(was.look); // how it is counts, not which write failed
+      // Not everything is back: your own colors stay put aside, and "Back to ..." starts from how it is now
+      const { code, id, ...panelsOnly } = last;
+      const aside = done ? was.before : { ...this.context.globalState.get(BEFORE), last: { ...(partly ? last : panelsOnly), to: { palette: this.palette, look: this.look } } };
+      await Promise.resolve(this.context.globalState.update(BEFORE, aside)).catch(() => {});
       this.draft = drafts.panels; // trying again must find everything as it was on the page
       this.draftLook = drafts.look;
       return done;
     };
     const drafts = { panels: this.draft, look: this.draftLook };
-    const failed = async (what, text) => ({ ok: false, text: await undo() ? `${what} ${text} Everything is as before.` : `${what} ${text} The panels may still wear the new colors. Press "Reset the panels", or choose a theme again.` });
+    const failed = async (what, text, partly) => ({ ok: false, text: await undo(partly) ? `${what} ${text} Everything is as before.` : `${what} ${text} The panels may still wear the new colors. Press "Reset the panels", or choose a theme again.` });
     try {
       await this.context.globalState.update(BEFORE, { ...kept, ...(!this.knows(was.palette) && newPanels && { palette: was.palette }), ...(!this.knowsLook(was.look) && newLook && { look: was.look }), last });
     } catch (error) {
@@ -343,7 +346,7 @@ class Studio {
       }
       if (!result.ok) {
         if (!result.partly) await Promise.resolve(this.store(scope).update(CHOICES, was.choices)).catch(() => {});
-        return failed('VS Code itself could not change.', result.text.replace(/ ?Nothing was changed\./, ''));
+        return failed('VS Code itself could not change.', result.text.replace(/ ?Nothing was changed\.|, so nothing was changed/, ''), result.partly);
       }
       if (plan.themeHidden) text = ` This project has a theme of its own, so here you still see "${themeName(this.code.activeTheme())}".`;
     }
@@ -400,7 +403,12 @@ class Studio {
       if (!result.ok) return result;
     }
     const done = [await this.save(last.palette), await this.wear(last.look, true)].every((x) => x.ok);
-    if (!done) return { ok: false, text: `${code ? 'VS Code has its old colors back, but the' : 'The'} panels or Smidge could not go back. Please try again.` };
+    if (!done) { // so that trying again is possible
+      const now = { palette: last.palette, look: last.look, name: last.name, to: { palette: this.palette, look: this.look } };
+      await Promise.resolve(this.context.globalState.update(BEFORE, { ...this.before, last: now })).catch((error) => console.error('Theme Studio:', error));
+      this.onChange();
+      return { ok: false, text: `${code ? 'VS Code has its old colors back, but the' : 'The'} panels or Smidge could not go back. Please try again.` };
+    }
     const { last: gone, ...rest } = this.before;
     await Promise.resolve(this.context.globalState.update(BEFORE, rest)).catch((error) => console.error('Theme Studio:', error));
     this.onChange();
@@ -777,7 +785,7 @@ class Studio {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src ${webview.cspSource}; script-src 'nonce-${nonce}'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src ${webview.cspSource}; script-src 'nonce-${nonce}'; base-uri 'none'; form-action 'none'">
 ${['look.css', 'studio.css'].map((s) => `<link rel="stylesheet" href="${media(s)}">`).join('\n')}
 <title>Theme Studio</title>
 </head>
