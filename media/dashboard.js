@@ -11,12 +11,16 @@
   let mascot = null;
   let hero = null;
   let look = window.Mascot.first; // what Smidge wears, null is the classic one
+  let themes = null; // what the tab Themes shows: ready palettes and looks, and what is in use
+  const puttingOn = {}; // the palette or look you just clicked, until the add-on answers
+  const wornBefore = {}; // what was on before that click, so you can go back
 
   const remember = () => vscode.setState(memory);
   function act(name, value) {
     if (name === 'tab') {
       memory.tab = value;
       remember();
+      for (const list of ['palette', 'look']) delete wornBefore[list];
       render(true);
     } else {
       vscode.postMessage({ type: 'do', name, value });
@@ -171,7 +175,6 @@
     }
 
     cards.push(errorCard(s));
-    cards.push(card('Make it yours', '', p('Choose your own colors for smidge.vscode and for Smidge\'s panel.', 'soft'), row(button('Theme Studio', 'themeStudio'))));
     cards.push(card('AI tools on this computer', '', p('Talk to Codex, Claude Code and others in one place. It only starts what you already have, and it asks first.', 'soft'), row(button('Agent Hub', 'agentHub'))));
     return cards;
   }
@@ -315,6 +318,59 @@
     ];
   }
 
+  // ---------- THEMES: one click puts a ready palette or look on. Everything finer is in Theme Studio ----------
+  const PAINT = ['..yyyy..', '.yrryyy.', 'yyrryccy', 'yyyyyccy', 'ygg.yyyy', 'ygg..yy.', '.yyyyy..'];
+  const LOCK = ['.ooo.', 'o...o', 'ooooo', 'oo.oo', 'ooooo'];
+  const strip = (colors) => el('span', { class: 'strip', 'aria-hidden': 'true' }, colors.map((color) => { const i = el('i'); i.style.backgroundColor = color; return i; }));
+  const portrait = (worn) => { const canvas = el('canvas', { class: 'pixels', 'aria-hidden': 'true' }); window.Mascot.portrait(canvas, worn); return canvas; };
+
+  function themesTab() {
+    if (!themes) return [card('In use now', 'glow', p('Loading your colors...', 'soft'))];
+    const lists = {
+      palette: { action: 'wearPalette', own: themes.ownPalette, ownName: 'Your own colors', items: themes.palettes.map((x) => ({ ...x, open: true, picture: strip(x.strip) })), ownPicture: strip },
+      look: { action: 'wearLook', own: themes.ownLook, ownName: 'Your own look', items: themes.looks.map((x) => ({ ...x, picture: portrait(x.look) })), ownPicture: portrait }
+    };
+    const tiles = (key) => {
+      const { action, own, ownName, items, ownPicture } = lists[key];
+      const on = themes[key];
+      const all = own ? [{ id: 'own', name: ownName, open: true, picture: ownPicture(own) }, ...items] : items;
+      const nameOf = (id) => all.find((x) => x.id === id)?.name;
+      const wear = (id) => {
+        if (puttingOn[key] || id === themes[key]) return;
+        puttingOn[key] = id;
+        wornBefore[key] = themes[key];
+        render(true);
+        act(action, id);
+      };
+      const before = wornBefore[key];
+      const news = puttingOn[key] ? p(`Putting it on: ${nameOf(puttingOn[key])}...`, 'soft')
+        : before && before !== on && nameOf(before) && row(el('span', null, el('b', null, nameOf(on)), ' is on now.'), button(`Back to ${before === 'own' ? ownName.toLowerCase() : nameOf(before)}`, action, before, 'link', { onclick: () => wear(before) }));
+      return [
+        news && el('div', { role: 'status' }, news),
+        el('div', { class: 'themes' }, all.map((x) => button([
+          x.picture, el('b', null, x.name), x.id === on ? el('span', { class: 'xp' }, 'In use') : !x.open && el('span', { class: 'when lock' }, pixels(LOCK, { o: '#B7ABD6' }), `Opens at level ${x.level}`)
+        ], action, x.id, 'theme', { 'aria-pressed': String(x.id === on), disabled: !x.open && x.id !== on, onclick: () => wear(x.id) })))
+      ];
+    };
+    const { palette, vscode } = themes;
+    const paint = pixels(PAINT, { y: '#D99A3C', r: '#FF4FD8', c: '#55EFFF', g: '#B6FF65' });
+    paint.classList.add('icon');
+    const [colors, smidge] = [themes.palettes.find((x) => x.id === palette), themes.looks.find((x) => x.id === themes.look)];
+    const line = (picture, what, name, more) => el('li', { class: 'item inuse' }, picture, el('div', { class: 'grow' }, el('div', { class: 'when' }, what), el('b', null, name), more && el('div', { class: 'when' }, more)));
+    return [
+      card('In use now', 'glow',
+        el('ul', { class: 'list' },
+          line(strip(colors?.strip ?? themes.ownPalette ?? []), 'Panels', colors?.name ?? 'Your own colors'),
+          line(portrait(smidge?.look ?? themes.ownLook), 'Smidge', smidge?.name ?? 'Your own look'),
+          line(paint, 'VS Code', vscode.theme ?? 'Unknown theme', vscode.colors ? `${vscode.colors} ${vscode.colors === 1 ? 'color' : 'colors'} from you` : 'No colors from you')),
+        row(button('Open Theme Studio', 'themeStudio', undefined, 'main'), vscode.backup && button('Put old VS Code colors back', 'themeStudio', 'files', 'quiet'))),
+      card('Panel colors', '', p('For this dashboard, the Lobby, the Agent Hub and Smidge\'s panel. One click puts them on.', 'soft'), tiles('palette'),
+        !themes.ownPalette && p('You have no colors of your own yet. You can make them in Theme Studio.', 'soft small')),
+      card('What Smidge wears', '', tiles('look')),
+      card('Colors of VS Code itself', '', p('The editor, the files on the left, the tabs and the terminal. You choose them in Theme Studio, and VS Code asks you before anything changes.', 'soft'), row(button('Choose VS Code colors', 'themeStudio', 'vscode')))
+    ];
+  }
+
   // ---------- HELP ----------
   function section(id, title, ...children) {
     const node = el('details', { open: !!memory.open[id] }, el('summary', null, title), children);
@@ -345,8 +401,8 @@
           'For the newest numbers, type /usage in the Claude chat and press Enter.',
           'If you run out, wait for the reset time shown there. Starting a new chat for each new task helps your limit last longer.'])),
         section('colors', 'Change the colors of smidge.vscode', steps([
-          'Open Theme Studio and pick a ready palette, or change one color at a time.', 'The preview shows it right away. Press Save when you like it.',
-          'Reset all brings the original colors back.']), row(button('Theme Studio', 'themeStudio'))),
+          'Open the Themes tab here and click a ready palette. It is on right away.', 'For your own colors, open Theme Studio. Its preview shows every change, and Save keeps it.',
+          'To go back, click "Original" in the Themes tab.']), row(button('Go to Themes', 'tab', 'themes'), button('Theme Studio', 'themeStudio'))),
         section('save', 'Save my progress', steps([
           'Press Ctrl+S to save the file you are in. A dot on a tab means "not saved yet".',
           'To get an older version back, right-click a file in My Files and choose Open Timeline. VS Code keeps copies each time you save.',
@@ -372,7 +428,7 @@
   // ---------- Putting it together ----------
   const TABS = {
     now: ['Now', nowTab, false], quests: ['Quests', questsTab, true],
-    inventory: ['Inventory', inventoryTab, true], help: ['Help', helpTab, false]
+    inventory: ['Inventory', inventoryTab, true], themes: ['Themes', themesTab, false], help: ['Help', helpTab, false]
   };
 
   function title() {
@@ -454,6 +510,10 @@
     if (data.type === 'state') {
       state = data.state;
       render();
+    } else if (data.type === 'themes') {
+      themes = data;
+      for (const list of ['palette', 'look']) delete puttingOn[list];
+      if (memory.tab === 'themes') render(true);
     } else if (data.type === 'look') {
       look = data.look;
       mascot?.setLook(look);
