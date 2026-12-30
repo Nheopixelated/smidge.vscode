@@ -113,8 +113,9 @@ Messages:
 | panel to extension | `{type:'do', name, value}` | Run an action |
 | extension to panel | `{type:'state', state}` | Full snapshot |
 | extension to panel | `{type:'palette', dashboard, companion}` | Changed CSS variables of your palette. Comes before the first state and after every save |
-| Theme Studio to extension | `{type:'studio', do, colors, name}` | `do` is `ready`, `draft`, `save`, `reset`, `export`, `import` or `look` (then with `look: {base, pattern, colors}`). Everything is checked again by `checkPalette()` and `checkLook()` |
-| extension to Theme Studio | `{type:'studio-state', palette, draft, tokens, presets, pairs, smidge, result}` | What to show, and how the last action went. `smidge` is `{look, worn, parts, looks, patterns, level}` |
+| Theme Studio to extension | `{type:'studio', do, ...}` | `do` is `ready`, `draft`, `save`, `look`, `reset`, `resetLook`, `export`, `import`, `apply` (`scope` is `user` or `project`, `colors` only what was chosen), `restore`, `copy` or `paste`. Everything is checked again in `src/studio.js`. Only `apply` and `restore` touch VS Code's settings, and only after a question |
+| extension to Theme Studio | `studio-state`, `studio-paste`, `studio-tab` | What to show and how the last action went (`smidge` and `vscode` hold their own parts), a color from the clipboard (never its raw text), and which tab to open |
+| extension to dashboard and Lobby | `{type:'themes', ...}` | What the section Themes shows. Its clicks are the actions `wearPalette` and `wearLook` |
 | extension to every panel with Smidge | `{type:'look', look}` | What Smidge wears now, or `null` for the classic one. The first picture reads it from `data-smidge` on the body |
 | Agent Hub to extension | `{type:'hub', do, id?, agent?, text?, n?}` | `do` is `ready, new, ask, stop, close, terminal, folder, check, add, remove, install` or `link`. The page only names things from the list; it can never send a program, words for a program or an address |
 | extension to Agent Hub | `hub-state`, `hub-add`, `hub-note`, `hub-show` | The tools and chats, new text (about 10 times a second), a short message, and which chat to show |
@@ -144,6 +145,8 @@ Timers and delays in `extension.js`:
 | Claude activity | `claude/signals.jsonl` in global storage | One JSON line per event. Restarted after about 200 KB |
 | Theme Studio palette | `globalState` key `palette` | `{ "dashboard.gold": "#rrggbb" }`, only colors that differ from the original. No key means the original look. Never mixed with the game or `save.json` |
 | What Smidge wears | `globalState` key `smidgeLook` | `{ base, pattern, colors }`, only colors that differ from the ready look. No key means the classic dark blue one. Only in VS Code; the game keeps its own dressing room |
+| Colors for VS Code | key `vscodeChoices` (`globalState`, and `workspaceState` for one project) | What you chose, for each theme. The shades that follow are counted again by `media/shades.js`. `vscodeColors` beside it is the backup of `workbench.js` |
+| Put aside | `globalState` key `themeBefore` | Your own colors and look while a ready one is on |
 | Agent Hub | `globalState` key `agents`, `workspaceState` key `agentsAllowed` | `{ own, off }`: your own tools and the hidden ones. And per project the fingerprints of what you said yes to. Chats and questions are never stored |
 | Cozy settings backup | `globalState` key `cozyBackup`, plus a readable copy in `backups/` | Key `cozyTodo` lets an interrupted setup finish later |
 | Game settings, best scores and coins (VS Code) | `globalState` key `festival` | Sent to the page as `window.__FESTIVAL_DATA__` |
@@ -199,6 +202,7 @@ Game.pose() ──> Pose ──> motion() ──> block, .glb or .png Smidge
 | `festival.js` | `Festival`: opens the game tab, saves its data one save at a time (`inTurn`), checks purchases, supplies the dashboard card |
 | `focus.js` | `Focus`: Festival Focus Mode, without `vscode`. Closes the bars one by one, notes which were open, and puts everything back, one change at a time |
 | `palette.js` | Theme Studio's rules, without `vscode`: `TOKENS` (56 colors; `like` marks a part that once shared another color), six `PRESETS`, contrast `PAIRS`, `hex()`, `cleanPalette()` (never fails, drops what is wrong), `checkPalette()` (refuses instead), `cssFor()`, `varsFor()`, palette files |
+| `checkup.js` | *Check smidge.vscode for Problems*: VS Code's own list that says what is fine. Only looks. `report()` gives versions, yes and no for a bug report. Registered first in `activate()`, so it still answers when the rest can't start |
 | `themes.js` | The nine ready `THEMES` (panels, VS Code, code words, Smidge), the rules for own themes (at most 30, key `ownThemes`), and theme files of format 2 (`openTheme()`, `writeTheme()`). Without `vscode`. It can't know the XP level, so the host must run `checkLook()` before Smidge wears a look from a file |
 | `smidge-look.js` | What Smidge can wear in VS Code, without `vscode`: 13 `PARTS`, 11 `LOOKS` (3 open at level 3, 5 and 8), patterns, `cleanLook()` (never fails), `checkLook()` (refuses instead, also a locked look), `wornLook()` |
 | `studio.js` | `Studio`: the Theme Studio tab, saving, reset, import and export, colors not saved yet |
@@ -225,7 +229,7 @@ Game.pose() ──> Pose ──> motion() ──> block, .glb or .png Smidge
 | `look.css` | Only for the companion panel, loaded before `companion.css`: the colours, letters and buttons of the game. Square blocks with a hard shadow; no glow, no round corners, no gradients |
 | `arcade.css` | All styling of the dashboard and Lobby, with their own colour palette |
 | `palette.js` | Sets the colors on open panels, from a fixed list of CSS variables and only as `#rrggbb` |
-| `studio.js`, `studio.css` | The Theme Studio page. The preview is two shadow roots that load the real `arcade.css` and `look.css`/`companion.css` |
+| `studio.js`, `studio-colors.js`, `studio-boards.js`, `shades.js`, `studio.css`, `studio-code.css` | The Theme Studio page: the five tabs, the color lists, the previews (shadow roots that load the real `arcade.css`, `look.css` and `companion.css`, and a drawn VS Code), and the sums for shades, which the extension uses too |
 | `hub.js`, `hub.css` | The Agent Hub page. Text from a tool is only ever put in with `textContent` |
 | `font.js` | **Generated** by `node tools/build-font.mjs` from the game's `src/ui/font.ts` (needs Node 23.6 or newer; run it only when a letter changes). Sharp at 16, 24 and 32 px only. Long texts, paths and error messages use VS Code's own font (`--reading`) |
 | `guide/` | Pictures of the first-steps guide |
@@ -241,6 +245,8 @@ Game.pose() ──> Pose ──> motion() ──> block, .glb or .png Smidge
 | `gifs/` | **Generated** by `tools/make-gifs.js` from the real mascot code |
 | `test/unit.js` | Runs all extension tests (65) with Node's built-in runner: its own 35, then `test/theme.js` |
 | `test/theme.js` | 30 tests of Theme Studio, also with attack texts |
+| `test/studio-page.js` | Theme Studio and VS Code's own colors: the question and its numbers, Cancel, keep or replace, one project, VS Code closing in the middle, restore letter by letter, drafts, clipboard, odd messages |
+| `test/checkup.js`, `test/package.js` | The check-up list, and the finished `.vsix` |
 | `test/themes.js` | Tests of the nine themes: official ids, contrast, telling colors apart with red-green blindness, same bytes every time, own themes, hostile files |
 | `test/look.js`, `test/fakes/pictures.js`, `test/data/before-looks.json` | Tests of the looks. The data file holds how 1.17.0 drew Smidge and colored the panels, so a changed default is noticed |
 | `test/studio.js` | Tests of `src/workbench.js`, with settings that behave like the real ones |
@@ -249,6 +255,7 @@ Game.pose() ──> Pose ──> motion() ──> block, .glb or .png Smidge
 | `tools/build.ps1` | Draws icons, runs extension tests, packs the installer |
 | `tools/share-game.js` | Packs the built game into one HTML file. The small one sets `window.__FESTIVAL_SMALL__`, which hides the recordings; `--full` includes them |
 | `tools/prepare-songs/` | Turns original MP3s into small files and beat maps, using headless Edge. Only needed when a recording changes. `shelf/` holds three recordings that left the game because the owner found them too calm; nothing loads or ships them |
+| `tools/verify.mjs` | **Checks everything in the right order and packs** (about 2 minutes): game tests, type check, themes, game build, extension tests, package, and a look into the package. Stops at the first mistake. GitHub runs the same (`.github/workflows/check.yml`, Windows, read only, publishes nothing). It can't run the robots and says so |
 | `tools/package.js` | Hand-written `.vsix` packer. Only paths in `INCLUDE` are shipped |
 
 ### `smidge-festival/`: game source
@@ -408,7 +415,7 @@ Game.pose() ──> Pose ──> motion() ──> block, .glb or .png Smidge
 
 **Being built since 2026-12-30, in tested pieces on `main`:**
 
-1. **The big Theme Studio** (5 pieces). Finished: piece 1, `src/workbench.js`, the safe way to change the colors of VS Code itself. **Nothing calls it yet**: there is no button, and `extension.js` does not load it. Piece 2, `src/smidge-look.js`: Smidge can wear looks in VS Code (not in the game) and the panels have 56 colors. It is on `main` but not in a released package yet, and **there is no button for the looks yet**. The nine ready themes (`src/themes.js`) are on `main` too, and VS Code will list them after the next release. Still to come: a dashboard section *Themes* and a bigger editor with a drawn VS Code as preview, buttons for the ready themes, own themes and files, and the last polish.
+1. **The big Theme Studio** (5 pieces). On `main`, but not in a released package yet: pieces 1 to 3 (`src/workbench.js`, `src/smidge-look.js`, the new page with a drawn VS Code, the dashboard section *Themes*) and the data of piece 4 (`src/themes.js`, nine themes). Still to come: buttons for the nine themes, own themes and theme files on the page, and the last polish. Then it becomes 1.19.0.
 2. **The Agent Hub** is finished in 1.18.0. Open: a real answer from Copilot, Codex and Antigravity, so that `tried` can become true in `providers.js`.
 3. **Getting ready for other people**: checks on GitHub, a changelog, first steps. Nothing is published.
 

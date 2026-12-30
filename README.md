@@ -4,7 +4,7 @@ A cozy dark-fantasy arcade for VS Code, made for people learning to vibecode.
 
 ## Start here
 
-1. Click the **ghost icon** on the far left, or **Arcade** along the bottom edge.
+1. Click the **ghost icon** on the far left, or **smidge** along the bottom edge.
 2. Press **Set up my cozy workspace**. You get bigger text, less clutter, the dark theme, pixel icons, autosave, and Claude on the right.
 3. Press **Connect to Claude** if you want the mascot to react to what Claude Code really does. If nothing shows up, start a new Claude chat.
 
@@ -22,7 +22,7 @@ A cozy dark-fantasy arcade for VS Code, made for people learning to vibecode.
 | Bottom edge | Your level, and whether Claude is working or needs you |
 | Companion | Smidge, who gets bonked by a giant hammer every 10 seconds while Claude works, and whenever your own work earns XP |
 
-**Beginner Mode** shows only Now and Help. **Arcade Mode** shows everything. Switch with the button at the top of the dashboard.
+**Beginner Mode** shows only Now, Themes and Help. **Arcade Mode** shows everything. Switch with the button at the top of the dashboard.
 
 New here? Press **Ctrl+Shift+P**, type *First Steps* and press Enter for a short guide with pictures.
 
@@ -110,3 +110,9 @@ powershell -ExecutionPolicy Bypass -File tools\build.ps1
 ```
 
 Then in Add-ons, open the `...` menu and choose **Install from VSIX**.
+
+To check everything, also the game, and pack it (needs Node.js, about 2 minutes):
+
+```
+node tools/verify.mjs
+```
