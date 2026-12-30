@@ -5,6 +5,7 @@
   --cream: #fff0d2; --muted: #baaace; --ink: #1d1230;
   --gold: #ffc95c; --gold-hover: #ffdb8f; --gold-light: #ffe6a8; --gold-edge: #a8702f;
   --pink: #ff6ec7; --teal: #5cc8b8; --bad: #ffa097; --stamp: #a92f33; --on: #2f7f7b;
+  --off: #0a0611; --knob: #baaace; --stage-line: #0a0611; --outline: #fff0d2; /* were part of --drop, --muted and --cream before */
   --wood: #7b4a38; --wood-dark: #4d2c29; --paper: #fff0d2; --paper-ink: #1d1230; --paper-soft: #6b4f43;
 }
 :root, :host {
@@ -31,8 +32,8 @@ button.quiet { background: none; box-shadow: none; color: var(--muted); }
 button.quiet:hover, button.quiet.show-hover { background: var(--raised); color: var(--cream); }
 button.link { min-height: 0; padding: 0; background: none; box-shadow: none; color: var(--gold); text-align: left; overflow-wrap: anywhere; }
 button.link:hover { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
-:focus-visible, .show-focus { outline: var(--px) solid var(--cream); outline-offset: 2px; }
+:focus-visible, .show-focus { outline: var(--px) solid var(--outline); outline-offset: 2px; }
 
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 body.still * { transition: none !important; animation: none !important; }
-.vscode-high-contrast, .vscode-high-contrast-light { --plum: #000; --night: #000; --raised: #1d1330; --muted: #fff0d2; }
+.vscode-high-contrast, .vscode-high-contrast-light { --plum: #000; --night: #000; --raised: #1d1330; --muted: #fff0d2; --knob: #fff0d2; }

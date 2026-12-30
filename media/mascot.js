@@ -12,9 +12,13 @@
     line: '#22122F', ink: '#1D1230', cream: '#FFF0D2', gold: '#FFC95C', goldDark: '#C98A3C', pink: '#FF6EC7', teal: '#5CC8B8', white: '#FFFFFF',
     orange: '#F2934A', red: '#C94A4A', redDark: '#8F3040', wood: '#8A5238', woodLight: '#B0703F', woodDark: '#4D2C29'
   };
-  const CLAY = { body: '#2F56B8', side: '#24449A', low: '#1C367E', light: '#6A92F0', hand: '#3E68CC', foot: '#24449A', cheek: '#FF7F9E' };
-  const GHOST = { body: '#CFD3F0', side: '#AEB1DC', low: '#9A9CCB', light: '#F2F3FF', hand: '#E0E3F8', foot: '#9A9CCB', cheek: '#E3A3CF' };
-  const HAT = { main: '#7430B4', light: '#9C55DC', dark: '#511E87' };
+  // Smidge as he always was. Theme Studio can give him other colors, the names are the ones in src/smidge-look.js
+  const CLASSIC = {
+    body: '#2F56B8', side: '#24449A', low: '#1C367E', light: '#6A92F0', hand: '#3E68CC', foot: '#24449A', cheek: '#FF7F9E',
+    line: '#22122F', eye: '#1D1230', hat: '#7430B4', hatLight: '#9C55DC', hatDark: '#511E87', band: '#FFC95C'
+  };
+  // His ghost is always pale, only the hat stays the same
+  const GHOST = { body: '#CFD3F0', side: '#AEB1DC', low: '#9A9CCB', light: '#F2F3FF', hand: '#E0E3F8', foot: '#9A9CCB', cheek: '#E3A3CF', line: C.line, eye: C.ink, white: C.cream, shine: C.white };
 
   // Our small capital letters: 5 squares high.
   const FONT = {
@@ -47,6 +51,32 @@
   const hold = (t, a, b, c, d) => smooth(between(t, a, b)) * (1 - smooth(between(t, c, d)));
   // Same "random" numbers every time, so nothing jumps around between pictures.
   const noise = (n) => { const x = Math.sin(n * 127.1) * 43758.5453; return x - Math.floor(x); };
+
+  // Which colors of a look are different from the classic Smidge. Only names we know, and only plain colors like #a855f7
+  function changed(look) {
+    const given = (look && look.colors) || {};
+    const good = (color) => typeof color === 'string' && /^#[0-9a-f]{6}$/i.test(color);
+    return Object.fromEntries(Object.keys(CLASSIC).filter((name) => Object.hasOwn(given, name) && good(given[name]) && given[name].toUpperCase() !== CLASSIC[name]).map((name) => [name, given[name]]));
+  }
+  const parts = (color) => [1, 3, 5].map((i) => parseInt(color.slice(i, i + 2), 16));
+  // Everything the drawing needs to know about a look
+  function wear(look) {
+    const own = changed(look);
+    const all = { ...CLASSIC, ...own };
+    const [r, g, b] = parts(all.eye);
+    const bright = r * 0.3 + g * 0.59 + b * 0.11 > 140; // light eyes glow without a spot in them, and need something dark around them
+    return {
+      ...all, white: bright ? all.line : C.cream, shine: bright ? all.eye : C.white,
+      bandDark: own.band ? `#${parts(own.band).map((c) => Math.round(c * 0.7).toString(16).padStart(2, '0')).join('')}` : C.goldDark,
+      pattern: look && Object.hasOwn(PATTERNS, look.pattern) ? look.pattern : 'none'
+    };
+  }
+  // Small marks on his body: [from the middle, down from his eyes, color, big]. A big one is a cross
+  const PATTERNS = {
+    none: [],
+    freckles: [[-13, 2], [-11, 3], [-14, 4], [10, 3], [12, 2], [13, 4], [-6, 8], [3, 9], [8, 8], [-11, 9]].map((m) => [...m, 'low']),
+    stars: [[-12, 1, 'light', 1], [2, -2, 'light'], [-3, 0, 'light'], [12, 0, 'light'], [13, 9, 'light'], [-9, 9, 'light'], [6, 8, 'light', 1]]
+  };
 
   function painter(ctx) {
     const rect = (x, y, w, h, color) => {
@@ -81,7 +111,7 @@
       if (big) rect(x - 1, y - 1, 3, 3, color);
       rect(x, y, 1, 1, C.white);
     };
-    return { rect, stamp, text, star, gaze: null }; // gaze: where the mouse is, his eyes look there
+    return { rect, stamp, text, star, look: null, gaze: null }; // look: what Smidge wears. gaze: where the mouse is, his eyes look there
   }
 
   // ---------- The haunted forest, from far away to close by ----------
@@ -271,52 +301,53 @@
 
   // ---------- Smidge ----------
   // x, y: the middle of the bottom of the hat. lean: how far the tip hangs to one side.
-  function hatBoxes(x, y, lean, brim) {
+  function hatBoxes({ hat, hatLight, hatDark, band: gold, bandDark }, x, y, lean, brim) {
     const boxes = [];
     const layer = (up, wide, high, k, c) => {
       const at = Math.round(x + lean * k - wide / 2);
-      boxes.push([at, y - up, wide, high, c || HAT.main], [at, y - up, 2, high, HAT.light], [at + wide - 3, y - up, 3, high, HAT.dark]);
+      boxes.push([at, y - up, wide, high, c || hat], [at, y - up, 2, high, hatLight], [at + wide - 3, y - up, 3, high, hatDark]);
       return at;
     };
-    layer(2, brim, 2, 0); boxes.push([x - brim / 2 + 2, y - 3, brim - 4, 1, HAT.light], [x - brim / 2 + 1, y - 1, brim - 2, 1, HAT.dark]);
+    layer(2, brim, 2, 0); boxes.push([x - brim / 2 + 2, y - 3, brim - 4, 1, hatLight], [x - brim / 2 + 1, y - 1, brim - 2, 1, hatDark]);
     const band = layer(6, 22, 3, 0.15);
-    boxes.push([band, y - 6, 22, 3, C.gold], [band + 18, y - 6, 4, 3, C.goldDark], [band + 8, y - 6, 5, 3, C.cream], [band + 9, y - 5, 3, 1, C.goldDark]);
+    boxes.push([band, y - 6, 22, 3, gold], [band + 18, y - 6, 4, 3, bandDark], [band + 8, y - 6, 5, 3, C.cream], [band + 9, y - 5, 3, 1, bandDark]);
     const low = layer(10, 19, 4, 0.35);
     layer(14, 15, 4, 0.6);
     layer(17, 10, 3, 0.85);
     const tip = Math.round(x + lean + 2);
-    boxes.push([tip, y - 19, 8, 3, HAT.main], [tip, y - 19, 8, 1, HAT.light], [tip + 6, y - 18, 3, 2, HAT.dark]);
-    boxes.push([tip + 8, y - 17, 3, 3, C.gold], [tip + 9, y - 18, 1, 5, C.gold], [tip + 7, y - 16, 5, 1, C.gold]);
-    boxes.push([low + 7, y - 12, 1, 5, C.gold], [low + 5, y - 10, 5, 1, C.gold], [low + 6, y - 11, 3, 3, C.gold]); // the star in front
+    boxes.push([tip, y - 19, 8, 3, hat], [tip, y - 19, 8, 1, hatLight], [tip + 6, y - 18, 3, 2, hatDark]);
+    boxes.push([tip + 8, y - 17, 3, 3, gold], [tip + 9, y - 18, 1, 5, gold], [tip + 7, y - 16, 5, 1, gold]);
+    boxes.push([low + 7, y - 12, 1, 5, gold], [low + 5, y - 10, 5, 1, gold], [low + 6, y - 11, 3, 3, gold]); // the star in front
     return boxes;
   }
 
   function drawFace(p, cx, y, o) {
     const x = cx + (o.look || 0);
     const up = o.lookUp || 0;
+    const { eye, white, shine } = o.skin;
     for (const side of [-1, 1]) {
       const e = x + side * 8 - 1; // eyes are 3 wide
       const row = y - up;
-      if (o.eyes === 'closed') p.rect(e - 1, row + 3, 5, 1, C.ink);
-      else if (o.eyes === 'half') { p.rect(e, row + 2, 3, 3, C.ink); }
-      else if (o.eyes === 'happy') { p.rect(e - 1, row + 3, 1, 1, C.ink); p.rect(e, row + 2, 3, 1, C.ink); p.rect(e + 3, row + 3, 1, 1, C.ink); }
-      else if (o.eyes === 'dizzy') for (const [dx, dy] of [[-1, 0], [3, 0], [0, 1], [2, 1], [1, 2], [0, 3], [2, 3], [-1, 4], [3, 4]]) p.rect(e + dx, row + dy, 1, 1, C.ink);
-      else if (o.eyes === 'wide') { p.rect(e - 1, row - 1, 5, 7, C.cream); p.rect(e, row + 1 - (o.lookUp || 0), 3, 3, C.ink); }
-      else { p.rect(e, row, 3, 5, C.ink); p.rect(e + (o.look > 0 ? 1 : 0), row, 2, 2, C.white); }
+      if (o.eyes === 'closed') p.rect(e - 1, row + 3, 5, 1, eye);
+      else if (o.eyes === 'half') { p.rect(e, row + 2, 3, 3, eye); }
+      else if (o.eyes === 'happy') { p.rect(e - 1, row + 3, 1, 1, eye); p.rect(e, row + 2, 3, 1, eye); p.rect(e + 3, row + 3, 1, 1, eye); }
+      else if (o.eyes === 'dizzy') for (const [dx, dy] of [[-1, 0], [3, 0], [0, 1], [2, 1], [1, 2], [0, 3], [2, 3], [-1, 4], [3, 4]]) p.rect(e + dx, row + dy, 1, 1, eye);
+      else if (o.eyes === 'wide') { p.rect(e - 1, row - 1, 5, 7, white); p.rect(e, row + 1 - (o.lookUp || 0), 3, 3, eye); }
+      else { p.rect(e, row, 3, 5, eye); p.rect(e + (o.look > 0 ? 1 : 0), row, 2, 2, shine); }
       p.rect(cx + clamp(o.look || 0, -1, 1) + side * 12 - (side > 0 ? 1 : 2), y + 5, 4, 2, o.skin.cheek);
     }
     const m = y + 5 - Math.max(0, up);
-    if (o.mouth === 'open') { p.rect(x - 1, m, 3, 3, C.ink); p.rect(x - 1, m + 2, 3, 1, '#C9506B'); }
-    else if (o.mouth === 'yawn') { p.rect(x - 2, m - 1, 5, 6, C.ink); p.rect(x - 1, m + 3, 3, 2, '#C9506B'); }
-    else if (o.mouth === 'small') p.rect(x - 1, m + 1, 3, 1, C.ink);
-    else if (o.mouth === 'round') p.rect(x, m, 2, 2, C.ink);
-    else { p.rect(x - 2, m, 1, 1, C.ink); p.rect(x + 2, m, 1, 1, C.ink); p.rect(x - 1, m + 1, 3, 1, C.ink); p.rect(x, m, 1, 1, C.ink); } // the little cat mouth
+    if (o.mouth === 'open') { p.rect(x - 1, m, 3, 3, eye); p.rect(x - 1, m + 2, 3, 1, '#C9506B'); }
+    else if (o.mouth === 'yawn') { p.rect(x - 2, m - 1, 5, 6, eye); p.rect(x - 1, m + 3, 3, 2, '#C9506B'); }
+    else if (o.mouth === 'small') p.rect(x - 1, m + 1, 3, 1, eye);
+    else if (o.mouth === 'round') p.rect(x, m, 2, 2, eye);
+    else { p.rect(x - 2, m, 1, 1, eye); p.rect(x + 2, m, 1, 1, eye); p.rect(x - 1, m + 1, 3, 1, eye); p.rect(x, m, 1, 1, eye); } // the little cat mouth
   }
 
   // x: the middle, y: the soles of his feet. tall and wide: more or less than normal.
   // arms: 0 hangs, 1 straight out, 2 up. hatUp: how high the hat is above his head.
   function drawSmidge(p, options) {
-    const o = { x: CX, y: FLOOR, tall: 0, wide: 0, eyes: 'open', arms: 0, lean: 0, hatUp: 0, skin: CLAY, ...options };
+    const o = { x: CX, y: FLOOR, tall: 0, wide: 0, eyes: 'open', arms: 0, lean: 0, hatUp: 0, skin: p.look, ...options };
     const s = o.skin;
     const w = Math.round((32 + o.wide) / 2) * 2;
     const h = Math.max(4, Math.round(20 + o.tall));
@@ -346,15 +377,20 @@
     if (h > 7) {
       boxes.push([x + w - 3, y + 1, 3, h - 2, s.side], [x + 1, bottom - 2, w - 2, 2, s.low], [x, bottom - 3, w, 2, s.low], [x + 1, y + 2, w - 5, 1, s.light], [x + 1, y + 3, 1, 4, s.light]);
     } else boxes.push([x + 1, bottom - 1, w - 2, 1, s.low]);
-    p.stamp(boxes, C.line);
+    p.stamp(boxes, s.line);
+    if (h > 12) for (const [dx, dy, color, big] of PATTERNS[s.pattern] || []) { // the marks move along when he gets flat or tall
+      const [mx, my] = [Math.round(o.x + (dx * w) / 32), Math.round(y + ((8 + dy) * h) / 20)];
+      p.rect(mx, my, 1, 1, s[color]);
+      if (big) { p.rect(mx - 1, my, 3, 1, s[color]); p.rect(mx, my - 1, 1, 3, s[color]); }
+    }
     if (p.gaze && o.eyes === 'open') {
       o.look = clamp(Math.round((p.gaze.x - o.x) / 9), -3, 3);
       o.lookUp = clamp(Math.round((y + 10 - p.gaze.y) / 9), -1, 2);
     }
     if (h > 12) drawFace(p, Math.round(o.x), Math.round(y + h * 0.36 + 1), o);
-    else if (h < 7) for (const e of [-9, 7]) p.rect(o.x + e, bottom - 3, 4, 1, C.ink);
+    else if (h < 7) for (const e of [-9, 7]) p.rect(o.x + e, bottom - 3, 4, 1, s.eye);
     if (o.chin) { p.stamp([[o.x + 10, bottom - 6, 9, 4, s.side], [o.x + 5, bottom - 8, 6, 5, s.hand], [o.x + 5, bottom - 4, 6, 1, s.side]], s.foot); }
-    if (!o.noHat) p.stamp(hatBoxes(Math.round(o.x), y + 1 - Math.round(o.hatUp), o.lean, clamp(w + 4, 32, 40)), C.line);
+    if (!o.noHat) p.stamp(hatBoxes(p.look, Math.round(o.x), y + 1 - Math.round(o.hatUp), o.lean, clamp(w + 4, 32, 40)), s.line);
     return y;
   }
 
@@ -536,7 +572,7 @@
       if (fly > 0 && fly < 1) {
         const x = CX - Math.sin(Math.min(1, fly * 1.15) * Math.PI) * 32;
         const y = fly < 0.12 ? 42 : 42 + Math.sin(between(fly, 0.12, 0.75) * Math.PI) * 3 - Math.sin(between(fly, 0.75, 1) * Math.PI) * 5;
-        p.stamp(hatBoxes(Math.round(x), Math.round(y), Math.sin(fly * 9) * 5, 36), C.line);
+        p.stamp(hatBoxes(p.look, Math.round(x), Math.round(y), Math.sin(fly * 9) * 5, 36), p.look.line);
       }
       if (t > HIT && t < 1250) { // dust and small stones along the ground
         const k = 1 - (1 - between(t, HIT, 1250)) ** 2;
@@ -640,12 +676,17 @@
   const STILL = { idle: 700, thinking: 1400, waiting: 1165, coding: 900, success: 350, error: 1300, levelup: 1800 };
   const EYES = { giggle: 'happy', hop: 'wide', tip: 'happy', dizzy: 'dizzy' }; // a click then only changes his face
 
+  // What he wears in the first picture. The page brings it along, and it is missing when he is the classic Smidge
+  let first = null;
+  try { first = JSON.parse(document.body.dataset.smidge); } catch { /* classic */ }
+
   class Mascot {
     constructor(canvas) {
       canvas.width = W;
       canvas.height = H;
       this.ctx = canvas.getContext('2d');
       this.paint = painter(this.ctx);
+      this.paint.look = wear(first);
       this.rooms = {};
       this.base = 'idle';
       this.reaction = null;
@@ -697,6 +738,12 @@
 
     get moving() {
       return this.animate && !this.calm.matches && !document.body.classList.contains('vscode-reduce-motion');
+    }
+
+    // look: { colors, pattern } from src/smidge-look.js, or null for the classic Smidge
+    setLook(look) {
+      this.paint.look = wear(look);
+      this.wake();
     }
 
     setAnimate(on) {
@@ -777,6 +824,8 @@
     canvas.setAttribute('aria-label', word);
   }
 
+  Mascot.first = first;
+  Mascot.changed = changed;
   window.Mascot = Mascot;
   window.pixelTitle = pixelTitle;
 })();

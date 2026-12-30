@@ -6,8 +6,10 @@ const MAX_FILE = 20000; // letters in a palette file
 const MAX_KEYS = 200;
 const FORMAT = 1;
 
-// One line per color: short id, name, CSS variable, today's color, and maybe { help, follows }.
-// follows: a shade that belongs to another color. Theme Studio moves it along until you choose it yourself
+// One line per color: short id, name, CSS variable, today's color, and maybe { help, follows, like }.
+// follows: a shade that belongs to another color. Theme Studio moves it along until you choose it yourself.
+// like: the same, but this part once had no color of its own. A palette from that time does not name it, and then it still
+// looks like the other color. The other one always stands further up, and never follows anything itself
 const TABLE = {
   dashboard: {
     Backgrounds: [
@@ -16,15 +18,24 @@ const TABLE = {
       ['card', 'Card background', '--panel', '#1d1530'],
       ['well', 'Text fields and boxes in cards', '--well', '#0b0914', { help: 'Also behind the progress bars and trophies.' }],
       ['line', 'Lines and borders', '--line', '#3a2b5c'],
-      ['glow', 'Edge of a highlighted card', '--purple', '#a855f7', { help: 'Also the edge of a button under the mouse.' }]
+      ['divider', 'Lines between topics', '--divider', '#3a2b5c', { like: 'line', help: 'In the lists you can open in the Help tab.' }],
+      ['glow', 'Edge of a highlighted card', '--purple', '#a855f7']
     ],
     Words: [
       ['text', 'Main words', '--text', '#ede7ff'],
       ['heading', 'Headings', '--heading', '#ede7ff'],
       ['soft', 'Quieter words', '--soft', '#b7abd6'],
-      ['faint', 'Times and finished things', '--faint', '#b7abd6', { help: 'Also trophies you do not have yet.' }],
+      ['faint', 'Times', '--faint', '#b7abd6'],
+      ['done', 'Finished quests', '--done', '#b7abd6', { like: 'faint', help: 'Also trophies you do not have yet.' }],
       ['cyan', 'Links and changed files', '--cyan', '#55efff'],
+      ['link-hover', 'Link under the mouse', '--link-hover', '#55efff', { like: 'cyan' }],
       ['gold', 'Level, XP and warnings', '--gold', '#ffd166']
+    ],
+    Tabs: [
+      ['tab', 'Selected tab', '--tab', '#b6ff65'],
+      ['tab-text', 'Other tabs', '--tab-text', '#b7abd6', { like: 'soft' }],
+      ['tab-hover', 'Tab under the mouse, background', '--tab-hover', '#1d1530', { like: 'card' }],
+      ['tabs-line', 'Line under the tabs', '--tabs-line', '#3a2b5c', { like: 'line' }]
     ],
     'Buttons and fields': [
       ['main', 'Main button', '--main', '#b6ff65'],
@@ -33,15 +44,19 @@ const TABLE = {
       ['raised', 'Normal button', '--raised', '#2a1f45', { help: 'Also the small signs like "new".' }],
       ['raised-hover', 'Normal button under the mouse', '--raised-hover', '#35275a', { follows: 'raised' }],
       ['raised-text', 'Words on a normal button', '--on-raised', '#ede7ff'],
-      ['tab', 'Selected tab', '--tab', '#b6ff65'],
+      ['button-line', 'Edge of a normal button', '--button-line', '#3a2b5c', { like: 'line' }],
+      ['hover-line', 'Edge of a button under the mouse', '--hover-line', '#a855f7', { like: 'glow' }],
       ['focus', 'Keyboard outline', '--focus', '#55efff', { help: 'Shows where you are when you use the Tab key.' }],
       ['input-line', 'Edge of a text field', '--input-line', '#6b4fa3'],
       ['hint', 'Hint in an empty text field', '--hint', '#9387b8']
     ],
     'Progress and signs': [
       ['progress', 'XP bar', '--progress', '#a855f7'],
-      ['green', 'Good signs', '--green', '#b6ff65', { help: 'New files, code, and how much of your limit is used.' }],
+      ['green', 'Good signs', '--green', '#b6ff65', { help: 'New files and the boxes to tick.' }],
+      ['code', 'Code and keys in a text', '--code-text', '#b6ff65', { like: 'green' }],
+      ['limit', 'How much of your limit is used', '--limit', '#b6ff65', { like: 'green' }],
       ['red', 'Trouble signs', '--red', '#ff8fad'],
+      ['trouble', 'Edge of a card with trouble', '--trouble', '#ff8fad', { like: 'red' }],
       ['pink', 'SMASH button in the Lobby', '--pink', '#ff4fd8'],
       ['pink-hover', 'That button under the mouse', '--pink-hover', '#ff79e2', { follows: 'pink' }],
       ['pink-shadow', 'Its lower edge', '--pink-shadow', '#a12486', { follows: 'pink' }]
@@ -50,11 +65,15 @@ const TABLE = {
   companion: {
     'The panel': [
       ['plum', 'Panel background', '--plum', '#1d1330'],
-      ['drop', 'Hard shadows', '--drop', '#0a0611', { help: 'Also the line under the picture.' }],
+      ['drop', 'Hard shadows', '--drop', '#0a0611', { help: 'Under the speech bubble and the SMASH button.' }],
       ['muted', 'Quiet words', '--muted', '#baaace', { help: 'The word next to the switch.' }],
-      ['cream', 'Bright words and keyboard outline', '--cream', '#fff0d2', { help: 'Also the knob of the switch when it is on.' }],
+      ['cream', 'Bright words', '--cream', '#fff0d2', { help: 'Also the knob of the switch when it is on.' }],
+      ['stage-line', 'Line under the picture', '--stage-line', '#0a0611', { like: 'drop' }],
+      ['outline', 'Keyboard outline', '--outline', '#fff0d2', { like: 'cream', help: 'Shows where you are when you use the Tab key.' }],
       ['raised', 'Quiet button under the mouse', '--raised', '#2d2145'],
-      ['on', 'Switch that is on', '--on', '#2f7f7b']
+      ['on', 'Switch that is on', '--on', '#2f7f7b'],
+      ['off', 'Switch that is off', '--off', '#0a0611', { like: 'drop' }],
+      ['knob', 'Knob of the switch that is off', '--knob', '#baaace', { like: 'muted' }]
     ],
     'Speech bubble': [
       ['paper', 'Speech bubble', '--paper', '#fff0d2'],
@@ -72,37 +91,40 @@ const TABLE = {
 const TOKENS = Object.entries(TABLE).flatMap(([sheet, groups]) => Object.entries(groups).flatMap(([group, list]) =>
   list.map(([id, name, cssVar, value, more]) => ({
     id: `${sheet}.${id}`, group, name, sheet, cssVar, value,
-    ...(more?.help && { help: more.help }), ...(more?.follows && { follows: `${sheet}.${more.follows}` })
+    ...(more?.help && { help: more.help }), ...((more?.follows || more?.like) && { follows: `${sheet}.${more.follows || more.like}` }), ...(more?.like && { like: `${sheet}.${more.like}` })
   }))));
 const BY_ID = new Map(TOKENS.map((t) => [t.id, t]));
 
-// A ready palette: its colors in the order of the table above, one row for each group
+// A ready palette: its colors in the order of the table above, one row for each group. The ones with 'like' are not written down
+const WRITTEN = TOKENS.filter((t) => !t.like);
 function preset(id, name, about, ...rows) {
   const list = rows.join(' ').split(' ');
-  if (list.length !== TOKENS.length) throw new Error(`${name} has ${list.length} colors, not ${TOKENS.length}`);
-  return { id, name, about, colors: Object.fromEntries(TOKENS.map((t, i) => [t.id, `#${list[i]}`])) };
+  if (list.length !== WRITTEN.length) throw new Error(`${name} has ${list.length} colors, not ${WRITTEN.length}`);
+  const colors = Object.fromEntries(WRITTEN.map((t, i) => [t.id, `#${list[i]}`]));
+  for (const t of TOKENS) colors[t.id] ??= colors[t.like];
+  return { id, name, about, colors };
 }
 const PRESETS = [
   { id: 'original', name: 'Original', about: 'Purple night, slime green buttons.', colors: {} },
   preset('moonlit', 'Moonlit Library', 'Blue ink, old paper and brass.',
     '101826 0a101b 18243a 0c1423 33466a 7fa4e8', 'e9eefb f4e3b8 aebbd6 9dabc9 8fd0ff f0cd84',
-    'f0cd84 f8dfa8 131a28 253654 30456a e9eefb f0cd84 8fd0ff 6283bd 8c9bbd', '7fa4e8 a9dcb0 ff9f9f b9c9f2 d0dbf8 5b6c9c',
+    'f0cd84', 'f0cd84 f8dfa8 131a28 253654 30456a e9eefb 8fd0ff 6283bd 8c9bbd', '7fa4e8 a9dcb0 ff9f9f b9c9f2 d0dbf8 5b6c9c',
     '16213a 080d18 b3bfda f4ead2 263655 4a74b8', 'f3e9cf 1b2338', 'f0cd84 1b2338 f8dfa8 fdf0cc a27a3c'),
   preset('forest', 'Forest at Midnight', 'Moss, fireflies and a red toadstool.',
     '0f1a17 0a1210 16261f 0b1512 2f4a3c 6fbf7f', 'e8f3e6 d6f0b8 a9c2ae 98b39e 8fe0cf e8c86a',
-    'a6d96a bde78b 0f1a12 21382d 2c4a3b e8f3e6 a6d96a f3dc8a 5b8a6c 8aa592', '5fae74 a6d96a ff9d85 f07f6a f79a88 8f3a2c',
+    'a6d96a', 'a6d96a bde78b 0f1a12 21382d 2c4a3b e8f3e6 f3dc8a 5b8a6c 8aa592', '5fae74 a6d96a ff9d85 f07f6a f79a88 8f3a2c',
     '14231c 07100c abc4b0 f2ecd0 234034 3f7f5a', 'efe8cb 1c2a20', 'f07f6a 1c1512 f79a88 ffbfae 93402f'),
   preset('ember', 'Ember Workshop', 'Soot, copper and glowing coal.',
     '1c1210 120b0a 291a16 150d0b 523329 e07a3c', 'f7e9dc ffcf9a cdb3a2 bda08e f5b98a ffc766',
-    'ff9a4a ffb273 1f100a 3c261f 4e3228 f7e9dc ff9a4a ffe09a 94604a ab8f7f', 'e0662f c3d67c ff8f80 ffc766 ffd68c 9a6a1f',
+    'ff9a4a', 'ff9a4a ffb273 1f100a 3c261f 4e3228 f7e9dc ffe09a 94604a ab8f7f', 'e0662f c3d67c ff8f80 ffc766 ffd68c 9a6a1f',
     '231613 0d0706 ccb2a1 fdebd3 3a241d a8552a', 'f9e6cb 2a1712', 'ff9a4a 2a1712 ffb273 ffcf9f 9c4a1c'),
   preset('lavender', 'Lavender Observatory', 'Dusk, soft violet and starlight.',
     '221f38 181629 2e2a4a 1c1a30 4e487a b9a3f5', 'f3efff d9c9ff c3bbe0 b1a8d3 a9d8ff ffd9a0',
-    'cdb8ff dccdff 211b38 423c69 524b80 f3efff cdb8ff ffe3b0 857bb8 a39bc6', 'a68cf0 b5e6c4 ffa9b8 ffb3d1 ffc8de 8f5577',
+    'cdb8ff', 'cdb8ff dccdff 211b38 423c69 524b80 f3efff ffe3b0 857bb8 a39bc6', 'a68cf0 b5e6c4 ffa9b8 ffb3d1 ffc8de 8f5577',
     '2a2644 131122 c3bbe0 fbf3ff 423c69 7d68c4', 'f1eafc 2b2447', 'ffd9a0 2b2447 ffe5bf fff3dc b07f4c'),
   preset('classic', 'Classic Pixel Arcade', 'A black cabinet with loud buttons.',
     '0c0c14 000000 15151f 000000 3c3c5a 3f7fff', 'ffffff ffe45c b9b9cc a5a5ba 4fd8ff ffe45c',
-    'ffe45c fff09a 101018 28283c 383855 ffffff ffe45c 4fd8ff 6b6b95 9292aa', '3f9bff 5fe07a ff8080 ff5a5a ff8080 8f1f2a',
+    'ffe45c', 'ffe45c fff09a 101018 28283c 383855 ffffff 4fd8ff 6b6b95 9292aa', '3f9bff 5fe07a ff8080 ff5a5a ff8080 8f1f2a',
     '101018 000000 b9b9cc ffffff 28283c 1f7a4a', 'ffffff 101018', 'ff5a5a 101018 ff8080 ffb0a8 8f1f2a')
 ];
 
@@ -112,19 +134,19 @@ const on = (sheet, min, back, ...fronts) => fronts.map((front) => {
   return { front: f.id, back: b.id, min, name: `${f.name} on ${b.name[0].toLowerCase()}${b.name.slice(1)}` };
 });
 const PAIRS = [
-  ...on('dashboard', 4.5, 'side', 'text', 'soft', 'faint', 'gold', 'tab'),
-  ...on('dashboard', 4.5, 'bg', 'text', 'soft', 'faint', 'gold', 'tab'),
-  ...on('dashboard', 4.5, 'card', 'text', 'heading', 'soft', 'faint', 'cyan', 'gold', 'green'),
-  ...on('dashboard', 4.5, 'well', 'text', 'soft', 'faint', 'gold', 'green', 'hint'),
+  ...on('dashboard', 4.5, 'side', 'text', 'soft', 'faint', 'gold', 'tab', 'tab-text'),
+  ...on('dashboard', 4.5, 'bg', 'text', 'soft', 'faint', 'gold', 'tab', 'tab-text'),
+  ...on('dashboard', 4.5, 'card', 'text', 'heading', 'soft', 'faint', 'done', 'cyan', 'link-hover', 'gold', 'green'),
+  ...on('dashboard', 4.5, 'well', 'text', 'soft', 'faint', 'done', 'gold', 'code', 'hint'), ...on('dashboard', 4.5, 'tab-hover', 'text'),
   ...on('dashboard', 4.5, 'raised', 'raised-text', 'text', 'soft', 'green', 'cyan', 'red'),
   ...on('dashboard', 4.5, 'raised-hover', 'raised-text'),
   ...on('dashboard', 4.5, 'main', 'main-text'), ...on('dashboard', 4.5, 'main-hover', 'main-text'),
   ...on('dashboard', 4.5, 'pink', 'main-text'), ...on('dashboard', 4.5, 'pink-hover', 'main-text'),
-  ...on('dashboard', 3, 'side', 'focus'), ...on('dashboard', 3, 'bg', 'focus'), ...on('dashboard', 3, 'card', 'focus', 'glow', 'red'),
-  ...on('dashboard', 3, 'well', 'progress', 'input-line', 'red'),
+  ...on('dashboard', 3, 'side', 'focus'), ...on('dashboard', 3, 'bg', 'focus'), ...on('dashboard', 3, 'card', 'focus', 'glow', 'trouble'),
+  ...on('dashboard', 3, 'well', 'progress', 'limit', 'input-line', 'red'),
   ...on('companion', 4.5, 'plum', 'muted'), ...on('companion', 4.5, 'raised', 'cream'), ...on('companion', 4.5, 'paper', 'paper-text'),
   ...on('companion', 4.5, 'gold', 'gold-text'), ...on('companion', 4.5, 'gold-hover', 'gold-text'),
-  ...on('companion', 3, 'plum', 'cream', 'gold'), ...on('companion', 3, 'on', 'cream'), ...on('companion', 3, 'drop', 'muted')
+  ...on('companion', 3, 'plum', 'cream', 'outline', 'gold'), ...on('companion', 3, 'on', 'cream'), ...on('companion', 3, 'off', 'knob')
 ];
 
 // '#abc', 'ABC' and ' #AABBCC ' all become '#aabbcc'. Everything that is not a plain color is null
@@ -143,9 +165,10 @@ function cleanPalette(raw) {
   try {
     if (!isObject(raw) || Object.keys(raw).length > MAX_KEYS || JSON.stringify(raw).length > MAX_FILE) return {};
     const out = {};
-    for (const { id, value } of TOKENS) {
-      const color = Object.hasOwn(raw, id) ? hex(raw[id]) : null;
-      if (color && color !== value) out[id] = color;
+    for (const { id, value, like } of TOKENS) {
+      const color = (Object.hasOwn(raw, id) ? hex(raw[id]) : null) || out[like];
+      // Next to a changed color its companion is always written down, also when it stays the original
+      if (color && (color !== value || out[like])) out[id] = color;
     }
     return out;
   } catch { return {}; } // something that can't even be read

@@ -10,6 +10,7 @@
   let shown = '';
   let mascot = null;
   let hero = null;
+  let look = window.Mascot.first; // what Smidge wears, null is the classic one
 
   const remember = () => vscode.setState(memory);
   function act(name, value) {
@@ -100,12 +101,14 @@
       const half = (y - 20) * 2.2, wide = Math.max(3, half / 2 - 3);
       r(color, mid - half + (half * lane) / 2 + 2, y, wide, y > 30 ? 3 : 2); r('#ffffff', mid - half + (half * lane) / 2 + 3, y, wide - 2, 1);
     });
-    const x = mid + 34, y = 21; // Smidge in his wizard hat
-    r('#5b2a9a', x + 3, y - 7, 6, 3); r('#ffc95c', x + 8, y - 8, 2); r('#7a35c0', x + 2, y - 4, 9, 3); r('#ffc95c', x + 1, y - 2, 11, 1); r('#7a35c0', x - 2, y - 1, 17, 2);
-    r('#2f56b8', x, y + 1, 13, 10); r('#5a82e4', x, y + 1, 13, 2); r('#1c367e', x, y + 10, 13, 1);
-    r('#2f56b8', x - 3, y + 1, 3, 2); r('#2f56b8', x + 13, y - 1, 3, 2); // both arms up
-    r('#170d2c', x + 3, y + 4, 1, 3); r('#170d2c', x + 9, y + 4, 1, 3); r('#170d2c', x + 5, y + 8, 3, 1); r('#ff9aa8', x + 1, y + 7, 2, 1); r('#ff9aa8', x + 10, y + 7, 2, 1);
-    r('#24449a', x + 2, y + 11, 3, 2); r('#24449a', x + 8, y + 11, 3, 2);
+    // Smidge in his wizard hat. Up here some of his own colors are a bit different, so he stands out from the road
+    const s = { body: '#2f56b8', light: '#5a82e4', low: '#1c367e', foot: '#24449a', cheek: '#ff9aa8', eye: '#170d2c', hat: '#7a35c0', hatDark: '#5b2a9a', band: '#ffc95c', ...window.Mascot.changed(look) };
+    const x = mid + 34, y = 21;
+    r(s.hatDark, x + 3, y - 7, 6, 3); r(s.band, x + 8, y - 8, 2); r(s.hat, x + 2, y - 4, 9, 3); r(s.band, x + 1, y - 2, 11, 1); r(s.hat, x - 2, y - 1, 17, 2);
+    r(s.body, x, y + 1, 13, 10); r(s.light, x, y + 1, 13, 2); r(s.low, x, y + 10, 13, 1);
+    r(s.body, x - 3, y + 1, 3, 2); r(s.body, x + 13, y - 1, 3, 2); // both arms up
+    r(s.eye, x + 3, y + 4, 1, 3); r(s.eye, x + 9, y + 4, 1, 3); r(s.eye, x + 5, y + 8, 3, 1); r(s.cheek, x + 1, y + 7, 2, 1); r(s.cheek, x + 10, y + 7, 2, 1);
+    r(s.foot, x + 2, y + 11, 3, 2); r(s.foot, x + 8, y + 11, 3, 2);
     return canvas;
   }
 
@@ -415,8 +418,9 @@
     const parts = [];
     if (lobby && arcade) {
       if (!hero) {
-        const canvas = el('canvas', { class: 'pixels stage', role: 'img', 'aria-label': 'Smidge, a small dark blue creature in a wizard hat' });
+        const canvas = el('canvas', { class: 'pixels stage', role: 'img', 'aria-label': 'Smidge, a small square creature in a wizard hat' });
         mascot = new window.Mascot(canvas);
+        mascot.setLook(look);
         hero = { canvas };
       }
       parts.push(el('header', { class: 'hero' }, hero.canvas, el('div', null, el('div', { class: 'top' }, title()), level(state),
@@ -450,6 +454,10 @@
     if (data.type === 'state') {
       state = data.state;
       render();
+    } else if (data.type === 'look') {
+      look = data.look;
+      mascot?.setLook(look);
+      app.querySelector('.poster canvas')?.replaceWith(poster()); // the first picture in that button
     } else if (data.type === 'react' && mascot) {
       mascot.react(data.kind);
     }

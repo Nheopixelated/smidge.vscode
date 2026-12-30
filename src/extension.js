@@ -51,7 +51,7 @@ function activate(context) {
   const festival = new Festival(context, () => { clearTimeout(festivalTimer); festivalTimer = setTimeout(() => refresh(), 400); });
   festival.showFocus(false); // after a restart the window is a normal one
   disposables.push({ dispose: () => clearTimeout(festivalTimer) });
-  const studio = new Studio(context, () => recolor()); // Theme Studio: the colors of these panels
+  const studio = new Studio(context, () => recolor(), () => levelFor(save.read().xp).level); // Theme Studio: the colors of these panels, and what Smidge wears
   const hub = new Hub(context, { trusted: () => vscode.workspace.isTrusted, folders, colors: studio }); // Agent Hub: AI tools on this computer
 
   // ---------- Panels ----------
@@ -64,6 +64,7 @@ function activate(context) {
   const redraws = new Set();
   const recolor = () => {
     send(studio.message);
+    send(studio.lookMessage);
     hub.recolor();
     for (const redraw of redraws) redraw();
   };
@@ -83,7 +84,7 @@ function activate(context) {
 ${(place === 'mascot' ? ['look.css', 'companion.css'] : ['arcade.css']).map((s) => `<link rel="stylesheet" href="${media(s)}">`).join('\n')}
 ${colors && `<style nonce="${nonce}" id="first-colors">${colors}</style>\n`}<title>smidge.vscode</title>
 </head>
-<body data-place="${place}">
+<body data-place="${place}"${studio.lookTag}>
 <main id="app"></main>
 ${scripts}
 </body>
@@ -95,11 +96,11 @@ ${scripts}
     seen.set(place, () => panel.visible);
     let drawn;
     const draw = () => {
-      drawn = JSON.stringify(studio.palette);
+      drawn = studio.worn;
       webview.html = html(webview, place);
     };
     // A hidden panel is built again from its page when it comes back
-    const redraw = () => { if (!panel.visible && drawn !== JSON.stringify(studio.palette)) draw(); };
+    const redraw = () => { if (!panel.visible && drawn !== studio.worn) draw(); };
     redraws.add(redraw);
     (panel.onDidChangeVisibility ?? panel.onDidChangeViewState)?.(() => {
       redraw();
@@ -110,6 +111,7 @@ ${scripts}
       if (msg?.type === 'ready') {
         views.set(place, webview);
         webview.postMessage(studio.message);
+        webview.postMessage(studio.lookMessage);
         webview.postMessage({ type: 'state', state: snapshot() });
         countSoon();
         lookForNewer();

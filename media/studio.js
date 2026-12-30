@@ -15,6 +15,8 @@
   const byId = new Map();
   const rows = new Map(); // color id -> the parts of its row
   const boards = {}; // sheet -> its preview
+  let model = null; // Smidge in the preview
+  let flip = null; // turns the switch in the preview on or off
 
   // ---------- Small helpers ----------
   function el(tag, props, ...children) {
@@ -48,6 +50,8 @@
   }
 
   const now = (id) => colors[id] || byId.get(id).value;
+  // Every color, also the unchanged ones. A color without a word of its own would take the one of its parent over there
+  const all = () => Object.fromEntries(tokens.map((t) => [t.id, now(t.id)]));
   const text = (palette) => tokens.map((t) => palette[t.id] || t.value).join();
   const unsaved = () => text(colors) !== text(saved);
 
@@ -86,7 +90,7 @@
   function sendDraft() {
     clearTimeout(waiting);
     waiting = null;
-    send('draft', { colors });
+    send('draft', { colors: all() });
   }
   function changed() {
     say('');
@@ -194,10 +198,11 @@
       return d('well', el('div', { class: 'bar' }, fill));
     };
     const file = (kind, id, name, when) => el('li', { class: 'item' }, d(id, el('span', { class: `tag ${kind}` }, kind)), el('span', { class: 'grow' }, button('cyan', name, 'link')), d('faint', el('span', { class: 'when' }, when)));
-    const trophy = (kind, name, how) => d('well', el('div', { class: `trophy ${kind}` }, cup(), el('div', null, d(kind ? 'faint' : 'text', el('b', null, name)), d('faint', el('div', { class: 'when' }, how)))));
+    const trophy = (kind, name, how) => d('well', el('div', { class: `trophy ${kind}` }, cup(), el('div', null, d(kind ? 'done' : 'text', el('b', null, name)), d('faint', el('div', { class: 'when' }, how)))));
+    const topic = (title) => el('details', null, quiet(el('summary', null, title)));
     const quest = (id, title, done) => el('li', { class: 'item' },
       d('green', quiet(el('input', { type: 'checkbox', checked: done }))),
-      el('div', { class: 'grow' }, d(done ? 'faint' : 'text', el('span', { class: done && 'done' }, title)),
+      el('div', { class: 'grow' }, d(done ? 'done' : 'text', el('span', { class: done && 'done' }, title)),
         el('div', { class: 'under' }, d('gold', el('span', { class: 'xp' }, '25 XP')), !done && button('cyan', 'Ask Claude', 'link'))));
     return [
       d('side', el('div', { class: 'page', 'data-place': 'dashboard' }, el('div', { id: 'app' },
@@ -205,7 +210,7 @@
         el('div', { class: 'level' },
           el('div', { class: 'names' }, el('span', null, d('gold', el('b', null, 'Level 4')), ' Apprentice'), d('soft', el('span', { class: 'soft' }, '65 / 100 XP'))),
           bar('progress', '', 65)),
-        d('line', el('div', { class: 'tabs' }, d('tab', quiet(el('button', { 'aria-selected': 'true' }, 'Now'))), button('soft', 'Quests'), button('soft', 'Help'))),
+        d('tabs-line', el('div', { class: 'tabs' }, d('tab', quiet(el('button', { 'aria-selected': 'true' }, 'Now'))), button('tab-text', 'Quests'), button('tab-text', 'Help'))),
         el('div', { class: 'cards' },
           card('glow', 'glow', 'What should I do next?', d('text', el('p', null, 'Run your project and see how it looks.')),
             d('soft', el('p', { class: 'soft' }, 'This card is highlighted.')),
@@ -214,9 +219,10 @@
             el('ul', { class: 'list' }, quest('a', 'Make a button', false), quest('b', 'Pick a color', true)),
             d('hint', quiet(el('input', { type: 'text', placeholder: 'Or write your own quest', readonly: true })))),
           card('card', '', 'What changed?', el('ul', { class: 'list' }, file('new', 'green', 'index.html', 'just now'), file('edited', 'cyan', 'style.css', '3 min ago'))),
-          card('red', 'trouble', 'What went wrong?', el('p', null, 'This command had a problem: ', d('green', el('code', null, 'npm run dev'))),
+          card('trouble', 'trouble', 'What went wrong?', el('p', null, 'This command had a problem: ', d('code', el('code', null, 'npm run dev'))),
             el('div', { class: 'meter' }, el('div', { class: 'names' }, el('b', null, 'Claude, this week'), el('span', null, '92% used')), bar('red', 'high', 92)),
-            el('div', { class: 'meter' }, bar('gold', 'warm', 78)), el('div', { class: 'meter' }, bar('green', '', 40))),
+            el('div', { class: 'meter' }, bar('gold', 'warm', 78)), el('div', { class: 'meter' }, bar('limit', '', 40))),
+          card('card', '', 'Get help', topic('Your first steps'), d('divider', topic('What the colors mean'))),
           el('div', { class: 'trophies' }, trophy('', 'First Token', 'Finish a quest (done)'), trophy('locked', 'Boss Buster', 'Beat a boss')))))),
       d('bg', el('div', { class: 'page', 'data-place': 'lobby' }, el('div', { id: 'app' },
         el('div', { class: 'row' }, button('pink', 'SMASH!', 'smash'), d('soft', el('span', { class: 'soft' }, 'in the big Lobby tab'))))))
@@ -237,15 +243,19 @@
   function companionBoard() {
     const c = (id, node) => spot(`companion.${id}`, node);
     const canvas = el('canvas', { class: 'pixels' });
-    const stage = c('drop', el('div', { class: 'stage' }, canvas));
+    const stage = c('stage-line', el('div', { class: 'stage' }, canvas));
+    let light;
     const talk = el('div', { class: 'talk' }, c('paper', el('p', { class: 'speech' }, c('paper-text', el('span', null, 'Hello! Do I look good in this color?')))));
-    const toggle = c('muted', quiet(el('button', { class: 'quiet', id: 'motion', role: 'switch', 'aria-checked': 'true', onclick: (e) => {
-      const button = e.currentTarget; // try both sides of the switch
-      button.setAttribute('aria-checked', String(button.getAttribute('aria-checked') !== 'true'));
-    } }, c('on', el('span', { class: 'switch' })), 'Animations')));
+    const toggle = c('muted', quiet(el('button', { class: 'quiet', id: 'motion', role: 'switch', 'aria-checked': 'true', onclick: () => flip(toggle.getAttribute('aria-checked') !== 'true') }, // try both sides
+      light = c('on', el('span', { class: 'switch' })), 'Animations')));
+    flip = (on) => {
+      toggle.setAttribute('aria-checked', String(on));
+      c(on ? 'on' : 'off', light);
+    };
     const panel = c('plum', el('div', { class: 'page' }, stage, talk,
       el('div', { class: 'buttons' }, c('gold', quiet(el('button', { class: 'smash' }, hammer(), 'SMASH!'))), toggle)));
-    new window.Mascot(canvas).setAnimate(false); // a still picture: here you look at colors
+    model = new window.Mascot(canvas); // he wears what he wears in the panels
+    model.setAnimate(false); // a still picture: here you look at colors
     // The same sum as in companion.js: the picture fills the panel, every square of it is a whole number of pixels
     new ResizeObserver(([{ contentRect: { width } }]) => {
       if (!width) return;
@@ -299,7 +309,7 @@
       el('header', { class: 'top' },
         el('div', null, el('h1', null, 'Theme Studio'),
           el('p', { class: 'help' }, "Change the colors of smidge.vscode's dashboard, the Lobby and Smidge's panel. VS Code itself and the game keep their colors.")),
-        el('div', { class: 'tools' }, act('import'), act('export', () => ({ colors })), page.reset)),
+        el('div', { class: 'tools' }, act('import'), act('export', () => ({ colors: all() })), page.reset)),
       el('p', { class: 'contrast-note' }, 'VS Code uses a high contrast theme now. smidge.vscode then shows its own high contrast colors. Yours come back with a normal theme.'),
       el('section', { class: 'presets', 'aria-labelledby': 'ready' }, el('h2', { id: 'ready' }, 'Ready palettes'), el('div', { class: 'shelf' }, page.presets.map((x) => x.node))),
       el('div', { class: 'bench' },
@@ -324,13 +334,24 @@
     }
   }
   // Moves the preview until you can see where a color is used. A color for "under the mouse" shows the button that way for as long as you are at it
-  const HOVER = { 'dashboard.main-hover': 'dashboard.main', 'dashboard.raised-hover': 'dashboard.raised', 'dashboard.pink-hover': 'dashboard.pink', 'companion.raised': 'companion.muted', 'companion.gold-hover': 'companion.gold' };
+  const HOVER = {
+    'dashboard.main-hover': 'dashboard.main', 'dashboard.raised-hover': 'dashboard.raised', 'dashboard.hover-line': 'dashboard.raised', 'dashboard.pink-hover': 'dashboard.pink',
+    'dashboard.link-hover': 'dashboard.cyan', 'dashboard.tab-hover': 'dashboard.tab-text', 'companion.raised': 'companion.muted', 'companion.gold-hover': 'companion.gold'
+  };
+  // Parts without a place of their own in the preview are shown by the thing they belong to
+  const NEAR = {
+    ...HOVER, 'dashboard.button-line': 'dashboard.raised', 'dashboard.raised-text': 'dashboard.raised', 'dashboard.main-text': 'dashboard.main', 'dashboard.pink-shadow': 'dashboard.pink',
+    'dashboard.line': 'dashboard.card', 'dashboard.input-line': 'dashboard.hint', 'companion.drop': 'companion.paper', 'companion.cream': 'companion.on', 'companion.knob': 'companion.off',
+    'companion.outline': 'companion.gold', 'companion.gold-text': 'companion.gold', 'companion.gold-light': 'companion.gold', 'companion.gold-edge': 'companion.gold'
+  };
   function showPart(id) {
     for (const host of Object.values(boards)) {
       for (const n of host.shadowRoot.querySelectorAll('button[data-color]')) n.classList.toggle('show-hover', n.dataset.color === HOVER[id]);
     }
+    if (['companion.on', 'companion.cream', 'companion.off', 'companion.knob'].includes(id)) flip(id === 'companion.on' || id === 'companion.cream');
+    boards.companion.shadowRoot.querySelector('.smash').classList.toggle('show-focus', id === 'companion.outline');
     const frame = page.preview.getBoundingClientRect();
-    const spots = [...boards[byId.get(id).sheet].shadowRoot.querySelectorAll('[data-color]')].filter((n) => n.dataset.color === (HOVER[id] || id)).map((n) => n.getBoundingClientRect());
+    const spots = [...boards[byId.get(id).sheet].shadowRoot.querySelectorAll('[data-color]')].filter((n) => n.dataset.color === (NEAR[id] || id)).map((n) => n.getBoundingClientRect());
     if (!spots.length || spots.some((s) => s.top < frame.bottom - 20 && s.bottom > frame.top + 20)) return;
     page.preview.scrollTop += spots[0].top - frame.top - frame.height / 3;
   }
@@ -345,7 +366,7 @@
   function save() {
     if (!unsaved()) return;
     sendDraft();
-    send('save', { colors });
+    send('save', { colors: all() });
   }
 
   // ---------- Bringing everything up to date ----------
@@ -409,6 +430,7 @@
     const untouched = first || !unsaved();
     const { result } = data;
     saved = data.palette;
+    model.setLook(data.smidge.worn);
     if (first) colors = { ...(data.draft || saved) };
     else if (result?.ok && result.do === 'import') wear(result.colors);
     else if (untouched || (result?.ok && result.do === 'reset')) colors = { ...saved };

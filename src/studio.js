@@ -1,33 +1,47 @@
-// Theme Studio: a tab where you choose the colors of smidge.vscode's own panels. The page only makes proposals:
-// every color is checked here again (src/palette.js) before it is kept, shown or written to a file.
+// Theme Studio: a tab where you choose the colors of smidge.vscode's own panels and what Smidge wears. The page only makes proposals:
+// every color is checked here again (src/palette.js, src/smidge-look.js) before it is kept, shown or written to a file.
 const vscode = require('vscode');
 const crypto = require('crypto');
 const os = require('os');
 const path = require('path');
 const { KEY, MAX_FILE, TOKENS, PRESETS, PAIRS, cleanPalette, checkPalette, varsFor, openFile, writeFile } = require('./palette');
+const smidge = require('./smidge-look');
 
 const FILE_TYPE = { 'smidge.vscode colors': ['json'] };
 const same = (a, b) => JSON.stringify(cleanPalette(a)) === JSON.stringify(cleanPalette(b));
 
 class Studio {
-  constructor(context, onChange) {
+  // level: tells your XP level, because some looks open later
+  constructor(context, onChange, level = () => 1) {
     this.context = context;
     this.onChange = onChange;
+    this.level = level;
     this.panel = null;
     this.draft = null; // colors you have not saved yet. Kept until VS Code closes, also when you close the tab
     this.turn = null; // what is going on now: saving, a question or a file window
-    this.next = null; // the newest save that came in meanwhile
-    this.known = JSON.stringify(this.palette);
+    this.next = new Map(); // the newest save and the newest look that came in meanwhile
+    this.known = this.worn;
   }
 
   get palette() { return cleanPalette(this.context.globalState.get(KEY)); }
+  get look() { return smidge.cleanLook(this.context.globalState.get(smidge.KEY)); }
+
+  // Everything the panels show, as one text. Another text means they have to be painted again
+  get worn() { return JSON.stringify([this.palette, smidge.wornLook(this.look)]); }
 
   // What the panels need to paint themselves
   get message() { return { type: 'palette', dashboard: varsFor('dashboard', this.palette), companion: varsFor('companion', this.palette) }; }
+  get lookMessage() { return { type: 'look', look: smidge.wornLook(this.look) }; }
 
-  // Another window may have saved a palette
+  // The same look for the first picture of a page: something to put in its body tag, or nothing for the classic Smidge
+  get lookTag() {
+    const look = smidge.wornLook(this.look);
+    return look ? ` data-smidge="${JSON.stringify(look).replace(/"/g, '&quot;')}"` : '';
+  }
+
+  // Another window may have saved a palette or a look
   lookAgain() {
-    const now = JSON.stringify(this.palette);
+    const now = this.worn;
     if (now === this.known) return;
     this.known = now;
     this.tell();
@@ -65,7 +79,9 @@ class Studio {
 
   tell(result) {
     this.panel?.webview.postMessage({
-      type: 'studio-state', palette: this.palette, draft: this.draft, tokens: TOKENS, presets: PRESETS, pairs: PAIRS, ...(result && { result })
+      type: 'studio-state', palette: this.palette, draft: this.draft, tokens: TOKENS, presets: PRESETS, pairs: PAIRS,
+      smidge: { look: this.look, worn: smidge.wornLook(this.look), parts: smidge.PARTS, looks: smidge.LOOKS, patterns: smidge.PATTERNS, level: this.level() },
+      ...(result && { result })
     });
   }
 
@@ -77,14 +93,14 @@ class Studio {
       if (colors) this.draft = same(colors, this.palette) ? null : colors;
       return;
     }
-    if (!['save', 'reset', 'export', 'import'].includes(msg.do)) return;
-    if (this.turn) { // one at a time. Of the saves that wait, only the last one counts
-      if (msg.do === 'save') this.next = msg;
+    if (!['save', 'reset', 'export', 'import', 'look'].includes(msg.do)) return;
+    if (this.turn) { // one at a time. Of the saves that wait, only the last one counts, and the same for the looks
+      if (msg.do === 'save' || msg.do === 'look') this.next.set(msg.do, msg);
       return this.turn;
     }
     this.turn = (async () => {
-      for (let now = msg; now; now = this.next) {
-        this.next = null;
+      for (let now = msg; now; [now] = this.next.values()) {
+        this.next.delete(now.do);
         await this.work(now);
       }
     })().finally(() => { this.turn = null; });
@@ -92,7 +108,7 @@ class Studio {
   }
 
   async work(msg) {
-    const jobs = { save: () => this.save(msg.colors), reset: () => this.reset(), export: () => this.exportFile(msg.colors, msg.name), import: () => this.importFile() };
+    const jobs = { save: () => this.save(msg.colors), look: () => this.wear(msg.look), reset: () => this.reset(), export: () => this.exportFile(msg.colors, msg.name), import: () => this.importFile() };
     let result;
     try {
       result = await jobs[msg.do]();
@@ -119,9 +135,32 @@ class Studio {
       return { ok: false, text: 'VS Code could not save your colors. They are still here, so you can try again.' };
     }
     if (this.draft && same(this.draft, next)) this.draft = null; // you may have changed something in the meantime
-    this.known = JSON.stringify(this.palette);
+    this.known = this.worn;
     this.onChange();
     return { ok: true, text: empty ? 'Saved. The original colors are back.' : 'Saved. smidge.vscode wears your colors now.' };
+  }
+
+  // What Smidge wears. The page shows a lock too, but this is the place that counts
+  async wear(raw) {
+    const before = this.look;
+    const next = smidge.checkLook(raw, raw?.base === before.base ? Infinity : this.level()); // what he wears already may stay
+    if (!next) {
+      const later = smidge.checkLook(raw, Infinity) && smidge.LOOKS.find((x) => x.id === raw.base);
+      return { ok: false, text: later ? `${later.name} opens at level ${later.level}.` : 'That look could not be read, so nothing was changed.' };
+    }
+    const same = () => JSON.stringify(this.look) === JSON.stringify(next);
+    try {
+      const plain = JSON.stringify(next) === JSON.stringify(smidge.cleanLook({}));
+      await this.context.globalState.update(smidge.KEY, plain ? undefined : next);
+      if (!same()) throw new Error('the look did not arrive');
+    } catch (error) {
+      console.error('Theme Studio could not save the look:', error);
+      if (JSON.stringify(this.look) !== JSON.stringify(before)) await Promise.resolve(this.context.globalState.update(smidge.KEY, before)).catch(() => {});
+      return { ok: false, text: 'VS Code could not save the look. Smidge wears what he wore before, so you can try again.' };
+    }
+    this.known = this.worn;
+    this.onChange();
+    return { ok: true, text: 'Saved. Smidge wears it now.' };
   }
 
   async reset() {
@@ -178,7 +217,7 @@ class Studio {
 ${['look.css', 'studio.css'].map((s) => `<link rel="stylesheet" href="${media(s)}">`).join('\n')}
 <title>Theme Studio</title>
 </head>
-<body data-place="studio" data-arcade="${media('arcade.css')}" data-look="${media('look.css')}" data-companion="${media('companion.css')}">
+<body data-place="studio" data-arcade="${media('arcade.css')}" data-look="${media('look.css')}" data-companion="${media('companion.css')}"${this.lookTag}>
 <main id="app"></main>
 ${['font.js', 'mascot.js', 'palette.js', 'studio.js'].map((s) => `<script nonce="${nonce}" src="${media(s)}"></script>`).join('\n')}
 </body>

@@ -4,8 +4,10 @@
   const NAMES = {
     dashboard: ['--side', '--bg', '--panel', '--well', '--line', '--purple', '--text', '--heading', '--soft', '--faint', '--cyan', '--gold',
       '--main', '--main-hover', '--on-main', '--raised', '--raised-hover', '--on-raised', '--tab', '--focus', '--input-line', '--hint',
-      '--progress', '--green', '--red', '--pink', '--pink-hover', '--pink-shadow'],
-    companion: ['--plum', '--drop', '--muted', '--cream', '--raised', '--on', '--paper', '--paper-ink', '--gold', '--ink', '--gold-hover', '--gold-light', '--gold-edge']
+      '--progress', '--green', '--red', '--pink', '--pink-hover', '--pink-shadow',
+      '--button-line', '--hover-line', '--link-hover', '--code-text', '--trouble', '--tab-text', '--tab-hover', '--tabs-line', '--divider', '--done', '--limit'],
+    companion: ['--plum', '--drop', '--muted', '--cream', '--raised', '--on', '--paper', '--paper-ink', '--gold', '--ink', '--gold-hover', '--gold-light', '--gold-edge',
+      '--off', '--knob', '--stage-line', '--outline']
   };
   // A color that is not in the list goes back to the original
   function paint(node, sheet, colors) {

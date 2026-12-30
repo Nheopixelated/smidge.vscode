@@ -1,6 +1,6 @@
 /* ---------- The mascot panel (colors and buttons come from look.css) ---------- */
 body { overflow-x: hidden; }
-.stage { overflow: hidden; background: var(--night); border-bottom: var(--px) solid var(--drop); }
+.stage { overflow: hidden; background: var(--night); border-bottom: var(--px) solid var(--stage-line); }
 
 /* His words: cream paper, with a tail that points up to his feet. The height never changes, so nothing jumps. */
 .talk { position: relative; max-width: 440px; margin: 6px auto 0; padding: 0 12px; }
@@ -37,8 +37,8 @@ body { overflow-x: hidden; }
 }
 
 #motion { display: flex; align-items: center; gap: 9px; min-height: 28px; margin-top: 6px; padding: 2px 9px 3px; }
-.switch { position: relative; width: 27px; height: 15px; background: var(--drop); }
-.switch::before { content: ''; position: absolute; left: 3px; top: 3px; width: 9px; height: 9px; background: var(--muted); }
+.switch { position: relative; width: 27px; height: 15px; background: var(--off); }
+.switch::before { content: ''; position: absolute; left: 3px; top: 3px; width: 9px; height: 9px; background: var(--knob); }
 #motion[aria-checked="true"] .switch { background: var(--on); }
 #motion[aria-checked="true"] .switch::before { left: 15px; background: var(--cream); }
 
