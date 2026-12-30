@@ -3,9 +3,9 @@
 // nobody loses a color, and the page is never believed. The sums behind it (src/workbench.js) have their own tests in studio.js.
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('fs');
 const path = require('path');
-const { ROOT, checkPage, temp, withArcade } = require('./fake-vscode');
+const { ROOT, checkPage, temp } = require('./fake-vscode');
+const { STUDIO, atLevel, moment, nothing, studio } = require('./fakes/studio');
 const P = require(path.join(ROOT, 'src', 'palette'));
 const W = require(path.join(ROOT, 'src', 'workbench'));
 const L = require(path.join(ROOT, 'src', 'smidge-look'));
@@ -15,50 +15,16 @@ try { S = require(path.join(ROOT, 'media', 'shades.js')); } catch (error) { test
 const go = S ? test : test.skip;
 const text = (x) => JSON.stringify(x);
 const copy = (x) => (x === undefined ? undefined : JSON.parse(text(x)));
-const STUDIO = 'cursedArcade.themeStudio', SETTING = 'workbench.colorCustomizations', THEME = 'workbench.colorTheme', CHOICES = 'vscodeChoices', BACKUP = 'vscodeColors', BEFORE = 'themeBefore';
+const SETTING = 'workbench.colorCustomizations', THEME = 'workbench.colorTheme', CHOICES = 'vscodeChoices', BACKUP = 'vscodeColors', BEFORE = 'themeBefore';
 const NIGHT = '[Night Owl]';
 // Somebody who already has settings of his own, also some of the colors that Theme Studio changes
 const MINE = () => ({ 'editor.fontSize': 13, [THEME]: 'Night Owl', [SETTING]: { 'my.own.idea': '#123', '[Monokai]': { 'editor.background': '#272822' }, [NIGHT]: { 'sideBar.background': '#222222', 'tab.activeBackground': 'default' } } });
 const PICK = { 'editor.background': '#0b0914', 'statusBar.background': '#a855f7' };
 const more = (chosen) => S.follow(chosen, W.COLORS); // the shades that come along
-const atLevel = (level) => { const storage = temp(); fs.writeFileSync(path.join(storage, 'save.json'), text({ version: 1, xp: 50 * level * (level - 1) })); return storage; };
 const locked = () => L.LOOKS.filter((x) => x.level > 1);
 const gold = 'dashboard.gold';
 
-// ---------- One Theme Studio in one VS Code ----------
-const moment = async (n = 4) => { for (let i = 0; i < n; i++) await new Promise((r) => setImmediate(r)); };
-const kindOf = (q) => ['info', 'warning', 'error'].includes(q.kind) && q.options.modal === true;
-function helpers(world) {
-  const all = {
-    world, settings: world.settings.store, memory: world.memory, log: world.log,
-    get panel() { return world.panels.filter((x) => x.type === STUDIO).at(-1); },
-    get state() { return all.panel.webview.heard.filter((m) => m.type === 'studio-state').at(-1); },
-    get result() { return all.panel.webview.heard.filter((m) => m.result).at(-1)?.result; },
-    get questions() { return world.log.asked.filter(kindOf); },
-    open: async () => { await world.commands[STUDIO](); await all.say('ready'); return all; },
-    say: (what, rest = {}) => all.panel.webview.say({ type: 'studio', do: what, ...rest }),
-    async apply(colors, scope = 'user', answer = (q) => q.buttons.at(-1)) { world.answer = answer; await all.say('apply', { colors, scope }); return all.result; },
-    async restore(scope = 'user', answer = (q) => q.buttons[0]) { world.answer = answer; await all.say('restore', { scope }); return all.result; },
-    async click(name, value) { all.board ??= await world.side('dashboard'); await all.board.say({ type: 'do', name, value }); await moment(); return all.themes; },
-    // It comes as a message of its own, because it only changes now and then
-    get themes() { const { type, ...rest } = all.board.heard.filter((m) => m.type === 'themes').at(-1); return rest; },
-    // Everything that stays when VS Code closes: both settings files, both memories and the names of the files
-    photo: () => text([world.settings.store, world.memory, world.workspace, fs.readdirSync(world.storage, { recursive: true }).map(String).sort()]),
-    // How often something was written, so also "written and put back" is seen
-    writes: () => [world.log.config.length, world.log.kept.length, world.log.written.length]
-  };
-  return all;
-}
-const studio = (options, run) => withArcade(options, async (world) => { const s = helpers(world); await moment(); await s.open(); await moment(); return run(s, world); });
 const page = (title, options, run) => go(title, () => studio(options(), run));
-// Runs something, and nothing at all may be different afterwards
-async function nothing(s, job, what) {
-  const [photo, writes] = [s.photo(), text(s.writes())];
-  await job();
-  await moment();
-  assert.equal(s.photo(), photo, `${what}: something changed`);
-  assert.equal(text(s.writes()), writes, `${what}: something was written`);
-}
 
 // ---------- What the page gets ----------
 page('the page is safe, and all its files are there', () => ({}), (s) => {

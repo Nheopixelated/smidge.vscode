@@ -7,6 +7,7 @@ const FILES = [ // the slowest first
   'look', // The looks of Smidge, and the longer list of panel colors
   'studio', // The colors of VS Code itself
   'studio-page', // Theme Studio and the colors of VS Code itself, and the themes on the dashboard
+  'studio-themes', // Whole themes: use, back, your own list, files, and what happens when saving fails
   'package', // Packing, and looking into the package
   'themes', // The nine ready themes, your own ones, and theme files
   'theme', // Theme Studio

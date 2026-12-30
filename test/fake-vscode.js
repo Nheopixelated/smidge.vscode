@@ -117,8 +117,8 @@ function fakeSettings({ store, world, log, folders }) {
 // settings: { user, project }, see above. kind: 1 light, 2 dark, 3 high contrast, 4 light high contrast.
 // roots: the open folders. trusted: whether you trust them. world.run answers commands of VS Code, and world.known lists them.
 function fakeVscode({ memory = {}, workspace = {}, project = temp(), roots = [project], trusted = true, storage = temp(), values = {}, extensions = {}, settings: store = {}, kind = 2 } = {}) {
-  const log = { config: [], ran: [], asked: [], kept: [], opened: [], errors: [], terminals: [], written: [], copied: [], pasted: 0 };
-  const world = { kind, life: Infinity, memory, workspace, run: null, known: null, project, storage, log, panels: [], views: {}, commands: {}, files: {}, answer: () => undefined, pick: undefined, broken: false, clipboard: '', noClipboard: false };
+  const log = { config: [], ran: [], asked: [], kept: [], opened: [], errors: [], terminals: [], written: [], copied: [], pasted: 0, dialogs: [] };
+  const world = { kind, life: Infinity, memory, workspace, run: null, known: null, project, storage, log, panels: [], views: {}, commands: {}, files: {}, answer: () => undefined, pick: undefined, broken: false, clipboard: '', noClipboard: false, refuse: null }; // refuse: (key, box) => true when only this one can't be kept
   const clip = () => { if (world.noClipboard) throw new Error('the clipboard is in use'); };
   // Before every write. world.delay can make it wait, and after world.life writes VS Code was closed in the middle of something
   world.alive = async () => { await world.delay?.(); if (world.life-- <= 0) await new Promise(() => {}); };
@@ -189,13 +189,13 @@ function fakeVscode({ memory = {}, workspace = {}, project = temp(), roots = [pr
       showWorkspaceFolderPick: async (options = {}) => { const question = { kind: 'folder', message: options.placeHolder, options, buttons: world.vscode.workspace.workspaceFolders }; log.asked.push(question); return world.answer(question); },
       createTerminal: (options) => { const terminal = { options, said: [], shown: 0, closed: false, show() { terminal.shown++; }, sendText(...x) { terminal.said.push(x); }, dispose() { terminal.closed = true; } }; log.terminals.push(terminal); return terminal; },
       createOutputChannel: () => { const write = (...x) => { log.errors.push(x.map(String).join(' ')); }; return having({ append: write, appendLine: write, info: write, warn: write, error: write, debug: write, trace: write, dispose() {} }); },
-      showSaveDialog: async () => world.pick && uri(world.pick), showOpenDialog: async () => world.pick && [uri(world.pick)]
+      showSaveDialog: async (options) => { log.dialogs.push(options); return world.pick && uri(world.pick); }, showOpenDialog: async (options) => { log.dialogs.push(options); return world.pick && [uri(world.pick)]; }
     })
   });
   const box = (name, memory) => ({
     get: (k, d) => (Object.hasOwn(memory, k) ? structuredClone(memory[k]) : d), keys: () => Object.keys(memory), setKeysForSync() {},
     update: async (k, v) => {
-      if (world.broken) throw new Error('disk full');
+      if (world.broken || world.refuse?.(k, name)) throw new Error('disk full');
       await world.alive();
       log.kept.push([name, k]);
       if (v === undefined) delete memory[k];
