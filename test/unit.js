@@ -1,5 +1,28 @@
-// Quick tests for the parts that don't need a VS Code window.
-const { test } = require('node:test');
+// Runs all tests of the add-on:   node test/unit.js
+// The tests in this file are the quick ones for the parts that don't need a VS Code window. The others are in the files below.
+const { test, run } = require('node:test');
+const FILES = [ // the slowest first
+  'agents', // Agent Hub
+  'focus', // Festival Focus Mode
+  'look', // The looks of Smidge, and the longer list of panel colors
+  'studio', // The colors of VS Code itself
+  'studio-page', // Theme Studio and the colors of VS Code itself, and the themes on the dashboard
+  'package', // Packing, and looking into the package
+  'themes', // The nine ready themes, your own ones, and theme files
+  'theme', // Theme Studio
+  'checkup', // The list that says what is fine
+  'others' // Computers that are not like ours: links, read-only files, no Claude Code, another name for Python
+];
+const HERE = '--only-this-file';
+// Most of the time goes into waiting, so the files run beside each other, each in a process of its own.
+// Not inside VS Code's own Node (tools/build.ps1): starting that program again could open real windows. There, and in "node --test", all of them run right here.
+if (!process.versions.electron && !process.env.NODE_TEST_CONTEXT && !process.argv.includes(HERE)) {
+  const { spec } = require('node:test/reporters');
+  run({ files: [FILES[0], 'unit', ...FILES.slice(1)].map((name) => require('path').join(__dirname, `${name}.js`)), concurrency: 4, argv: [HERE] })
+    .on('test:fail', () => { process.exitCode = 1; })
+    .compose(spec).pipe(process.stdout);
+  return;
+}
 const assert = require('node:assert/strict');
 const fs = require('fs');
 const os = require('os');
@@ -692,10 +715,9 @@ test('the packed game is complete', () => {
   assert.ok(!page.includes('type="module"'), 'module scripts do not run from a file');
 });
 
-const licence = path.join(__dirname, '..', 'smidge-festival', 'node_modules', 'three', 'LICENSE');
 const songFolder = path.join(__dirname, '..', 'media', 'festival', 'songs');
 for (const full of [false, true]) {
-  const skip = (!fs.existsSync(licence) && 'npm install has not run in smidge-festival') || (full && !fs.existsSync(songFolder) && 'the game was built without recordings');
+  const skip = full && !fs.existsSync(songFolder) && 'the game was built without recordings';
   test(`the game packs into one file for friends (${full ? 'all songs' : 'small'})`, { skip }, () => {
     const file = path.join(temp(), 'game.html');
     const run = spawnSync(process.execPath, [path.join(__dirname, '..', 'tools', 'share-game.js'), file, ...(full ? ['--full'] : [])], { encoding: 'utf8', env: { ...process.env, ELECTRON_RUN_AS_NODE: '1' } });
@@ -714,6 +736,7 @@ for (const full of [false, true]) {
     assert.equal(scripts[0].includes('__FESTIVAL_SMALL__ = true'), !full);
     assert.doesNotMatch(outside, /<link|<script[^>]+src|festival\.(js|css)|url\((?!['"]?data:)/i);
     assert.equal(outside.match(/Permission is hereby granted/g).length, 4);
+    assert.match(outside, /Copyright \(c\) 2024, Mapbox/, 'three has Earcut inside');
     assert.equal(outside.includes('creativecommons.org/licenses/by/4.0'), full, 'recordings must come with their credit');
     assert.equal(outside.match(/-->/g).length, 1);
   });
@@ -822,12 +845,4 @@ test('the theme is readable (contrast at least 4.5 to 1)', () => {
   for (const [fg, bg] of pairs) assert.ok(ratio(c[fg], c[bg]) >= 4.5, `${fg} on ${bg}: ${ratio(c[fg], c[bg]).toFixed(2)}`);
 });
 
-require('./theme'); // Theme Studio
-require('./focus'); // Festival Focus Mode
-require('./studio'); // The colors of VS Code itself
-require('./agents'); // Agent Hub
-require('./look'); // The looks of Smidge, and the longer list of panel colors
-require('./themes'); // The nine ready themes, your own ones, and theme files
-require('./studio-page'); // Theme Studio and the colors of VS Code itself, and the themes on the dashboard
-require('./checkup'); // The list that says what is fine
-require('./package'); // Packing, and looking into the package
+if (!process.argv.includes(HERE)) for (const name of FILES) require(`./${name}`);

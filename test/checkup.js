@@ -168,7 +168,7 @@ test('checkup: a folder that can not be written is found, and no test file stays
   assert.deepEqual(fs.readdirSync(world.storage).filter((x) => /checkup/.test(x)), []);
   assert.equal((await line()).state, 'fine');
   world.context.globalStorageUri = { fsPath: path.join(world.storage, 'gone') };
-  assert.match((await line()).text, /is gone/);
+  assert.match((await line()).text, /is not there/);
   assert.ok(!fs.existsSync(path.join(world.storage, 'gone')), 'looking must not make the folder');
 }));
 
@@ -176,18 +176,20 @@ test('checkup: it still works when the rest of the add-on could not start', asyn
   const storage = path.join(temp(), 'a file, not a folder');
   fs.writeFileSync(storage, '');
   const world = fakeVscode({ storage });
-  const load = Module._load, claude = process.env.CLAUDE_CONFIG_DIR;
+  const load = Module._load, claude = process.env.CLAUDE_CONFIG_DIR, error = console.error;
+  console.error = () => {};
   process.env.CLAUDE_CONFIG_DIR = temp();
   Module._load = (name, ...rest) => (name === 'vscode' ? world.vscode : load(name, ...rest));
   forget();
   try {
-    assert.throws(() => require(path.join(ROOT, 'src', 'extension')).activate(world.context));
+    require(path.join(ROOT, 'src', 'extension')).activate(world.context);
     const { lines: found } = await openList(world);
     assert.deepEqual(Object.keys(found), NAMES);
     assert.equal(found['Room for your saves'].state, 'look');
     assert.equal(found['Smidge Festival'].state, 'fine');
   } finally {
     Module._load = load;
+    console.error = error;
     if (claude === undefined) delete process.env.CLAUDE_CONFIG_DIR;
     else process.env.CLAUDE_CONFIG_DIR = claude;
     forget();
