@@ -1,9 +1,11 @@
 // The real link to Claude Code, using its official "hooks" feature.
 // Claude Code runs our small script on certain events; the script adds a line to a
 // signal file; this module reads those lines. No link = no claims about Claude.
+const crypto = require('crypto');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
+const { replaceFile } = require('./save');
 
 const SCRIPT = 'claude-signal.ps1';
 const EDIT_TOOLS = 'Edit|Write|NotebookEdit';
@@ -119,6 +121,38 @@ function claudePlaces(storageDir) {
   };
 }
 
+// Claude Code must never find half a settings file. So the new one is written beside the old one, and then takes its place in one step.
+// When anything goes wrong before that, the old file is still there, untouched.
+function writeSafely(file, text) {
+  const link = fs.lstatSync(file, { throwIfNoEntry: false })?.isSymbolicLink();
+  const old = fs.statSync(file, { throwIfNoEntry: false });
+  if (old) {
+    try { fs.accessSync(file, fs.constants.W_OK); } catch { throw new Error('the settings file is read-only'); }
+  }
+  // A new file can't take the place of these: a link to a file that isn't there yet, a file with two names, or one that belongs to somebody else
+  if (old ? old.nlink > 1 || (process.getuid && old.uid !== process.getuid()) : link) return fs.writeFileSync(file, text);
+  const real = link ? fs.realpathSync(file) : file; // the link stays a link
+  const dir = path.dirname(real), start = `${path.basename(real)}.smidge-`;
+  // What stayed behind when the computer went off in the middle of it. Another window may be writing right now, so only old ones
+  for (const name of fs.readdirSync(dir)) {
+    const left = path.join(dir, name);
+    if (name.startsWith(start) && /^[0-9a-f]{16}\.tmp$/.test(name.slice(start.length)) && Date.now() - (fs.statSync(left, { throwIfNoEntry: false })?.mtimeMs ?? Infinity) > 60000) fs.rmSync(left, { force: true });
+  }
+  const beside = path.join(dir, `${start}${crypto.randomBytes(8).toString('hex')}.tmp`);
+  const mode = old ? old.mode & 0o777 : 0o666;
+  try {
+    fs.writeFileSync(beside, text, { flag: 'wx', mode, flush: true });
+    if (old) fs.chmodSync(beside, mode); // the same people may read it as before
+    replaceFile(beside, real);
+  } catch (err) {
+    try { fs.rmSync(beside, { force: true }); } catch { /* removed next time */ }
+    throw err;
+  }
+}
+
+const BACKUP = /^settings\.json\.before-cursed-arcade-\d{13}$/;
+const KEEP_BACKUPS = 5;
+
 class ClaudeLink {
   constructor(storageDir, extensionDir) {
     Object.assign(this, claudePlaces(storageDir));
@@ -155,14 +189,24 @@ class ClaudeLink {
     const { text, data } = this.readSettings();
     const next = change(data);
     let backup = null;
+    fs.mkdirSync(path.dirname(this.settingsFile), { recursive: true });
     if (text !== null) {
       // Kept beside the original because that file can hold private values.
-      backup = `${this.settingsFile}.before-cursed-arcade-${Date.now()}`;
-      fs.writeFileSync(backup, text);
+      let now = Date.now();
+      while (fs.existsSync(backup = `${this.settingsFile}.before-cursed-arcade-${now}`)) now++;
+      fs.writeFileSync(backup, text, { flag: 'wx', mode: fs.statSync(this.settingsFile).mode & 0o777 });
     }
-    fs.mkdirSync(path.dirname(this.settingsFile), { recursive: true });
-    fs.writeFileSync(this.settingsFile, JSON.stringify(next, null, 2) + '\n');
+    try { writeSafely(this.settingsFile, JSON.stringify(next, null, 2) + '\n'); } finally { this.tidyBackups(backup); }
     return backup;
+  }
+
+  // Every change makes a copy, so they would pile up. The first one always stays: it shows how it was before us
+  tidyBackups(latest) {
+    const dir = path.dirname(this.settingsFile);
+    try {
+      const ours = fs.readdirSync(dir, { withFileTypes: true }).filter((x) => x.isFile() && BACKUP.test(x.name)).map((x) => path.join(dir, x.name)).sort();
+      for (const file of ours.slice(1, -KEEP_BACKUPS)) if (file !== latest) fs.rmSync(file, { force: true });
+    } catch { /* one copy too many does no harm */ }
   }
 
   connect() {

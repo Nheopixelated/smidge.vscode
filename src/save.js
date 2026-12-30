@@ -283,4 +283,4 @@ class SaveFile {
   }
 }
 
-module.exports = { samePath, EARN_EVERY, SaveFile, levelFor, weekOf, ACHIEVEMENTS, QUEST_SIZES, BOSS_XP, BOSS_HEARTS };
+module.exports = { samePath, EARN_EVERY, SaveFile, replaceFile, levelFor, weekOf, ACHIEVEMENTS, QUEST_SIZES, BOSS_XP, BOSS_HEARTS };
