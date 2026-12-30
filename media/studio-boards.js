@@ -1,4 +1,4 @@
-// Theme Studio, part 2 of 3: the previews. The two panels are built with their real style sheets, VS Code is only drawn (studio-code.css).
+// Theme Studio, part 2 of 4: the previews. The two panels are built with their real style sheets, VS Code is only drawn (studio-code.css).
 // Each preview lives in its own shadow root, so the style sheets can't get in each other's way.
 (function () {
   const S = window.Studio;
@@ -225,9 +225,9 @@
     boards.window = div('window-frame', title, div('middle', activity, side, div('work', tabs, path, code, panel, toast)), status);
     return [el('p', { class: 'sign' }, 'Preview, not your real VS Code'), boards.window];
   }
-  // Only the colors that changed are written. The code words are examples, for a dark or a bright editor
+  // Only the colors that changed are written. words: the colors of code words in a ready theme. Without them they are examples, for a dark or a bright editor
   const painted = new Map();
-  S.paintCode = () => {
+  S.paintCode = (words) => {
     const { lists } = S;
     const { style } = boards.window;
     for (const { id } of lists.vscode.items) {
@@ -237,6 +237,10 @@
       const name = `--v-${id.replaceAll('.', '-')}`;
       if (color) style.setProperty(name, color);
       else style.removeProperty(name);
+    }
+    for (const [cls, name] of [['word', 'tag'], ['part', 'attribute'], ['text', 'string'], ['note', 'comment']]) {
+      if (words) style.setProperty(`--c-${cls}`, words[name]);
+      else style.removeProperty(`--c-${cls}`);
     }
     boards.window.classList.toggle('bright', S.light((lists.vscode.now('editor.background') ?? '#000000').slice(0, 7)) > 0.3);
   };

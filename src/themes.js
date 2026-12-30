@@ -370,4 +370,4 @@ function writeTheme(from) {
   } catch { return null; }
 }
 
-module.exports = { KEY, MAX_OWN, MAX_FILE, CODE, THEMES, theme, cleanOwn, addOwn, copyOwn, renameOwn, removeOwn, openTheme, writeTheme };
+module.exports = { KEY, plainName, MAX_OWN, MAX_FILE, CODE, THEMES, theme, cleanOwn, addOwn, copyOwn, renameOwn, removeOwn, openTheme, writeTheme };

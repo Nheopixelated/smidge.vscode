@@ -76,7 +76,7 @@ function activate(context) {
   function html(webview, place) {
     const nonce = crypto.randomBytes(16).toString('base64');
     const media = (name) => webview.asWebviewUri(vscode.Uri.joinPath(context.extensionUri, 'media', name));
-    const scripts = (place === 'mascot' ? ['palette.js', 'font.js', 'mascot.js', 'companion.js'] : ['palette.js', 'mascot.js', 'dashboard.js'])
+    const scripts = (place === 'mascot' ? ['palette.js', 'font.js', 'mascot.js', 'companion.js'] : ['palette.js', 'mascot.js', 'theme-card.js', 'dashboard.js'])
       .map((s) => `<script nonce="${nonce}" src="${media(s)}"></script>`).join('\n');
     const colors = cssFor(place === 'mascot' ? 'companion' : 'dashboard', studio.palette); // your own palette, so the first picture is right
     return `<!DOCTYPE html>
@@ -117,7 +117,7 @@ ${scripts}
         webview.postMessage(studio.message);
         webview.postMessage(studio.lookMessage);
         webview.postMessage({ type: 'state', state: snapshot() });
-        if (place !== 'mascot') { const now = themesNow(); if (now) webview.postMessage(now); }
+        if (place !== 'mascot') for (const msg of themesNow()) webview.postMessage(msg);
         countSoon();
         lookForNewer();
         return;
@@ -144,16 +144,17 @@ ${scripts}
     tellThemes();
   };
   // What the section Themes shows. A new level can open a look, so this is looked at together with the rest
-  let themesShown = '';
+  const themesShown = {};
   function themesNow() { // only one section. When something is wrong with it, everything else still works
-    try { return studio.summary; } catch (error) { console.error('Theme Studio:', error); return null; }
+    try { return [studio.gallery, studio.summary]; } catch (error) { console.error('Theme Studio:', error); return []; }
   }
   function tellThemes(always) { // always: somebody clicked, and waits for an answer
-    const now = themesNow();
-    if (!now) return;
-    if (!always && JSON.stringify(now) === themesShown) return;
-    themesShown = JSON.stringify(now);
-    for (const place of ['dashboard', 'lobby']) views.get(place)?.postMessage(now);
+    for (const msg of themesNow()) {
+      const text = JSON.stringify(msg);
+      if (!always && text === themesShown[msg.type]) continue;
+      themesShown[msg.type] = text;
+      for (const place of ['dashboard', 'lobby']) views.get(place)?.postMessage(msg);
+    }
   }
   const react = (kind, text) => send({ type: 'react', kind, text });
 
@@ -409,6 +410,8 @@ ${scripts}
     themeStudio: (tab) => studio.open(tab),
     wearPalette: async (id) => { await studio.wearPalette(id); tellThemes(true); },
     wearLook: async (id) => { await studio.wearLook(id); tellThemes(true); },
+    useTheme: async (id) => { await studio.useTheme(id); tellThemes(true); },
+    themeBack: async () => { await studio.themeBack(); tellThemes(true); },
     agentHub: () => hub.open(),
     festivalBrowser: () => festival.openInBrowser(),
     reload: () => newer && run('workbench.action.reloadWindow'),
@@ -760,6 +763,7 @@ ${scripts}
     }),
     { dispose: () => clearTimeout(problemTimer) },
     vscode.workspace.onDidChangeConfiguration((e) => { if (e.affectsConfiguration('cursedArcade')) refresh(); }),
+    vscode.window.onDidChangeActiveColorTheme(() => tellThemes()), // the tab Themes says which one is on
     vscode.workspace.onDidGrantWorkspaceTrust(refresh),
     vscode.workspace.onDidChangeWorkspaceFolders(() => scanFiles().then(refresh, () => {}))
   );

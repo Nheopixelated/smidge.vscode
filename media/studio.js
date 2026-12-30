@@ -1,4 +1,4 @@
-// Theme Studio, part 3 of 3: the page. Five tabs on the left, the preview always on the right, and a counter at the bottom.
+// Theme Studio, part 4 of 4: the page. Five tabs on the left, the preview always on the right, and a counter at the bottom.
 // Everything comes from src/studio.js through the message 'studio-state'. What is sent back is checked again over there.
 (function () {
   const S = window.Studio;
@@ -7,11 +7,11 @@
   const app = document.getElementById('app');
   const TABS = { themes: 'Themes', panels: 'Panels', vscode: 'VS Code', smidge: 'Smidge', files: 'Files' };
   const ABOUT = {
-    themes: 'Pick a ready palette, or open the next tabs and change one color at a time.',
+    themes: 'Click a theme to look at it, or change one color at a time in the next tabs.',
     panels: "The colors of smidge.vscode's own panels: the dashboard, the Lobby and Smidge's panel. The game keeps its colors.",
     vscode: 'The colors of VS Code itself. Nothing changes there until you press Apply, and VS Code asks you first.',
     smidge: 'What Smidge wears in his panel and in the Lobby.',
-    files: 'Give your colors to a friend, or put old colors back.'
+    files: 'Give your theme to a friend, or put old colors back.'
   };
   const SMIDGE_GROUPS = { Body: ['body', 'side', 'low', 'light', 'hand', 'foot'], Face: ['cheek', 'line', 'eye'], Hat: ['hat', 'hatLight', 'hatDark', 'band'] };
   // What has to be readable on what in VS Code: front, back, how much, and what lies under a see-through back
@@ -35,7 +35,11 @@
 
   let host = null; // the last message of the add-on
   let scope = 'user'; // where Apply writes: all projects, or only this one
-  const now = { panels: {}, look: null, code: {} }; // what this page shows. panels holds only what differs from the original, code only what you chose
+  // What this page shows. panels holds only what differs from the original, code only what you chose.
+  // base: the ready theme you look at, when VS Code has another one. from: where all this comes from, { id, name } of a theme or { name, file } of a file
+  const now = { panels: {}, look: null, code: {}, base: null, from: null };
+  let ready = new Map(); // the ready themes
+  let sent = null; // what the page showed when you pressed a button that puts it on
   let saved = { panels: {}, look: null };
   const page = {};
   S.lists = {};
@@ -73,7 +77,10 @@
       } else { theme.set(id, color); unknown.delete(id); }
     }
   }
-  const codeNow = (id) => now.code[id] ?? shades[id] ?? theme.get(id) ?? null;
+  // In a ready theme every color is known. That also helps while VS Code is still changing
+  const own = (id) => theme.get(id) ?? null;
+  const under = (id) => (now.base ? ready.get(now.base).vscode[id] ?? null : unknown.has(id) && ready.has(host.vscode.theme) ? ready.get(host.vscode.theme).vscode[id] ?? own(id) : own(id));
+  const codeNow = (id) => now.code[id] ?? shades[id] ?? under(id);
   const solidNow = (id, under) => {
     const color = codeNow(id);
     if (!color) return null;
@@ -122,7 +129,7 @@
       note(id) {
         const { follows } = codes.get(id);
         if (Object.hasOwn(shades, id)) return `It follows "${codes.get(follows).name}" until you choose a color here.`;
-        if (!Object.hasOwn(now.code, id) && unknown.has(id)) return "The theme's own color comes back when you press Apply.";
+        if (!now.base && !ready.has(host.vscode.theme) && !Object.hasOwn(now.code, id) && unknown.has(id)) return "The theme's own color comes back when you press Apply.";
         return S.shownHere === false ? 'This part is not in the preview.' : '';
       },
       change(id, color) { edit(`vscode ${id}`, () => { now.code = { ...now.code, [id]: color }; }); },
@@ -138,7 +145,7 @@
   const ahead = [];
   let lastEdit = '';
   let lastTime = 0;
-  const picture = () => ({ panels: now.panels, look: now.look, code: now.code, tab: S.tab });
+  const picture = () => ({ ...now, tab: S.tab });
   function edit(what, change) {
     const time = Date.now();
     if (what !== lastEdit || time - lastTime > 900) {
@@ -156,21 +163,22 @@
     const { tab, ...was } = from.pop();
     Object.assign(now, was);
     lastEdit = '';
-    if (tab !== S.tab && !(tab === 'themes' && S.tab === 'panels')) choose(tab);
+    if (tab !== S.tab) choose(tab);
     changed();
   }
 
   const dirty = {
     panels: () => !same(allPanels(), allPanels(saved.panels)),
     look: () => !same([now.look.base, now.look.pattern, sorted(now.look.colors)], [saved.look.base, saved.look.pattern, sorted(saved.look.colors)]),
-    code: () => sorted(now.code) !== sorted(host.vscode.applied[scope])
+    code: () => Boolean(now.base) || sorted(now.code) !== sorted(host.vscode.applied[scope])
   };
+  const state = () => JSON.stringify([allPanels(), now.look, sorted(now.code), now.base]);
   // The add-on remembers what is not saved yet, because this page is gone when the tab is closed
   let waiting = null;
   function sendDraft() {
     clearTimeout(waiting);
     waiting = null;
-    send('draft', { colors: allPanels(), look: now.look, vscode: { scope, colors: now.code } });
+    send('draft', { colors: allPanels(), look: now.look, vscode: { scope, colors: now.code, ...(now.base && { base: now.base }) } });
   }
   let drawing = false;
   function changed() {
@@ -182,29 +190,8 @@
   }
 
   // ---------- The page ----------
-  const act = (name, label, more, cls) => el('button', { 'data-do': name, class: cls, onclick: () => { sendDraft(); send(name, more?.()); } }, label);
+  const act = (name, label, more, cls) => el('button', { 'data-do': name, class: cls, onclick: () => { sendDraft(); sent = state(); send(name, more?.()); } }, label);
   const text = (words, cls = 'help') => el('p', { class: cls }, words);
-
-  function themesTab() {
-    const strip = () => el('span', { class: 'strip', 'aria-hidden': 'true' }, Array.from({ length: 5 }, () => el('span')));
-    const using = (tab, label, picture) => {
-      const x = { picture, name: el('b'), more: el('span', { class: 'about' }) };
-      x.node = el('li', null, el('button', { onclick: () => choose(tab, true) }, picture, el('span', { class: 'what' }, label), x.name, x.more));
-      return x;
-    };
-    page.using = { panels: using('panels', 'Panels', strip()), vscode: using('vscode', 'VS Code', strip()), smidge: using('smidge', 'Smidge', el('canvas', { class: 'pixels portrait' })) };
-    page.palettes = host.presets.map((preset) => {
-      const bar = strip();
-      ['dashboard.side', 'dashboard.raised', 'dashboard.glow', 'dashboard.main', 'dashboard.pink'].forEach((id, i) => { bar.children[i].style.backgroundColor = preset.colors[id] || original(id); });
-      const node = el('button', { class: 'preset', 'aria-pressed': 'false', 'data-preset': preset.id, onclick: () => edit('palette', () => { now.panels = differing(preset.colors); }) }, bar, el('b', null, preset.name), el('span', { class: 'about' }, preset.about));
-      return { node, text: JSON.stringify(allPanels(preset.colors)) };
-    });
-    return [
-      el('h2', null, 'In use now'), el('ul', { class: 'using' }, Object.values(page.using).map((x) => x.node)),
-      el('h2', null, 'Ready palettes'), text('They change the panels of smidge.vscode. The preview shows one right away, and Save keeps it.'),
-      el('div', { class: 'shelf' }, page.palettes.map((x) => x.node))
-    ];
-  }
 
   // A row of buttons where one is chosen
   function choice(label, options, pressed) {
@@ -255,19 +242,44 @@
       window.Mascot.portrait(canvas, { colors: x.colors, pattern: x.pattern });
       const about = el('span', { class: 'about' });
       const node = el('button', { class: 'preset look', 'aria-pressed': 'false', 'data-look': x.id, onclick: () => {
-        if (!opens(x)) return S.say(`${x.name} opens at level ${x.level}.`);
+        if (!isOpen(x)) return S.say(`${x.name} opens at level ${x.level}.`);
         edit('look', () => { now.look = { base: x.id, pattern: x.pattern, colors: {} }; });
       } }, canvas, el('b', null, x.name), about);
       return { x, node, about };
     });
-    const opens = (x) => x.level <= host.smidge.level || x.id === saved.look.base; // what he wears already may stay
-    page.opens = () => { for (const { x, node, about } of page.looks) { const open = opens(x); about.textContent = open ? x.about : `Opens at level ${x.level}`; node.classList.toggle('locked', !open); node.setAttribute('aria-disabled', String(!open)); } };
+    page.opens = () => { for (const { x, node, about } of page.looks) { const open = isOpen(x); about.textContent = open ? x.about : `Opens at level ${x.level}`; node.classList.toggle('locked', !open); node.setAttribute('aria-disabled', String(!open)); } };
     page.patterns = choice('Pattern', Object.fromEntries(patterns.map((p) => [p.id, p.name])), (id) => edit('pattern', () => { now.look = { ...now.look, pattern: id }; }));
     return [
       el('h2', null, 'Looks'), el('div', { class: 'shelf small' }, page.looks.map((x) => x.node)),
       el('div', { class: 'line' }, el('h2', null, 'Pattern'), page.patterns.node),
       el('h2', null, 'His colors'), S.lists.smidge.folded(S.lists.smidge.items).node
     ];
+  }
+
+  // ---------- Whole themes ----------
+  // Everything you see now, as a theme. With a ready theme under it, also when VS Code has that one already
+  function made() {
+    const base = now.base ?? (ready.has(host.vscode.theme) ? host.vscode.theme : null);
+    return { ...(base && { base }), panels: allPanels(), ...((base || Object.keys(now.code).length) && { vscode: now.code }), smidge: now.look };
+  }
+  // The parts of a theme as this page keeps them. A part that is not in it stays as it is saved
+  function partsOf(t) {
+    const isReady = ready.has(t.id);
+    const base = isReady ? t.id : t.base;
+    return {
+      panels: t.panels ? differing(t.panels) : saved.panels, look: (isReady ? t.look : t.smidge) ?? saved.look,
+      base: base && base !== host.vscode.theme ? base : null, code: base || t.vscode ? (isReady ? {} : t.vscode ?? {}) : host.vscode.applied[scope]
+    };
+  }
+  const fits = (t) => { const x = partsOf(t); return x.base === now.base && sorted(x.code) === sorted(now.code) && sorted(x.panels) === sorted(now.panels) && same([x.look.base, x.look.pattern, sorted(x.look.colors)], [now.look.base, now.look.pattern, sorted(now.look.colors)]); };
+  const lookAt = (t, from) => edit(`theme ${t.id}`, () => Object.assign(now, partsOf(t), { from }));
+  const isOpen = (x) => x.level <= host.smidge.level || x.id === saved.look.base;
+  function use() {
+    if (page.use.disabled) return;
+    sendDraft();
+    sent = state();
+    const seen = page.themes.seen();
+    send('use', { scope, ...(seen ? { id: seen.id } : { made: made(), name: page.themes.name() }) });
   }
 
   function filesTab() {
@@ -277,7 +289,8 @@
     page.olds = ['user', 'project'].map((where) => act('restore', where === 'user' ? 'Put my old VS Code colors back' : 'The same for this project', () => ({ scope: where })));
     page.oldWords = text('');
     return [
-      box('Share your panel colors', 'A small file with the colors of the panels, for a friend or another computer. When you open one, you see it here first. Nothing changes until you press Save.', act('export', 'Export', () => ({ colors: allPanels() })), act('import', 'Import')),
+      box('Share your theme', 'A small file with everything you see here: the panels, your colors of VS Code, and what Smidge wears. There are only colors and a name in it.', act('export', 'Export', () => ({ made: made(), name: page.themes.title() || undefined })), el('button', { 'data-do': 'exportPanels', onclick: () => send('export', { colors: allPanels() }) }, 'Only the panel colors')),
+      box('Open a theme file', 'You see it here first. Nothing changes before you say so. Files with only panel colors open too.', act('import', 'Import')),
       box('Panels', 'Brings the original colors of the dashboard, the Lobby, the Agent Hub and Smidge\'s panel back. VS Code asks you first.', page.reset),
       box('Smidge', 'Makes him dark blue with a purple hat again. Everything else stays.', page.resetLook),
       el('section', { class: 'box' }, el('h2', null, 'VS Code'), page.oldWords, el('div', { class: 'deeds' }, page.olds))
@@ -287,6 +300,8 @@
   function build() {
     buildLists();
     S.preview = page.preview = el('section', { class: 'preview', 'aria-label': 'Preview', tabindex: '0' }, page.hint = text(''), page.boards = S.buildBoards());
+    const themesTab = () => (page.themes = S.themesTab({ act, choose, made, fits, original, ready: () => [...ready.values()], host: () => host, from: () => now.from, look: (t) => lookAt(t, { id: t.id, name: t.name }), dirty: () => dirty.panels() || dirty.look() || dirty.code(), locked: () => { const x = readyLook(); return isOpen(x) ? null : x; },
+      palette: (preset) => edit('palette', () => { now.panels = differing(preset.colors); now.from = null; }), wears: (preset) => same(allPanels(), allPanels(preset.colors)), codeStrip: () => ['editor.background', 'sideBar.background', 'editor.foreground', 'focusBorder', 'button.background'].map((id) => own(id)) })).nodes;
     const bodies = { themes: themesTab, panels: panelsTab, vscode: codeTab, smidge: smidgeTab, files: filesTab };
     page.tabs = Object.fromEntries(Object.entries(TABS).map(([name, label]) => [name, el('button', { role: 'tab', id: `tab-${name}`, 'data-tab': name, 'aria-controls': `body-${name}`, onclick: () => choose(name) }, label)]));
     page.bodies = Object.fromEntries(Object.entries(bodies).map(([name, make]) => [name, el('div', { class: `body ${name}`, role: 'tabpanel', id: `body-${name}`, 'aria-labelledby': `tab-${name}` }, make())]));
@@ -297,14 +312,15 @@
     page.undo = el('button', { 'data-do': 'undo', title: 'Ctrl+Z', onclick: () => travel(past, ahead) }, 'Undo');
     page.redo = el('button', { 'data-do': 'redo', title: 'Ctrl+Y', onclick: () => travel(ahead, past) }, 'Redo');
     page.save = el('button', { class: 'main', 'data-do': 'save', onclick: save }, 'Save');
-    page.apply = el('button', { class: 'apply', 'data-do': 'apply', onclick: () => { sendDraft(); send('apply', { scope, colors: now.code }); } }, 'Apply to VS Code');
+    page.use = el('button', { class: 'main', 'data-do': 'use', onclick: use }, 'Use this theme');
+    page.apply = el('button', { class: 'apply', 'data-do': 'apply', onclick: () => { sendDraft(); sent = state(); send('apply', { scope, colors: now.code, ...(now.base && { base: now.base }) }); } }, 'Apply to VS Code');
 
     app.replaceChildren(
       el('header', { class: 'top' }, el('h1', null, 'Theme Studio'), page.about),
       el('p', { class: 'contrast-note' }, 'VS Code uses a high contrast theme now. smidge.vscode then shows its own high contrast colors. Yours come back with a normal theme.'),
       el('div', { class: 'tabs', role: 'tablist', 'aria-label': 'Theme Studio', onkeydown: arrows }, Object.values(page.tabs)),
       el('div', { class: 'bench' }, el('div', { class: 'controls' }, Object.values(page.bodies)), page.preview),
-      el('footer', { class: 'counter' }, el('div', { class: 'news' }, page.sign, page.hard, page.other), page.undo, page.redo, page.apply, page.save));
+      el('footer', { class: 'counter' }, el('div', { class: 'news' }, page.sign, page.hard, page.other), page.undo, page.redo, page.apply, page.use, page.save));
     page.sheet('dashboard');
   }
   function arrows(e) {
@@ -325,8 +341,8 @@
       page.bodies[key].hidden = key !== name;
     }
     page.about.textContent = ABOUT[name];
-    page.boards.dataset.show = { vscode: 'vscode', smidge: 'smidge' }[name] ?? 'panels';
-    page.hint.textContent = `Click a part to find its color.${name === 'vscode' ? ' The colors of the code words are only examples.' : ''}`;
+    page.boards.dataset.show = { vscode: 'vscode', smidge: 'smidge', panels: 'panels' }[name] ?? 'all'; // a whole theme is shown in all three
+    page.hint.textContent = `Click a part to find its color.${name === 'vscode' && !words() ? ' The colors of the code words are only examples.' : ''}`;
     page.preview.scrollTop = 0;
     if (focus) page.tabs[name].focus();
     show();
@@ -373,35 +389,20 @@
     hard = list.items.map((x) => x.id).filter((id) => list.hard.has(id));
     list.show();
     S.editor.show();
-    if (S.tab === 'vscode') S.paintCode();
-    else S.paintPanels();
+    const whole = S.tab === 'themes' || S.tab === 'files';
+    if (S.tab === 'vscode' || whole) S.paintCode(words());
+    if (S.tab !== 'vscode') S.paintPanels();
     const worn = wornNow();
     const wornText = JSON.stringify(worn);
     if (page.worn !== wornText) S.paintSmidge(worn);
-    if (page.worn !== wornText) window.Mascot.portrait(page.using.smidge.picture, worn);
     page.worn = wornText;
-    if (S.tab === 'themes') inUse();
+    if (whole) page.themes.show();
     if (S.tab === 'smidge') {
       for (const { x, node } of page.looks) node.setAttribute('aria-pressed', String(x.id === now.look.base));
       page.patterns.set(now.look.pattern);
       page.opens();
     }
     news(bad.length);
-  }
-  function inUse() {
-    const { panels, vscode, smidge } = page.using;
-    const mine = JSON.stringify(allPanels());
-    const ready = page.palettes.findIndex((p) => p.text === mine);
-    page.palettes.forEach((p, i) => p.node.setAttribute('aria-pressed', String(i === ready)));
-    const paint = (x, colors) => colors.forEach((color, i) => { x.picture.children[i].style.backgroundColor = color ?? ''; });
-    paint(panels, ['dashboard.side', 'dashboard.raised', 'dashboard.glow', 'dashboard.main', 'dashboard.pink'].map(panelNow));
-    paint(vscode, ['editor.background', 'sideBar.background', 'editor.foreground', 'focusBorder', 'button.background'].map(codeNow));
-    const words = (x, name, more) => { x.name.textContent = name; x.more.textContent = more; };
-    words(panels, ready < 0 ? 'Your own colors' : host.presets[ready].name, dirty.panels() ? 'Not saved yet' : 'Saved');
-    const chosen = Object.keys(now.code).length;
-    words(vscode, host.vscode.theme ?? 'Unknown theme', !chosen ? 'No colors from you' : `${plural(chosen, 'color')} from you${dirty.code() ? ', not applied yet' : ''}`);
-    const own = Object.keys(now.look.colors).length > 0 || now.look.pattern !== readyLook().pattern;
-    words(smidge, own ? `${readyLook().name}, changed by you` : readyLook().name, dirty.look() ? 'Not saved yet' : 'Saved');
   }
   let badPairs = 0;
   function news(count = badPairs) {
@@ -410,23 +411,28 @@
     const [paper, code] = [dirty.panels() || dirty.look(), dirty.code()];
     const applied = Object.keys(host.vscode.applied[scope]).length;
     const chosen = Object.keys(now.code).length;
+    const onThemes = S.tab === 'themes' && Boolean(now.from ?? page.themes.seen());
     const quiet = onCode ? (applied ? `VS Code wears ${plural(applied, 'color')} from you` : 'VS Code has its own colors') : 'Everything is saved';
     const open = onCode ? (chosen ? `${plural(chosen, 'color')} chosen, not in VS Code yet` : 'Your colors are still in VS Code') : 'Not saved yet';
-    const isDirty = onCode ? code : paper;
-    page.sign.textContent = message ? message.words : isDirty ? open : quiet;
+    const isDirty = onCode ? code : onThemes ? code || paper : paper;
+    page.sign.textContent = message ? message.words : isDirty ? onThemes ? 'You only look at it' : open : quiet;
     page.sign.classList.toggle('dirty', isDirty && !message?.bad);
     page.sign.classList.toggle('bad', Boolean(message?.bad));
     page.hard.hidden = !count;
     page.hard.textContent = count === 1 ? '1 pair is hard to read' : `${count} pairs are hard to read`;
-    page.other.hidden = !(onCode ? paper : code);
+    page.other.hidden = onThemes || !(onCode ? paper : code);
     page.other.textContent = onCode ? 'Panels or Smidge: not saved yet' : 'VS Code: not applied yet';
     page.otherTab = onCode ? (dirty.panels() ? 'panels' : 'smidge') : 'vscode';
     page.undo.disabled = !past.length;
     page.redo.disabled = !ahead.length;
-    page.save.hidden = onCode;
+    page.use.hidden = !onThemes;
+    const seen = onThemes && page.themes.seen();
+    page.use.disabled = !isDirty && !(seen && !(host.on?.id === seen.id && host.on.code));
+    page.save.hidden = onCode || onThemes;
     page.save.disabled = !paper;
     page.apply.hidden = !onCode;
     page.apply.disabled = !code || !host.vscode.theme;
+    page.sign.classList.toggle('looking', onThemes && isDirty && !message);
   }
   // What only changes when the add-on tells something new
   function showHost() {
@@ -435,7 +441,7 @@
     const project = page.where.buttons[1];
     project.disabled = vscode.project !== 'ready';
     project.title = { null: 'Open a project folder first', untrusted: 'VS Code does not trust this folder yet' }[vscode.project] ?? 'Written to .vscode/settings.json in this folder';
-    page.themeLine.textContent = vscode.theme ? `Your theme now: ${vscode.theme}. The colors you choose go with this theme only.` : 'It is not clear which theme VS Code uses now. Choose one with "Preferences: Color Theme" first.';
+    page.themeLine.textContent = vscode.theme ? `Your theme now: ${host.codeName}. The colors you choose go with this theme only.` : 'It is not clear which theme VS Code uses now. Choose one with "Preferences: Color Theme" first.';
     page.restore.hidden = !vscode.backup[scope];
     page.olds[0].disabled = !vscode.backup.user;
     page.olds[1].hidden = !vscode.backup.project;
@@ -447,6 +453,7 @@
   window.addEventListener('message', ({ data }) => {
     if (data?.type === 'studio-tab' && host && Object.hasOwn(TABS, data.tab)) return choose(data.tab, true);
     if (data?.type === 'studio-paste' && S.editor.is(data.list, data.id)) return S.editor.paste(data.color);
+    if (data?.type === 'studio-themes') { ready = new Map(data.themes.map((t) => [t.id, t])); return; }
     if (data?.type !== 'studio-state') return;
     const first = !host;
     const was = first ? null : { panels: !dirty.panels(), look: !dirty.look(), code: !dirty.code() }; // which parts you have not touched
@@ -464,20 +471,41 @@
       now.panels = differing(data.draft || data.palette);
       now.look = smidge.draft || smidge.look;
       now.code = vscode.draft?.colors ?? vscode.applied[scope];
+      now.base = ready.has(vscode.draft?.base) ? vscode.draft.base : null;
     } else {
-      if (done('import')) edit('import', () => { now.panels = differing(result.colors); });
-      else if (was.panels || done('reset')) now.panels = saved.panels;
-      if (was.look || done('resetLook')) now.look = saved.look;
-      if (was.code || done('restore')) now.code = vscode.applied[scope];
+      const all = done('back') || (done('use') && sent === state()); // unless you changed something while VS Code asked
+      const code = done('restore') || (done('apply') && sent === state());
+      if (was.panels || all || done('reset')) now.panels = saved.panels;
+      if (was.look || all || done('resetLook')) now.look = saved.look;
+      if (was.code || all || code) Object.assign(now, { code: vscode.applied[scope], base: null });
+      if (done('back', 'restore', 'reset', 'resetLook')) now.from = null;
+      if (now.base === vscode.theme) now.base = null;
+      if (done('import')) opened(result.file);
+      if (done('saveOwn', 'copyOwn', 'renameOwn')) {
+        page.themes.stop();
+        const { name } = data.own.find((t) => t.id === result.id);
+        if (result.do !== 'copyOwn' || page.themes.seen()) now.from = { id: result.id, name };
+      }
+      if (done('removeOwn')) now.from = null;
     }
-    if (scope === 'project' && vscode.project !== 'ready' && !dirty.code()) { scope = 'user'; now.code = vscode.applied.user; }
+    if (scope === 'project' && vscode.project !== 'ready' && !dirty.code()) { scope = 'user'; Object.assign(now, { code: vscode.applied.user, base: null }); }
     readTheme();
     showHost();
     if (first) choose(data.tab ?? 'themes');
     else show();
+    if (result?.do === 'removeOwn' && result.ok) page.themes.deleted();
     if (first && (data.draft || smidge.draft || vscode.draft)) S.say('These are the colors from last time. They are not saved yet.');
     else if (result && !(result.do === 'save' && result.ok && (dirty.panels() || dirty.look()))) S.say(result.text, !result.ok && !result.cancelled); // unless you changed something meanwhile
   });
+  // A theme from a file is only shown
+  function opened(file) {
+    const has = [file.panels && 'panel colors', file.vscode && Object.keys(file.vscode).length && plural(Object.keys(file.vscode).length, 'color') + ' of VS Code', file.base && `the theme ${ready.get(file.base).name} under them`, file.smidge && 'a look for Smidge'].filter(Boolean);
+    const words = `From a file. In it: ${has.join(', ') || 'the original colors'}.${file.left ? ` ${plural(file.left, 'value')} could not be used and ${file.left === 1 ? 'was' : 'were'} left out.` : ''}`;
+    lookAt(file, { name: file.name, file: words });
+    choose('themes');
+  }
+  // The colors of code words belong to a theme, and only the ready ones are known here
+  const words = () => ready.get(now.base ?? host.vscode.theme)?.code ?? null;
   // Another theme, or our own colors just arrived: VS Code writes its colors into the page
   let reading = null;
   new MutationObserver(() => {

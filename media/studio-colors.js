@@ -1,5 +1,5 @@
-// Theme Studio, part 1 of 3: sums with colors, the lists of colors, and the box where you change one of them.
-// studio-boards.js has the previews, studio.js puts the page together. They share one object, window.Studio.
+// Theme Studio, part 1 of 4: sums with colors, the lists of colors, and the box where you change one of them.
+// studio-boards.js has the previews, studio-themes.js the tab Themes, and studio.js puts the page together. They share one object, window.Studio.
 (function () {
   const S = window.Studio = {};
   const vscode = acquireVsCodeApi();
