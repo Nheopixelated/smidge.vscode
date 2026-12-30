@@ -9,16 +9,20 @@ const plainScript: Plugin = {
   enforce: 'post',
   transformIndexHtml: {
     order: 'post',
-    handler: (html) => html.replace(/<script type="module" crossorigin/g, '<script defer').replace(/<link rel="stylesheet" crossorigin/g, '<link rel="stylesheet"')
+    // The same line ends on every computer. On Windows some came out doubled, and Git no longer saw the page as text
+    handler: (html) => html.replace(/\r+\n/g, '\n').replace(/<script type="module" crossorigin/g, '<script defer').replace(/<link rel="stylesheet" crossorigin/g, '<link rel="stylesheet"')
   }
 };
 
-// Other people's work inside the game. Their licences have to travel along
-const LIBRARIES = ['react', 'react-dom', 'scheduler', 'three'];
+// Other people's work inside the game. Their licences have to travel along: [name, where its text is]
+const LIBRARIES = [
+  ...['react', 'react-dom', 'scheduler', 'three'].map((name) => [name, `node_modules/${name}/LICENSE`]),
+  ['earcut (a part of three)', 'licences/earcut.txt'] // three has a copy of it (3.0.2), but not its licence
+];
 const licences: Plugin = {
   name: 'licences',
   generateBundle() {
-    const texts = LIBRARIES.map((name) => `${name}\n\n${readFileSync(new URL(`node_modules/${name}/LICENSE`, import.meta.url), 'utf8').replace(/\r\n/g, '\n').trim()}`);
+    const texts = LIBRARIES.map(([name, file]) => `${name}\n\n${readFileSync(new URL(file, import.meta.url), 'utf8').replace(/\r\n/g, '\n').trim()}`);
     this.emitFile({ type: 'asset', fileName: 'LICENSES.txt', source: `Smidge Festival uses these open source libraries.\n\n${texts.join(`\n\n${'-'.repeat(60)}\n\n`)}\n` });
   }
 };

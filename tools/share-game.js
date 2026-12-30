@@ -9,8 +9,6 @@ const vm = require('vm');
 
 const ROOT = path.join(__dirname, '..');
 const GAME = path.join(ROOT, 'media', 'festival');
-const PACKAGES = path.join(ROOT, 'smidge-festival', 'node_modules');
-const LIBRARIES = ['react', 'react-dom', 'scheduler', 'three']; // other people's work inside the game
 
 function read(file, help) {
   try { return fs.readFileSync(file, 'utf8'); } catch { throw new Error(`I could not find ${file}\n${help}`); }
@@ -27,9 +25,8 @@ function share(output, full = false) {
   for (const code of extra) if (/<\/script|<!--/i.test(code)) throw new Error('A song file contains something that does not fit in a page.');
   const style = read(path.join(GAME, 'festival.css'), build).replace(/<(?=\/style)/gi, '\\3c ');
   new vm.Script(script); // only checks that the script is still correct, and never runs it
-  const licences = LIBRARIES.map((name) =>
-    `${name}\n\n${read(path.join(PACKAGES, name, 'LICENSE'), 'Their licences must be included. Run "npm install" in the smidge-festival folder.').trim()}`);
-
+  // Other people's work inside the game. The build puts all their licences into this file
+  const licences = [read(path.join(GAME, 'LICENSES.txt'), build).trim()];
   if (full) licences.push(`The recordings\n\n${read(path.join(songs, 'LICENSE.txt'), build).trim()}`);
 
   const swap = (from, to) => {
@@ -49,7 +46,7 @@ ${licences.join('\n\n----------\n\n').replace(/--+(?=!?>)/g, '')}
   return page;
 }
 
-module.exports = { share, LIBRARIES };
+module.exports = { share };
 
 if (require.main === module) {
   const full = process.argv.includes('--full');
