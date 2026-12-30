@@ -611,7 +611,7 @@ go('only the newest 20 of its own copies stay, and no other file is ever touched
   await s.apply(NEW, {});
   const [first] = copies(s);
   const like = (n) => first.replace(/\d{6,}/, String(n)); // same kind of name with another time
-  const other = [...Array.from({ length: 30 }, (_, i) => `vscode-settings-${1000000000000 + i}.json`), 'notes.txt', `${first}.bak`, `my-${first}`, first.replace(/\d+/, 'mine'), first.replace(/\d+/, '')];
+  const other = [...Array.from({ length: 30 }, (_, i) => `vscode-settings-${(i % 2 ? 1000000000000 : 4102444800000) + i}.json`), 'notes.txt', `${first}.bak`, `my-${first}`, first.replace(/\d+/, 'mine'), first.replace(/\d+/, '')];
   for (const name of other) fs.writeFileSync(path.join(folder(s), name), name);
   fs.mkdirSync(path.join(folder(s), 'old'));
   fs.writeFileSync(path.join(folder(s), 'old', like(1000000000001)), 'x');
