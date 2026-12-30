@@ -57,4 +57,4 @@ const click = (label) => `const b=[...document.querySelectorAll('button')].find(
 const kill = () => { if (child && child.exitCode === null) spawnSync('taskkill', ['/pid', String(child.pid), '/T', '/F']); }; // when it is gone already, its number may belong to another program
 // Closes VS Code the way a person does, so it writes down everything it wants to keep. After this, start() opens it again with the same data
 async function quit() { const gone = new Promise((r) => { if (child.exitCode !== null) r(true); else child.once('exit', () => r(true)); }); await Promise.race([main.js('window.close(); 1'), sleep(6000)]); const polite = await Promise.race([gone, sleep(12000)]); if (!polite) kill(); frames.clear(); main = null; await sleep(1500); return !!polite; }
-module.exports = { S, sandbox, proj, udd, ext, cfg, start, connect, frame, shot, command, dialog, click, sleep, kill, quit, key, frames, targets, Tab, get main() { return main; } };
+module.exports = { S, env, sandbox, proj, udd, ext, cfg, start, connect, frame, shot, command, dialog, click, sleep, kill, quit, key, frames, targets, Tab, get main() { return main; } };

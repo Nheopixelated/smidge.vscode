@@ -194,7 +194,52 @@ async function focus(lobby) {
   await d.command(named('openLobby')); return frame('lobby');
 }
 
-const PARTS = { theme, name, focus };
+// ---------- Agent Hub ----------
+// With a pretend Codex from test/fakes, so no real AI tool is ever started. It writes down every start
+const starts = path.join(d.sandbox, 'starts.txt'), pids = path.join(d.sandbox, 'pids.txt');
+function pretendCodex() {
+  const bin = path.join(d.sandbox, 'bin'), home = path.join(bin, 'node_modules', '@openai', 'codex', 'bin'); fs.mkdirSync(home, { recursive: true });
+  fs.writeFileSync(path.join(home, 'codex.js'), "process.env.FAKE_AGENT = 'codex';\n" + fs.readFileSync(path.join(__dirname, '../../test/fakes/agent.js'), 'utf8'));
+  fs.writeFileSync(path.join(bin, 'codex.cmd'), '@ECHO off\r\nIF EXIST "%dp0%\\node.exe" (\r\n  SET "_prog=%dp0%\\node.exe"\r\n) ELSE (\r\n  SET "_prog=node"\r\n)\r\nendLocal & "%_prog%"  "%dp0%\\node_modules\\@openai\\codex\\bin\\codex.js" %*\r\n');
+  const key = Object.keys(d.env).find((x) => /^path$/i.test(x)); d.env[key] = bin + ';' + d.env[key];
+  Object.assign(d.env, { FAKE_LOG: starts, FAKE_PIDS: pids });
+}
+async function hub(lobby) {
+  const read = (file) => { try { return fs.readFileSync(file, 'utf8').trim().split('\n').filter(Boolean); } catch { return []; } };
+  const asked = () => read(starts).map((x) => JSON.parse(x)).filter((x) => x.mode !== 'version');
+  const alive = (pid) => { try { process.kill(Number(pid), 0); return true; } catch { return false; } };
+  const words = (page) => page.inner("return document.getElementById('app').innerText");
+  const says = (page, sign, tries) => until(async () => { const is = await words(page); return sign.test(is) || is.slice(-600); }, tries);
+  const press = async (page, label) => { await page.inner(`document.querySelectorAll('[data-robot]').forEach(x=>x.removeAttribute('data-robot'));[...document.querySelectorAll('button')].find(b=>b.offsetParent&&!b.disabled&&b.textContent.trim()===${JSON.stringify(label)})?.setAttribute('data-robot','1')`); return click(page, '[data-robot]'); };
+  const ask = async (page, text) => { await type(page, 'textarea', text); await press(page, 'Send'); };
+
+  await lobby.inner("[...document.querySelectorAll('button')].find(x=>x.textContent==='Agent Hub')?.scrollIntoView({block:'center'})"); await shot('h1-card');
+  same('the dashboard has a button for the Agent Hub', await lobby.inner("const b=[...document.querySelectorAll('button')].find(x=>x.textContent==='Agent Hub'); if(!b) return 'missing'; setTimeout(()=>b.click(),50); return 'ok'"), 'ok');
+  const page = await frame('hub'); if (!check('the Agent Hub opens', !!page)) return lobby;
+  same('it found the pretend Codex', await says(page, /Codex[\s\S]*Available/), true); await sleep(1500); await shot('h2-hub');
+  same('opening it starts no program', read(starts), []);
+
+  await press(page, 'New chat'); await sleep(700); await shot('h3-question'); const question = await d.dialog('Cancel');
+  check('it asks first, with the program and the folder', /clicked/.test(question) && /codex\.js/.test(question) && /my-first-game/.test(question) && /read-only/.test(question), question);
+  await sleep(1200); same('Cancel starts nothing', read(starts), []);
+  await press(page, 'New chat'); await sleep(700); check('Start says yes', /clicked/.test(await d.dialog('Start'))); same('the chat opens', await says(page, /Quick chat: text only/), true);
+  same('the yes alone asks no question', asked(), []);
+
+  await ask(page, 'What does this project do?'); same('the answer arrives', await says(page, /Done/), true); await shot('h4-answer');
+  const [first] = asked(); check('it ran in the project, read-only', asked().length === 1 && path.basename(first.folder) === 'my-first-game' && first.args.join(' ').includes('--sandbox read-only'), first);
+  await ask(page, 'fake:silent please'); same('it works on the next one', await says(page, /Working/), true); await sleep(1500); await press(page, 'Stop'); same('Stop stops it', await says(page, /You stopped this answer/), true);
+  same('no pretend tool is left', await until(async () => { const left = read(pids).filter(alive); return !left.length || left; }), true);
+  await ask(page, 'fake:nasty text'); await sleep(2500); await shot('h5-nasty');
+  same('nasty text stays text', await page.inner("return [document.title, document.querySelectorAll('.log img, .log script, .log a').length]"), ['Agent Hub', 0]);
+
+  // The real terminal is another way of working, so it asks again
+  await page.inner("[...document.querySelectorAll('.side li button')].find(b=>/OpenAI/.test(b.textContent))?.click()"); await sleep(400); const before = asked().length;
+  await press(page, 'Open in the terminal'); await sleep(700); const again = await d.dialog('Start'); check('the terminal asks for itself', /clicked/.test(again) && /Real terminal/.test(again), again);
+  same('it starts in the terminal', await until(() => asked().length === before + 1, 40), true); await sleep(800); await shot('h6-terminal');
+  await d.command(named('openLobby')); return frame('lobby');
+}
+
+const PARTS = { theme, name, focus, hub };
 
 (async () => { try {
   // A game with some Smidgets, so we can see that nothing happens to it
@@ -203,6 +248,7 @@ const PARTS = { theme, name, focus };
     .replace('window.__FESTIVAL_DATA__ = ', () => `${COUNTERS}\nwindow.__FESTIVAL_DATA__ = `)); // only in this throwaway copy: counts players of sound and listeners
   const settings = fs.readFileSync(settingsFile);
   const wanted = process.argv.slice(2).filter((x) => Object.hasOwn(PARTS, x));
+  pretendCodex();
   let lobby = await open();
   for (const name of wanted.length ? wanted : Object.keys(PARTS)) { log(`--- ${name}`); lobby = (await PARTS[name](lobby)) ?? lobby; }
   await close();
