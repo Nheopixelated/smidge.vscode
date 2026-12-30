@@ -362,7 +362,7 @@ tool('--check only looks, and says when a file is not right', async () => {
     assert.match(result.said, new RegExp(slug(T.THEMES[0])), `${what}: it does not say which file`);
     assert.deepEqual(tree(dir), was, `${what}: --check has to leave the files alone`);
   }
-  fs.writeFileSync(file, lines.replace(/\n/g, '\r\n'), 'latin1');
+  fs.writeFileSync(file, lines.replace(/\r?\n/g, '\r\n'), 'latin1');
   assert.equal((await build(dir, '--check')).code, 0, 'Git for Windows writes these line ends into every new copy of the project, and then the check would always fail');
 });
 
