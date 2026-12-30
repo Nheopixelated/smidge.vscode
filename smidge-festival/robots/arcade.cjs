@@ -251,7 +251,7 @@ const looks = (name, wanted) => until(async () => { const is = await look(); ret
 
 async function focus(lobby) {
   const ON = named('focusOn'), OFF = named('focusOff'), PLAY = named('festival');
-  const small = async (name) => { const is = await look(); check(name, !is.side && !is.aux && !is.panel && Math.max(...is.groups) > 1300, is); };
+  const small = async (name) => { const is = await look(), wide = await d.main.js('innerWidth'); check(name, !is.side && !is.aux && !is.panel && Math.max(...is.groups) > wide - 60, { ...is, wide }); }; // only the narrow row of icons may be left
   // Two groups that are not equally wide, and all three bars open. The game goes in the left one
   await d.key('p', 'KeyP', 80, 2); await sleep(600); await d.main.send('Input.insertText', { text: 'game.js' }); await sleep(900); await d.key('Enter', 'Enter', 13); await sleep(900);
   await d.command('View: Split Editor Right'); for (let i = 0; i < 3; i++) await d.command('View: Increase Current View Size');

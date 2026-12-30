@@ -1,6 +1,6 @@
 // Starts a throwaway VS Code with the packed extension and drives it over the debugging port. It never touches your own VS Code.
 const fs = require('fs'); const path = require('path'); const { spawn, spawnSync } = require('child_process');
-const S = require('os').tmpdir(); const CODE = process.execPath;
+const S = require('os').tmpdir(); const CODE = process.env.OTHER_CODE || process.execPath; // OTHER_CODE: the Code.exe of another unpacked version, for example the oldest one we support
 const NAME = 'practice-vscode'; const sandbox = path.join(S, NAME + Date.now()); const shots = path.join(sandbox, 'pictures');
 fs.mkdirSync(shots, { recursive: true });
 const proj = path.join(sandbox, 'my-first-game'); fs.mkdirSync(proj, { recursive: true });
@@ -25,7 +25,7 @@ let child;
 const start = () => { child = spawn(CODE, [...common, `--remote-debugging-port=${PORT}`, '--disable-workspace-trust', '--skip-welcome', '--skip-release-notes', '--disable-updates', '--window-size=1500,920', proj], { env, stdio: 'ignore' }); };
 const GONE = { result: { result: { value: 'no answer from this page' } } };
 class Tab { constructor(url) { this.ws = new WebSocket(url); this.id = 0; this.wait = new Map(); this.ctx = [];
-  this.ws.onmessage = (m) => { const d = JSON.parse(m.data); if (d.id) { this.wait.get(d.id)?.(d); } else if (d.method === 'Runtime.executionContextCreated') this.ctx.push(d.params.context.id); else if (d.method === 'Runtime.exceptionThrown') console.log('EXCEPTION', this.name, JSON.stringify(d.params.exceptionDetails.exception?.description || d.params.exceptionDetails.text).slice(0, 300)); };
+  this.ws.onmessage = (m) => { const d = JSON.parse(m.data); if (d.id) { this.wait.get(d.id)?.(d); } else if (d.method === 'Runtime.executionContextCreated') this.ctx.push(d.params.context.id); else if (d.method === 'Runtime.exceptionThrown') console.log('EXCEPTION', this.name, JSON.stringify((({ exception: x, text, url, lineNumber, stackTrace }) => [x?.description || x?.value || x?.preview || text, url ?? stackTrace?.callFrames?.[0]?.url, lineNumber])(d.params.exceptionDetails)).slice(0, 600)); };
   this.open = new Promise((r) => { this.ws.onopen = r; }); this.ws.onclose = () => { for (const r of this.wait.values()) r(GONE); this.wait.clear(); }; }
   // A page that is hidden can be gone. Then this gives an answer that fits no check, and does not wait for ever
   send(method, params = {}) { const id = ++this.id; if (this.ws.readyState > 1) return Promise.resolve(GONE); return new Promise((r) => { const late = setTimeout(() => { this.wait.delete(id); r(GONE); }, 60000); this.wait.set(id, (x) => { clearTimeout(late); this.wait.delete(id); r(x); }); this.ws.send(JSON.stringify({ id, method, params })); }); }
