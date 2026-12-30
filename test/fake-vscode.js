@@ -117,8 +117,9 @@ function fakeSettings({ store, world, log, folders }) {
 // settings: { user, project }, see above. kind: 1 light, 2 dark, 3 high contrast, 4 light high contrast.
 // roots: the open folders. trusted: whether you trust them. world.run answers commands of VS Code, and world.known lists them.
 function fakeVscode({ memory = {}, workspace = {}, project = temp(), roots = [project], trusted = true, storage = temp(), values = {}, extensions = {}, settings: store = {}, kind = 2 } = {}) {
-  const log = { config: [], ran: [], asked: [], kept: [], opened: [], errors: [], terminals: [], written: [] };
-  const world = { kind, life: Infinity, memory, workspace, run: null, known: null, project, storage, log, panels: [], views: {}, commands: {}, files: {}, answer: () => undefined, pick: undefined, broken: false };
+  const log = { config: [], ran: [], asked: [], kept: [], opened: [], errors: [], terminals: [], written: [], copied: [], pasted: 0 };
+  const world = { kind, life: Infinity, memory, workspace, run: null, known: null, project, storage, log, panels: [], views: {}, commands: {}, files: {}, answer: () => undefined, pick: undefined, broken: false, clipboard: '', noClipboard: false };
+  const clip = () => { if (world.noClipboard) throw new Error('the clipboard is in use'); };
   // Before every write. world.delay can make it wait, and after world.life writes VS Code was closed in the middle of something
   world.alive = async () => { await world.delay?.(); if (world.life-- <= 0) await new Promise(() => {}); };
   const own = (u) => { const inside = path.relative(storage, u.fsPath); return !inside.startsWith('..') && !path.isAbsolute(inside); };
@@ -150,7 +151,7 @@ function fakeVscode({ memory = {}, workspace = {}, project = temp(), roots = [pr
     ViewColumn: { Active: -1, Beside: -2, One: 1 }, ConfigurationTarget: { Global: 1, Workspace: 2, WorkspaceFolder: 3 }, DiagnosticSeverity: { Error: 0 },
     StatusBarAlignment: { Left: 1, Right: 2 }, ColorThemeKind: { Light: 1, Dark: 2, HighContrast: 3, HighContrastLight: 4 },
     Uri: { file: uri, joinPath, parse: (x) => ({ scheme: x.split(':')[0], toString: () => x }) },
-    env: having({ openExternal: async (u) => { log.opened.push(String(u)); return true; }, clipboard: { writeText: async () => {}, readText: async () => '' } }),
+    env: having({ openExternal: async (u) => { log.opened.push(String(u)); return true; }, clipboard: { writeText: async (x) => { clip(); log.copied.push(x); world.clipboard = x; }, readText: async () => { clip(); log.pasted++; return world.clipboard; } } }),
     extensions: having({ getExtension: (id) => extensions[id], all: Object.values(extensions) }),
     commands: having({
       registerCommand: (name, f) => { world.commands[name] = f; return { dispose() {} }; },
