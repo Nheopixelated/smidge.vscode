@@ -23,10 +23,12 @@ console.log('install:', inst.status, (inst.stdout + inst.stderr).trim().split('\
 const PORT = Number(process.env.RUNPORT || 9347);
 let child;
 const start = () => { child = spawn(CODE, [...common, `--remote-debugging-port=${PORT}`, '--disable-workspace-trust', '--skip-welcome', '--skip-release-notes', '--disable-updates', '--window-size=1500,920', proj], { env, stdio: 'ignore' }); };
+const GONE = { result: { result: { value: 'no answer from this page' } } };
 class Tab { constructor(url) { this.ws = new WebSocket(url); this.id = 0; this.wait = new Map(); this.ctx = [];
   this.ws.onmessage = (m) => { const d = JSON.parse(m.data); if (d.id) { this.wait.get(d.id)?.(d); } else if (d.method === 'Runtime.executionContextCreated') this.ctx.push(d.params.context.id); else if (d.method === 'Runtime.exceptionThrown') console.log('EXCEPTION', this.name, JSON.stringify(d.params.exceptionDetails.exception?.description || d.params.exceptionDetails.text).slice(0, 300)); };
-  this.open = new Promise((r) => { this.ws.onopen = r; }); }
-  send(method, params = {}) { const id = ++this.id; return new Promise((r) => { this.wait.set(id, r); this.ws.send(JSON.stringify({ id, method, params })); }); }
+  this.open = new Promise((r) => { this.ws.onopen = r; }); this.ws.onclose = () => { for (const r of this.wait.values()) r(GONE); this.wait.clear(); }; }
+  // A page that is hidden can be gone. Then this gives an answer that fits no check, and does not wait for ever
+  send(method, params = {}) { const id = ++this.id; if (this.ws.readyState > 1) return Promise.resolve(GONE); return new Promise((r) => { const late = setTimeout(() => { this.wait.delete(id); r(GONE); }, 60000); this.wait.set(id, (x) => { clearTimeout(late); this.wait.delete(id); r(x); }); this.ws.send(JSON.stringify({ id, method, params })); }); }
   async js(expression) { const r = await this.send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true }); return r.result?.result?.value ?? r.result?.exceptionDetails?.exception?.description; }
   // run inside whichever inner frame holds our page
   async inner(expression) { for (const contextId of [...this.ctx].reverse()) { const r = await this.send('Runtime.evaluate', { contextId, expression: `document.getElementById('app') ? (async()=>{${expression}})() : '__no'`, awaitPromise: true, returnByValue: true }); if (r.result?.exceptionDetails) return 'ERR ' + r.result.exceptionDetails.exception?.description; const v = r.result?.result?.value; if (r.result && v !== '__no') return v; } return '__none'; } }

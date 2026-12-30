@@ -152,7 +152,8 @@ async function theme(lobby) {
   same('the window is as it was', await barIs(plainBar), true); same('all settings are as they were', read(bytes()), read(original));
   if (bytes() !== original) { log('note: only spaces or line breaks in settings.json are different:', bytes()); fs.writeFileSync(settingsFile, original); }
   await press(second, '[data-tab="files"]');
-  await asked(second, 'reset', 'Cancel', 't16-reset'); same('Cancel keeps the panels', await wears(lobby, GOLD.name, GOLD.fresh), true);
+  await asked(second, 'reset', 'Cancel', 't16-reset');
+  const side = await frame('dashboard'); same('Cancel keeps the panels', side && await wears(side, GOLD.name, GOLD.fresh), true); // the Lobby is hidden behind this tab
   await asked(second, 'reset', 'Reset', 't17-reset');
   await d.command(named('openLobby')); lobby = await frame('lobby'); await d.command(companion()); const last = await frame('mascot');
   same('the Lobby has its old color', lobby && await wears(lobby, GOLD.name, GOLD.old), true);
