@@ -43,58 +43,125 @@ const close = async () => check('VS Code closes by itself when asked', await d.q
 
 // ---------- Theme Studio ----------
 async function theme(lobby) {
+  const P = require('../../src/palette'), W = require('../../src/workbench');
   const GOLD = { id: 'dashboard.gold', name: '--gold', old: '#ffd166', fresh: '#7fffd4' };
   const PAPER = { id: 'companion.paper', name: '--paper', old: '#fff0d2', fresh: '#c8f0ff' };
-  const field = (t) => `[data-id="${t.id}"] .hex`;
-  const write = async (page, t, text) => { await click(page, `#tab-${t.id.split('.')[0]}`); await type(page, field(t), text); };
-  const state = (page) => page.inner("return document.querySelector('.state')?.innerText||''");
+  const BAR = 'statusBar.background', SETTING = 'workbench.colorCustomizations', MINT = '#1f7a5c', PLUM = '#7a1f5c';
+  const bytes = () => fs.readFileSync(settingsFile, 'utf8');
+  const read = (text) => JSON.parse(text.replace(/^\s*\/\/.*$/gm, '')); // the only comments in there are whole lines
+  const projectFile = path.join(d.proj, '.vscode', 'settings.json');
+  const inProject = () => { try { return read(fs.readFileSync(projectFile, 'utf8')); } catch { return {}; } };
+  const rgb = (hex) => `rgb(${[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(', ')})`;
+  // What the real window looks like, not what a page says about it
+  const bar = () => d.main.js("getComputedStyle(document.querySelector('.part.statusbar')).backgroundColor");
+  const barIs = (wanted) => until(async () => { const is = await bar(); return is === wanted || is; });
 
-  await lobby.inner("[...document.querySelectorAll('button')].find(b=>b.textContent==='Theme Studio')?.scrollIntoView({block:'center'})"); await shot('t1-card');
-  same('the dashboard has a button for it', await lobby.inner("const b=[...document.querySelectorAll('button')].find(x=>x.textContent==='Theme Studio'); if(!b) return 'missing'; setTimeout(()=>b.click(),50); return 'ok'"), 'ok');
+  // Several parts of the page can hold the same kind of thing, so take the first one you can really see
+  const find = (page, sign, tries = 15) => until(() => page.inner(`document.querySelectorAll('[data-robot]').forEach(x=>x.removeAttribute('data-robot'));const b=[...document.querySelectorAll(${JSON.stringify(sign)})].find(x=>x.offsetParent);b?.setAttribute('data-robot','1');return !!b`), tries);
+  const press = async (page, sign) => { if ((await find(page, sign)) !== true) return check(`you can see a ${sign}`, false); return click(page, '[data-robot]'); };
+  const fill = async (page, sign, text) => { if ((await find(page, sign)) !== true) return check(`you can see a ${sign}`, false); return type(page, '[data-robot]', text); };
+  const row = (id) => `li[data-id="${id}"]`;
+  // Opens the box of one color, the way a person does: the tab, the panel, the group, the row
+  async function pick(page, tab, id) {
+    await press(page, `[data-tab="${tab}"]`);
+    if (tab === 'panels') await press(page, `[data-choice="${id.split('.')[0]}"]`);
+    const { group } = [...P.TOKENS, ...W.COLORS].find((x) => x.id === id), button = `${row(id)} button.pick`;
+    if ((await find(page, button, 5)) !== true) await press(page, `details[data-group="${group}"] summary`);
+    if ((await find(page, button)) === true && (await page.inner("return document.querySelector('[data-robot]').getAttribute('aria-expanded')")) !== 'true') await click(page, '[data-robot]');
+  }
+  const write = async (page, tab, id, text) => { await pick(page, tab, id); await fill(page, '.editor .hex', text); };
+  const value = async (page, tab, id) => { await pick(page, tab, id); return (await find(page, '.editor .hex')) === true ? (await page.inner("return document.querySelector('[data-robot]').value"))?.toLowerCase() : 'no field'; };
+  const asked = async (page, what, answer, name) => { await press(page, `[data-do="${what}"]`); await sleep(800); await shot(name); const said = await d.dialog(answer); check(`${what}: there is a question with ${answer}`, /clicked/.test(said), said); await sleep(900); return said; };
+
+  const original = bytes(), plainBar = await bar();
+  // The section on the dashboard: one click, at once, and nothing in the settings
+  const forest = P.resolve(P.PRESETS.find((p) => p.id === 'forest').colors)[GOLD.id];
+  await click(lobby, '#tab-themes'); await sleep(500);
+  await lobby.inner("document.querySelector('[data-act^=\"wearPalette\"]')?.scrollIntoView({block:'center'})"); await sleep(400); await shot('t1-section');
+  check('all ready palettes are there', (await lobby.inner("return document.querySelectorAll('[data-act^=\"wearPalette\"]').length")) >= P.PRESETS.length);
+  await press(lobby, `[data-act='wearPalette "forest"']`); same('one click wears the forest', await wears(lobby, GOLD.name, forest), true); await shot('t2-forest');
+  await press(lobby, `[data-act='wearPalette "original"']`); same('and the original again', await wears(lobby, GOLD.name, GOLD.old), true);
+  check('that did not touch settings.json', bytes() === original);
+
+  await press(lobby, '[data-act^="themeStudio"]');
   const studio = await frame('studio'); if (!check('Theme Studio opens', !!studio)) return lobby;
-  await sleep(800); await shot('t2-studio');
+  await sleep(800); await shot('t3-studio');
   await d.command(named('themeStudio'));
   same('the command shows the same tab again', (await tabs()).filter((t) => /Theme Studio/.test(t)).length, 1);
 
-  // Change a color: the preview has it at once, the real panels don't
+  // Our own panels: the preview has a color at once, the real panels only after Save
   await d.command(companion()); const friend = await frame('mascot'); const board = await frame('dashboard');
   check('the companion and the dashboard are open', !!friend && !!board);
   await d.command(named('themeStudio'));
-  await write(studio, GOLD, GOLD.fresh.toUpperCase()); await write(studio, PAPER, PAPER.fresh);
-  same('the preview has the new color at once', await until(() => studio.inner(`return getComputedStyle(document.querySelector('.board.dashboard').shadowRoot.querySelector('.level b')).color==='rgb(127, 255, 212)'`)), true);
-  check('it says that this is not saved yet', /not saved/i.test(await state(studio)), await state(studio));
+  await write(studio, 'panels', PAPER.id, PAPER.fresh); await write(studio, 'panels', GOLD.id, GOLD.fresh.toUpperCase());
   same('the dashboard waits for Save', await color(board, GOLD.name), GOLD.old);
-  await write(studio, GOLD, 'url(x)');
-  same('something that is no color is refused', await studio.inner(`return document.querySelector(${JSON.stringify(field(GOLD))}).getAttribute('aria-invalid')`), 'true'); await shot('t3-wrong');
-  await write(studio, GOLD, GOLD.fresh);
-
-  await click(studio, '#save'); await sleep(500); await shot('t4-saved');
+  await fill(studio, '.editor .hex', 'url(x)');
+  same('something that is no color is refused', await studio.inner("return document.querySelector('[data-robot]').getAttribute('aria-invalid')"), 'true'); await shot('t4-wrong');
+  await fill(studio, '.editor .hex', GOLD.fresh);
+  await press(studio, '[data-do="save"]'); await sleep(500); await shot('t5-saved');
   same('the dashboard wears it', await wears(board, GOLD.name, GOLD.fresh), true);
   same('the companion wears its own', await wears(friend, PAPER.name, PAPER.fresh), true);
-  check('nothing is waiting any more', !/not saved/i.test(await state(studio)), await state(studio));
+  check('saving did not touch settings.json', bytes() === original);
+
+  // VS Code itself: trying is free
+  await write(studio, 'vscode', BAR, MINT); await sleep(600); await shot('t6-try');
+  same('there is a picture of VS Code', await find(studio, '.board.code'), true);
+  check('trying a color leaves settings.json alone', bytes() === original); same('and the real window', await bar(), plainBar);
+  const question = await asked(studio, 'apply', 'Cancel', 't7-question');
+  check('the question says what happens', question.includes('VS Code') && question.includes(SETTING) && /for all projects/.test(question), question);
+  check('Cancel changes nothing', bytes() === original);
+  await asked(studio, 'apply', 'Apply', 't8-question');
+  same('the real window wears it', await barIs(rgb(MINT)), true); await shot('t9-applied');
+  const applied = bytes(), { [SETTING]: ours, ...others } = read(applied);
+  same('only one setting is new', others, read(original)); check('your note is still in the file', applied.includes('// my own note'));
+  const [block, ...tooMany] = Object.keys(ours ?? {});
+  check('it is only for the theme of now', /^\[[^\][*]+\]$/.test(block) && !tooMany.length && ours[block][BAR] === MINT, ours);
 
   // Start VS Code again with the same data
   await close();
-  same('both colors are kept, and nothing else', kept().palette, { [GOLD.id]: GOLD.fresh, [PAPER.id]: PAPER.fresh });
-  const game = kept().festival;
-  check('the game has something to lose', game?.purse?.earned === 1500, game);
+  const saved = kept();
+  same('our own colors are kept, and nothing else', saved.palette, { [GOLD.id]: GOLD.fresh, [PAPER.id]: PAPER.fresh });
+  same('and what you chose for VS Code, without the shades', saved.vscodeChoices, { [block.slice(1, -1)]: { [BAR]: MINT } });
+  const game = saved.festival; check('the game has something to lose', game?.purse?.earned === 1500, game);
   lobby = await open(true); if (!lobby) return null;
-  same('the Lobby still wears it', await wears(lobby, GOLD.name, GOLD.fresh), true); await shot('t5-again');
+  same('the Lobby still wears it', await wears(lobby, GOLD.name, GOLD.fresh), true); same('so does the window', await barIs(rgb(MINT)), true);
+  check('starting changed nothing in settings.json', bytes() === applied);
   await d.command(named('themeStudio')); const second = await frame('studio'); if (!check('Theme Studio opens again', !!second)) return lobby;
-  same('and knows the color', (await second.inner(`return document.querySelector(${JSON.stringify(field(GOLD))})?.value`))?.toLowerCase(), GOLD.fresh);
+  await sleep(800); same('it knows our color', await value(second, 'panels', GOLD.id), GOLD.fresh); same('and the one of VS Code', await value(second, 'vscode', BAR), MINT);
 
-  // All original colors back, but only after a clear yes
-  await click(second, '[data-do="reset"]'); await sleep(800); await shot('t6-question');
-  check('it asks first', /clicked/.test(await d.dialog('Cancel'))); await sleep(600);
-  same('Cancel changes nothing', await second.inner(`return document.querySelector(${JSON.stringify(field(GOLD))})?.value.toLowerCase()`), GOLD.fresh);
-  await click(second, '[data-do="reset"]'); await sleep(800); check('Reset all says yes', /clicked/.test(await d.dialog('Reset all')));
+  // Only for this project
+  await press(second, '[data-scope="project"]'); await write(second, 'vscode', BAR, PLUM);
+  const git = await asked(second, 'apply', 'Apply', 't10-project'); check('it names the file of the project, and Git', /\.vscode\/settings\.json/.test(git) && /Git/.test(git), git);
+  same('the project wins', await barIs(rgb(PLUM)), true); same('it is in the file of the project', inProject()[SETTING]?.[block]?.[BAR], PLUM); check('and your own settings did not change', bytes() === applied);
+  await press(second, '[data-scope="project"]'); await asked(second, 'restore', 'Put them back', 't11-project-back');
+  same('the color for all projects is back', await barIs(rgb(MINT)), true); same('the project has no colors any more', inProject()[SETTING], undefined);
+
+  // A light theme. The colors belong to the dark one
+  const light = parts().themes.find((t) => t.uiTheme === 'vs')?.id ?? 'Light Modern';
+  fs.writeFileSync(settingsFile, applied.replace('{', `{ "workbench.colorTheme": ${JSON.stringify(light)},`));
+  same('VS Code is light now', await until(() => d.main.js("document.querySelector('.monaco-workbench').classList.contains('vs')")), true); await sleep(800);
+  check('our dark color stays out of it', (await bar()) !== rgb(MINT)); await shot('t12-light');
+  await d.command(companion()); await sleep(600); await shot('t13-light-panels'); await d.command(named('themeStudio'));
+  check('Theme Studio does not show the color of the other theme', (await press(second, '[data-scope="user"]')) && (await value(second, 'vscode', BAR)) !== MINT);
+  fs.writeFileSync(settingsFile, applied); same('back in the dark', await barIs(rgb(MINT)), true);
+
+  // Everything back
+  await press(second, '[data-tab="vscode"]'); await press(second, '[data-scope="user"]');
+  await asked(second, 'restore', 'Cancel', 't14-back'); check('Cancel keeps the colors', bytes() === applied);
+  await asked(second, 'restore', 'Put them back', 't15-back');
+  same('the window is as it was', await barIs(plainBar), true); same('all settings are as they were', read(bytes()), read(original));
+  if (bytes() !== original) { log('note: only spaces or line breaks in settings.json are different:', bytes()); fs.writeFileSync(settingsFile, original); }
+  await press(second, '[data-tab="files"]');
+  await asked(second, 'reset', 'Cancel', 't16-reset'); same('Cancel keeps the panels', await wears(lobby, GOLD.name, GOLD.fresh), true);
+  await asked(second, 'reset', 'Reset', 't17-reset');
   await d.command(named('openLobby')); lobby = await frame('lobby'); await d.command(companion()); const last = await frame('mascot');
   same('the Lobby has its old color', lobby && await wears(lobby, GOLD.name, GOLD.old), true);
-  same('so has the companion', last && await wears(last, PAPER.name, PAPER.old), true); await shot('t7-original');
+  same('so has the companion', last && await wears(last, PAPER.name, PAPER.old), true); await shot('t18-original');
   await close();
-  const { palette, festival } = kept();
-  same('no palette is left', palette ?? {}, {});
-  same('the game is untouched', festival, game);
+  const end = kept();
+  same('no color is left', [end.palette ?? {}, end.vscodeChoices ?? {}, end.vscodeColors ?? {}, end.themeBefore ?? {}], [{}, {}, {}, {}]);
+  same('the game is untouched', end.festival, game);
+  fs.rmSync(path.dirname(projectFile), { recursive: true, force: true }); // only in the practice project
   return open(true);
 }
 
