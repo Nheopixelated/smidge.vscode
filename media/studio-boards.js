@@ -247,7 +247,7 @@
 
   // ---------- Smidge: some of his faces, to see if they all look good ----------
   const FACES = [['Calm', { eyes: 'open', mouth: 'cat' }], ['Happy', { eyes: 'happy', mouth: 'open' }], ['Surprised', { eyes: 'wide', mouth: 'round' }], ['Tired', { eyes: 'half', mouth: 'small' }]];
-  const faces = FACES.map(([name, face]) => ({ name, face, canvas: el('canvas', { class: 'pixels portrait' }) }));
+  const faces = FACES.map(([name, face]) => ({ name, face, canvas: el('canvas', { class: 'pixels portrait', 'aria-hidden': 'true' }) }));
   S.paintSmidge = (worn) => {
     model.setLook(worn);
     for (const { canvas, face } of faces) window.Mascot.portrait(canvas, worn, face);

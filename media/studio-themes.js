@@ -131,8 +131,7 @@
     }
 
     return {
-      // The buttons of a deleted theme are gone, so the keyboard goes to the first one that is left
-      deleted: () => { if (!document.activeElement || document.activeElement === document.body || document.activeElement.hidden) bar.querySelector('.deeds button:not([hidden])').focus(); },
+      near: () => bar.querySelector('.deeds button:not([hidden])'),
       show, stop, title, name: () => changedName() ?? undefined, seen: () => seen,
       nodes: [
         el('div', { class: 'line' }, el('h2', null, 'In use now'), back), el('ul', { class: 'using' }, using.panels.node, using.vscode.node, using.smidge.node),

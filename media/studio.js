@@ -186,7 +186,7 @@
     waiting ??= setTimeout(sendDraft, 150);
     if (drawing) return;
     drawing = true; // many changes in one moment are drawn once
-    requestAnimationFrame(show);
+    requestAnimationFrame(() => show());
   }
 
   // ---------- The page ----------
@@ -238,7 +238,7 @@
   function smidgeTab() {
     const { looks, patterns, level } = host.smidge;
     page.looks = looks.map((x) => {
-      const canvas = el('canvas', { class: 'pixels portrait' });
+      const canvas = el('canvas', { class: 'pixels portrait', 'aria-hidden': 'true' });
       window.Mascot.portrait(canvas, { colors: x.colors, pattern: x.pattern });
       const about = el('span', { class: 'about' });
       const node = el('button', { class: 'preset look', 'aria-pressed': 'false', 'data-look': x.id, onclick: () => {
@@ -275,7 +275,6 @@
   const lookAt = (t, from) => edit(`theme ${t.id}`, () => Object.assign(now, partsOf(t), { from }));
   const isOpen = (x) => x.level <= host.smidge.level || x.id === saved.look.base;
   function use() {
-    if (page.use.disabled) return;
     sendDraft();
     sent = state();
     const seen = page.themes.seen();
@@ -333,6 +332,7 @@
     page.tabs[S.tab].focus();
   }
   function choose(name, focus) {
+    const was = document.activeElement;
     S.editor.close();
     S.tab = name;
     for (const key of Object.keys(TABS)) {
@@ -345,7 +345,7 @@
     page.hint.textContent = `Click a part to find its color.${name === 'vscode' && !words() ? ' The colors of the code words are only examples.' : ''}`;
     page.preview.scrollTop = 0;
     if (focus) page.tabs[name].focus();
-    show();
+    show(focus ? undefined : was);
   }
   S.jump = (list, id) => {
     if (S.tab !== list) choose(list);
@@ -379,7 +379,8 @@
   }
   const listNow = () => (S.tab === 'themes' || S.tab === 'files' ? 'panels' : S.tab);
 
-  function show() {
+  // was: what the keyboard was on
+  function show(was = document.activeElement) {
     drawing = false;
     shades = follow(now.code, host.vscode.colors);
     const list = S.lists[listNow()];
@@ -403,6 +404,8 @@
       page.opens();
     }
     news(bad.length);
+    // What you were on is gone, like the button of a theme you deleted. Then the keyboard goes to something near
+    if (was && was !== document.body && !was.offsetParent) (was.closest('.trying') && S.tab === 'themes' ? page.themes.near() : page.tabs[S.tab]).focus();
   }
   let badPairs = 0;
   function news(count = badPairs) {
@@ -415,7 +418,8 @@
     const quiet = onCode ? (applied ? `VS Code wears ${plural(applied, 'color')} from you` : 'VS Code has its own colors') : 'Everything is saved';
     const open = onCode ? (chosen ? `${plural(chosen, 'color')} chosen, not in VS Code yet` : 'Your colors are still in VS Code') : 'Not saved yet';
     const isDirty = onCode ? code : onThemes ? code || paper : paper;
-    page.sign.textContent = message ? message.words : isDirty ? onThemes ? 'You only look at it' : open : quiet;
+    const sign = message ? message.words : isDirty ? onThemes ? 'You only look at it' : open : quiet;
+    if (page.sign.textContent !== sign) page.sign.textContent = sign; // a screen reader says it every time it is written
     page.sign.classList.toggle('dirty', isDirty && !message?.bad);
     page.sign.classList.toggle('bad', Boolean(message?.bad));
     page.hard.hidden = !count;
@@ -423,15 +427,15 @@
     page.other.hidden = onThemes || !(onCode ? paper : code);
     page.other.textContent = onCode ? 'Panels or Smidge: not saved yet' : 'VS Code: not applied yet';
     page.otherTab = onCode ? (dirty.panels() ? 'panels' : 'smidge') : 'vscode';
-    page.undo.disabled = !past.length;
-    page.redo.disabled = !ahead.length;
+    S.off(page.undo, !past.length);
+    S.off(page.redo, !ahead.length);
     page.use.hidden = !onThemes;
     const seen = onThemes && page.themes.seen();
-    page.use.disabled = !isDirty && !(seen && !(host.on?.id === seen.id && host.on.code));
+    S.off(page.use, !isDirty && !(seen && !(host.on?.id === seen.id && host.on.code)));
     page.save.hidden = onCode || onThemes;
-    page.save.disabled = !paper;
+    S.off(page.save, !paper);
     page.apply.hidden = !onCode;
-    page.apply.disabled = !code || !host.vscode.theme;
+    S.off(page.apply, !code || !host.vscode.theme);
     page.sign.classList.toggle('looking', onThemes && isDirty && !message);
   }
   // What only changes when the add-on tells something new
@@ -443,11 +447,11 @@
     project.title = { null: 'Open a project folder first', untrusted: 'VS Code does not trust this folder yet' }[vscode.project] ?? 'Written to .vscode/settings.json in this folder';
     page.themeLine.textContent = vscode.theme ? `Your theme now: ${host.codeName}. The colors you choose go with this theme only.` : 'It is not clear which theme VS Code uses now. Choose one with "Preferences: Color Theme" first.';
     page.restore.hidden = !vscode.backup[scope];
-    page.olds[0].disabled = !vscode.backup.user;
+    S.off(page.olds[0], !vscode.backup.user);
     page.olds[1].hidden = !vscode.backup.project;
     page.oldWords.textContent = vscode.backup.user || vscode.backup.project ? 'Takes out what Theme Studio changed in the settings of VS Code. Colors you changed yourself since then stay.' : 'Theme Studio has not changed any colors of VS Code. When it does, you can put your old ones back here.';
-    page.reset.disabled = !Object.keys(saved.panels).length && !dirty.panels();
-    page.resetLook.disabled = same(smidge.look, { base: 'classic', pattern: 'none', colors: {} }) && !dirty.look();
+    S.off(page.reset, !Object.keys(saved.panels).length && !dirty.panels());
+    S.off(page.resetLook, same(smidge.look, { base: 'classic', pattern: 'none', colors: {} }) && !dirty.look());
   }
 
   window.addEventListener('message', ({ data }) => {
@@ -456,6 +460,7 @@
     if (data?.type === 'studio-themes') { ready = new Map(data.themes.map((t) => [t.id, t])); return; }
     if (data?.type !== 'studio-state') return;
     const first = !host;
+    const focused = document.activeElement; // before anything is hidden
     const was = first ? null : { panels: !dirty.panels(), look: !dirty.look(), code: !dirty.code() }; // which parts you have not touched
     host = data;
     const { result, smidge, vscode } = data;
@@ -492,8 +497,7 @@
     readTheme();
     showHost();
     if (first) choose(data.tab ?? 'themes');
-    else show();
-    if (result?.do === 'removeOwn' && result.ok) page.themes.deleted();
+    else show(focused);
     if (first && (data.draft || smidge.draft || vscode.draft)) S.say('These are the colors from last time. They are not saved yet.');
     else if (result && !(result.do === 'save' && result.ok && (dirty.panels() || dirty.look()))) S.say(result.text, !result.ok && !result.cancelled); // unless you changed something meanwhile
   });

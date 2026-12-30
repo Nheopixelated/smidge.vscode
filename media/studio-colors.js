@@ -18,6 +18,18 @@
     return node;
   };
   const write = (node, text) => { if (node.textContent !== text) node.textContent = text; };
+  const name = (node, text) => { if (node.getAttribute('aria-label') !== text) node.setAttribute('aria-label', text); };
+  // A button that can't be pressed now. The browser takes the keyboard away from a disabled button, and you would start at the top of the page
+  // again after every Save. So the one you are on only says that it is off, and is really disabled when you leave it
+  S.off = (node, off) => {
+    const held = off && document.activeElement === node;
+    node.disabled = off && !held;
+    node.toggleAttribute('data-held', held);
+    if (held) node.setAttribute('aria-disabled', 'true');
+    else node.removeAttribute('aria-disabled');
+  };
+  document.addEventListener('focusout', ({ target }) => { if (target.matches?.('[data-held]') && document.activeElement !== target) S.off(target, true); }); // not when only the window changes
+  document.addEventListener('click', (e) => { if (e.target.closest?.('[data-held]')) { e.preventDefault(); e.stopPropagation(); } }, true);
   const plural = S.plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
   // ---------- Sums with colors: '#rrggbb', or '#rrggbbaa' where a color may be see-through ----------
@@ -198,11 +210,11 @@
       } else return;
       show(done);
     }
-    box.picker = el('input', { type: 'color', 'aria-label': 'Choose a color', oninput: (e) => put(e.target.value) });
+    box.picker = el('input', { type: 'color', oninput: (e) => put(e.target.value) });
     box.hex = el('input', { type: 'text', class: 'hex', maxlength: 20, spellcheck: 'false', autocomplete: 'off', 'aria-describedby': 'color-note', oninput: (e) => typed(e.target.value, false), onchange: (e) => typed(e.target.value, true) });
     box.numbers = el('p', { class: 'numbers' });
     box.clear = el('input', { type: 'range', min: 0, max: 100, step: 1, oninput: (e) => put((list.now(id()) ?? '#000000').slice(0, 7), Number(e.target.value) / 100) });
-    box.much = el('output');
+    box.much = el('span', { class: 'much', 'aria-hidden': 'true' }); // the slider says it itself
     box.clearRow = el('label', { class: 'clear' }, 'How solid', box.clear, box.much);
     box.copy = el('button', { 'data-do': 'copy', onclick: () => { S.send('copy', { color: list.now(id()) }); S.say('Copied.'); } }, 'Copy');
     box.paste = el('button', { 'data-do': 'paste', onclick: () => S.send('paste', { list: list.id, id: id() }) }, 'Paste');
@@ -210,7 +222,7 @@
     box.help = el('p', { class: 'help' });
     box.reads = el('ul', { class: 'reads' });
     box.note = el('p', { class: 'note', id: 'color-note', role: 'alert' });
-    const node = el('div', { class: 'editor', onkeydown: (e) => { if (e.key === 'Escape') { const { pick } = r; close(); pick.focus(); } } },
+    const node = el('div', { class: 'editor', role: 'group', onkeydown: (e) => { if (e.key === 'Escape') { const { pick } = r; close(); pick.focus(); } } },
       box.picker,
       el('div', { class: 'codes' }, el('label', null, el('span', { class: 'hidden' }, 'Color code'), box.hex), box.numbers),
       el('div', { class: 'deeds' }, box.copy, box.paste, box.back),
@@ -221,16 +233,19 @@
       const color = list.now(id());
       const rgb = color?.slice(0, 7) ?? '#000000';
       const alpha = list.alpha(id());
+      name(node, r.item.name);
+      name(box.picker, `Choose a color for "${r.item.name}"`);
       box.picker.value = rgb;
       if (!wrong && (fieldToo || document.activeElement !== box.hex)) box.hex.value = color ?? '';
       write(box.numbers, color ? `RGB ${parts(rgb).join(', ')}   HSL ${hsl(rgb).join(', ')}` : 'The theme gives this no color.');
       box.clearRow.hidden = alpha === 'no';
       box.clear.max = alpha === 'must' ? 80 : 100;
       if (color) box.clear.value = Math.round(solid(color) * 100);
+      if (color) box.clear.setAttribute('aria-valuetext', percent(color));
       write(box.much, color ? percent(color) : '');
       const back = list.backWord(id());
       write(box.back, back);
-      box.back.disabled = !list.own(id()) && !wrong;
+      S.off(box.back, !list.own(id()) && !wrong);
       write(box.help, [r.item.help, alpha === 'must' && 'This one is always a bit see-through, so it hides nothing.', list.note?.(id())].filter(Boolean).join(' '));
       write(box.note, wrong);
       if (wrong) box.hex.setAttribute('aria-invalid', 'true');

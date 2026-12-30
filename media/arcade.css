@@ -215,6 +215,12 @@ dd { margin: 0; color: var(--soft); }
 
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 body.still * { transition: none !important; }
+@media (forced-colors: active) { /* Windows takes our colors away: then a line shows what is chosen */
+  .strip, .bar { forced-color-adjust: none; }
+  body .tabs button { border-color: Canvas; }
+  body :is([aria-selected="true"], [aria-pressed="true"]) { outline: 2px solid Highlight; }
+  body :focus-visible:focus-visible { outline: 2px solid CanvasText; outline-offset: 3px; }
+}
 .vscode-high-contrast, .vscode-high-contrast-light {
   --line: #c9bceb; --button-line: #c9bceb; --tabs-line: #c9bceb; --divider: #c9bceb;
   --soft: #ede7ff; --faint: #ede7ff; --tab-text: #ede7ff; --done: #ede7ff;

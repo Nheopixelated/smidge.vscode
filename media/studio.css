@@ -9,8 +9,8 @@ ul { list-style: none; padding: 0; }
 [hidden] { display: none !important; }
 .hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .help { font: 13px/18px var(--reading); color: var(--muted); }
-button:disabled { background: none; box-shadow: inset 0 0 0 var(--px) var(--raised); color: #8577ab; cursor: default; transform: none; }
-button.main:disabled:hover { background: none; color: #8577ab; }
+button:is(:disabled, [data-held]) { background: none; box-shadow: inset 0 0 0 var(--px) var(--raised); color: #a394c8; cursor: default; transform: none; }
+button.main:is(:disabled, [data-held]):hover { background: none; color: #a394c8; }
 
 .top { display: flex; flex-wrap: wrap; align-items: baseline; gap: 3px 18px; }
 .contrast-note { display: none; margin-top: 12px; padding: 9px 12px; border: 1px solid var(--cream); font: 13px/18px var(--reading); }
@@ -34,7 +34,7 @@ button.main:disabled:hover { background: none; color: #8577ab; }
 .choice { display: flex; flex-wrap: wrap; gap: 3px; }
 .choice > .help { align-self: center; margin-right: 6px; }
 .choice button { background: var(--night); box-shadow: none; color: var(--muted); }
-.choice button:hover:not(:disabled) { background: var(--high); color: var(--cream); }
+.choice button:hover:not(:disabled, [data-held]) { background: var(--high); color: var(--cream); }
 .choice button:active { transform: none; }
 .choice button[aria-pressed="true"] { background: var(--raised); color: var(--cream); box-shadow: inset 0 calc(-1 * var(--px)) var(--gold); }
 
@@ -48,6 +48,7 @@ button.main:disabled:hover { background: none; color: #8577ab; }
 .strip { display: flex; height: 27px; }
 .strip span { flex: 1; }
 .preset[aria-pressed="true"] { box-shadow: 0 var(--px) var(--drop), 0 0 0 var(--px) var(--plum), 0 0 0 6px var(--gold); }
+.preset[aria-pressed="true"]:focus-visible { outline-offset: 6px; } /* around the gold line, so you see both */
 .shelf.small { grid-template-columns: repeat(auto-fill, minmax(126px, 1fr)); }
 .look { grid-template-rows: auto auto 1fr; justify-items: start; }
 .portrait { width: 112px; height: 104px; }
@@ -126,7 +127,7 @@ input[type="color"]::-webkit-color-swatch { border: 0; border-radius: 0; }
 .numbers { margin-top: 3px; font: 12px/16px var(--code); color: var(--muted); white-space: pre-wrap; }
 .deeds { display: flex; flex-wrap: wrap; gap: 6px 9px; }
 .clear { display: grid; grid-template-columns: auto minmax(60px, 240px) 48px; align-items: center; gap: 12px; }
-.clear output { font: 13px/18px var(--code); color: var(--muted); }
+.clear .much { font: 13px/18px var(--code); color: var(--muted); }
 input[type="range"] { width: 100%; accent-color: var(--gold); }
 .note { font: 13px/18px var(--reading); color: var(--bad); }
 .editor p:empty, .reads:empty { display: none; }
@@ -135,7 +136,7 @@ input[type="range"] { width: 100%; accent-color: var(--gold); }
 
 .box { display: grid; gap: 6px; justify-items: start; padding: 12px; background: var(--raised); box-shadow: 0 var(--px) var(--drop); }
 .box button { background: var(--high); }
-.box button:disabled { background: none; box-shadow: inset 0 0 0 var(--px) var(--high); }
+.box button:is(:disabled, [data-held]) { background: none; box-shadow: inset 0 0 0 var(--px) var(--high); }
 
 /* ---------- The preview ---------- */
 .preview { position: sticky; top: 12px; max-height: calc(100vh - 90px); overflow: auto; scrollbar-width: thin; scrollbar-color: var(--high) var(--night); scrollbar-gutter: stable; }
@@ -164,7 +165,7 @@ input[type="range"] { width: 100%; accent-color: var(--gold); }
 .state.looking { background: none; padding: 0; color: var(--cream); } /* only looking around is no unfinished work */
 button.apply { background: var(--teal); color: var(--ink); font-weight: 700; } /* not the yellow of Save, because this one changes VS Code itself */
 button.apply:hover { background: #86dccf; }
-button.apply:disabled, button.apply:disabled:hover { background: none; color: #8577ab; }
+button.apply:is(:disabled, [data-held]), button.apply:is(:disabled, [data-held]):hover { background: none; color: #a394c8; }
 
 @media (max-width: 1239px) { /* one preview: the panel whose colors you are changing */
   .bench { grid-template-columns: minmax(0, 1fr) 340px; }
@@ -201,12 +202,20 @@ button.apply:disabled, button.apply:disabled:hover { background: none; color: #8
 }
 @media (max-width: 639px) and (max-height: 520px) { html { scroll-padding: 9px 0; } .preview { position: static; max-height: none; } .counter { position: static; } }
 @media (max-width: 379px) { .shelf.three { grid-template-columns: repeat(2, minmax(0, 1fr)); } .using { grid-template-columns: minmax(0, 1fr); gap: 6px; } }
+@media (max-width: 339px) { html { scroll-padding-bottom: 162px; } }
 @media (max-width: 339px) { .pick .value { grid-column: 2 / -1; grid-row: auto; } .tins i { width: 6px; } .tabs button { padding: 3px 6px 6px; } }
 
 .vscode-high-contrast .groups, .vscode-high-contrast .colors > li, .vscode-high-contrast .tabs button, .vscode-high-contrast button, .vscode-high-contrast .box { outline: 1px solid var(--cream); }
 .vscode-high-contrast .pick { outline: 0; }
-.vscode-high-contrast :focus-visible { outline: var(--px) solid var(--gold); }
 .vscode-high-contrast [aria-pressed="true"], .vscode-high-contrast [aria-selected="true"] { outline: var(--px) solid var(--gold); }
-@media (forced-colors: active) { .strip, .swatch, .tins, .board, .portrait, input[type="color"] { forced-color-adjust: none; } }
-.vscode-high-contrast button:disabled { outline-style: dashed; color: var(--cream); }
+.vscode-high-contrast :focus-visible { outline: var(--px) solid var(--outline); outline-offset: 3px; } /* after the line above: what you are on must not look like what is chosen */
+/* Windows can give every page its own few colors. Then backgrounds and shadows are gone, so lines tell what is a button and what is chosen */
+@media (forced-colors: active) {
+  .strip, .swatch, .tins, .board, .portrait, input[type="color"] { forced-color-adjust: none; }
+  body button, .groups, .box, .trying, .more { outline: 1px solid ButtonBorder; }
+  body .pick, body .link { outline: 0; }
+  body[data-place] :is([aria-pressed="true"], [aria-selected="true"], .pick[aria-expanded="true"]) { outline: var(--px) solid Highlight; }
+  body[data-place] :focus-visible:focus-visible { outline: var(--px) solid CanvasText; outline-offset: 3px; }
+}
+.vscode-high-contrast button:is(:disabled, [data-held]) { outline-style: dashed; color: var(--cream); }
 .vscode-high-contrast .hex, .vscode-high-contrast .search, .vscode-high-contrast .swatch { border-color: var(--cream); }

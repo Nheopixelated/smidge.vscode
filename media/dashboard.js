@@ -393,7 +393,7 @@
 
   // ---------- HELP ----------
   function section(id, title, ...children) {
-    const node = el('details', { open: !!memory.open[id] }, el('summary', null, title), children);
+    const node = el('details', { open: !!memory.open[id] }, el('summary', { 'data-act': `section ${id}` }, title), children);
     node.addEventListener('toggle', () => { memory.open[id] = node.open; remember(); });
     return node;
   }
@@ -512,8 +512,8 @@
 
     if (state.newer) parts.push(newVersion(state.newer));
     const tabs = Object.entries(TABS).filter(([, t]) => arcade || !t[2]);
-    parts.push(el('div', { class: 'tabs', role: 'tablist' }, tabs.map(([id, t]) => el('button', {
-      role: 'tab', id: `tab-${id}`, 'aria-selected': String(id === memory.tab), 'aria-controls': 'panel', onclick: () => act('tab', id)
+    parts.push(el('div', { class: 'tabs', role: 'tablist', onkeydown: arrows }, tabs.map(([id, t]) => el('button', {
+      role: 'tab', id: `tab-${id}`, 'aria-selected': String(id === memory.tab), tabindex: id === memory.tab ? 0 : -1, 'aria-controls': 'panel', onclick: () => act('tab', id)
     }, t[0]))));
     parts.push(el('div', { class: 'cards', role: 'tabpanel', id: 'panel', 'aria-labelledby': `tab-${memory.tab}` }, TABS[memory.tab][1](state)));
     app.replaceChildren(...parts);
@@ -523,20 +523,38 @@
     if (target) {
       target.focus({ preventScroll: true });
       if (target.type === 'text') target.setSelectionRange(focus.start, focus.end);
-    }
+    } else if (active && active !== document.body) document.getElementById(`tab-${memory.tab}`).focus({ preventScroll: true }); // it is gone, like "Back to ..." after you pressed it
+  }
+
+  // Left and right in the row of tabs, like everywhere else
+  function arrows(e) {
+    const tabs = [...e.currentTarget.children];
+    const next = { ArrowLeft: tabs.indexOf(e.target) - 1, ArrowRight: tabs.indexOf(e.target) + 1, Home: 0, End: tabs.length - 1 }[e.key];
+    if (next === undefined) return;
+    e.preventDefault();
+    const { id } = tabs[(next + tabs.length) % tabs.length];
+    document.getElementById(id).focus();
+    document.getElementById(id).click(); // draws the page again, and keeps the keyboard on that tab
+  }
+
+  // Two messages belong together, and sometimes only one of them comes. The page is drawn once
+  let drawing = null;
+  function themesNews() {
+    drawing ??= setTimeout(() => { drawing = null; if (memory.tab === 'themes') render(true); });
   }
 
   window.addEventListener('message', ({ data }) => {
     if (data.type === 'state') {
       state = data.state;
       render();
-    } else if (data.type === 'gallery') { // the message 'themes' comes right after it
+    } else if (data.type === 'gallery') {
       gallery = data;
       delete puttingOn.theme;
+      if (themes) themesNews();
     } else if (data.type === 'themes') {
       themes = data;
       for (const list of ['palette', 'look']) delete puttingOn[list];
-      if (memory.tab === 'themes') render(true);
+      themesNews();
     } else if (data.type === 'look') {
       look = data.look;
       mascot?.setLook(look);
