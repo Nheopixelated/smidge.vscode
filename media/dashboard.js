@@ -169,6 +169,7 @@
 
     cards.push(errorCard(s));
     cards.push(card('Make it yours', '', p('Choose your own colors for smidge.vscode and for Smidge\'s panel.', 'soft'), row(button('Theme Studio', 'themeStudio'))));
+    cards.push(card('AI tools on this computer', '', p('Talk to Codex, Claude Code and others in one place. It only starts what you already have, and it asks first.', 'soft'), row(button('Agent Hub', 'agentHub'))));
     return cards;
   }
 

@@ -13,6 +13,7 @@ const { Festival } = require('./festival');
 const { findNewer } = require('./newer');
 const { cssFor } = require('./palette');
 const { Studio } = require('./studio');
+const { Hub } = require('./hub');
 const setup = require('./setup');
 
 const SKIP = ['node_modules', '.git', 'dist', 'build', 'out', '.next', '.venv', 'venv', '__pycache__', '.cache'];
@@ -51,6 +52,7 @@ function activate(context) {
   festival.showFocus(false); // after a restart the window is a normal one
   disposables.push({ dispose: () => clearTimeout(festivalTimer) });
   const studio = new Studio(context, () => recolor()); // Theme Studio: the colors of these panels
+  const hub = new Hub(context, { trusted: () => vscode.workspace.isTrusted, folders, colors: studio }); // Agent Hub: AI tools on this computer
 
   // ---------- Panels ----------
   const views = new Map(); // 'mascot' | 'dashboard' | 'lobby' -> webview
@@ -62,6 +64,7 @@ function activate(context) {
   const redraws = new Set();
   const recolor = () => {
     send(studio.message);
+    hub.recolor();
     for (const redraw of redraws) redraw();
   };
 
@@ -384,6 +387,7 @@ ${scripts}
     openLobby: () => openLobby(),
     festival: (screen) => festival.open(screen === 'settings' ? 'settings' : undefined),
     themeStudio: () => studio.open(),
+    agentHub: () => hub.open(),
     festivalBrowser: () => festival.openInBrowser(),
     reload: () => newer && run('workbench.action.reloadWindow'),
     hide: async () => {
@@ -716,7 +720,7 @@ ${scripts}
   const commands = {
     openLobby: 'openLobby', hide: 'hide', toggleMode: 'toggleMode', toggleAnimations: 'toggleAnimations', smash: 'smash',
     setup: 'setup', restore: 'restore', connectClaude: 'connect', disconnectClaude: 'disconnect',
-    openClaude: 'claude', play: 'play', commandCenter: 'commandCenter', festival: 'festival', themeStudio: 'themeStudio'
+    openClaude: 'claude', play: 'play', commandCenter: 'commandCenter', festival: 'festival', themeStudio: 'themeStudio', agentHub: 'agentHub'
   };
   for (const [command, action] of Object.entries(commands)) {
     disposables.push(vscode.commands.registerCommand(`cursedArcade.${command}`, () => actions[action]()));
