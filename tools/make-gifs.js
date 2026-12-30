@@ -1,8 +1,9 @@
-// Makes small looping GIFs of Smidge with the same drawing code the mascot panel uses.
-// Results go in the "gifs" folder.
+// Makes small looping GIFs of Smidge with the same drawing code the mascot panel uses, and the icon of the add-on.
+// The GIFs go in the "gifs" folder, the icon is media/icon.png.
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
+const zlib = require('zlib');
 
 const root = path.join(__dirname, '..');
 const SCALE = 4; // every pixel becomes a 4 x 4 square
@@ -139,6 +140,32 @@ function gif(frames, delay) {
   });
   parts.push(Buffer.from([0x3b]));
   return Buffer.concat(parts);
+}
+
+// ---------- The icon: Smidge and the moon, cut out of the same picture ----------
+function png(size, colorAt) {
+  const rows = Buffer.alloc(size * (size * 3 + 1)); // every row begins with a 0, which means "as it is"
+  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) rows.writeUIntBE(colorAt(x, y), y * (size * 3 + 1) + 1 + x * 3, 3);
+  const block = (name, data) => {
+    const out = Buffer.alloc(data.length + 12);
+    out.writeUInt32BE(data.length, 0);
+    out.write(name, 4, 'latin1');
+    data.copy(out, 8);
+    out.writeUInt32BE(zlib.crc32(out.subarray(4, data.length + 8)), data.length + 8);
+    return out;
+  };
+  const head = Buffer.alloc(13);
+  head.writeUInt32BE(size, 0);
+  head.writeUInt32BE(size, 4);
+  head.set([8, 2], 8); // 8 bits for each of red, green and blue
+  return Buffer.concat([Buffer.from('89504e470d0a1a0a', 'hex'), block('IHDR', head), block('IDAT', zlib.deflateSync(rows, { level: 9 })), block('IEND', Buffer.alloc(0))]);
+}
+const ICON = { size: 256, left: 14, top: 7, part: 64 }; // 64 x 64 squares, each 4 x 4 big
+{
+  const canvas = new Canvas();
+  new world.Mascot(canvas).draw('idle', 3100);
+  const { size, left, top, part } = ICON, big = size / part;
+  fs.writeFileSync(path.join(root, 'media', 'icon.png'), png(size, (x, y) => canvas.px[(top + Math.floor(y / big)) * canvas.w + left + Math.floor(x / big)]));
 }
 
 // ---------- The two clips ----------

@@ -829,3 +829,5 @@ require('./agents'); // Agent Hub
 require('./look'); // The looks of Smidge, and the longer list of panel colors
 require('./themes'); // The nine ready themes, your own ones, and theme files
 require('./studio-page'); // Theme Studio and the colors of VS Code itself, and the themes on the dashboard
+require('./checkup'); // The list that says what is fine
+require('./package'); // Packing, and looking into the package
