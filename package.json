@@ -20,7 +20,16 @@
   },
   "contributes": {
     "themes": [
-      { "id": "Cursed Arcade", "label": "smidge.vscode", "uiTheme": "vs-dark", "path": "./themes/cursed-arcade-color-theme.json" }
+      { "id": "Cursed Arcade", "label": "smidge.vscode", "uiTheme": "vs-dark", "path": "./themes/cursed-arcade-color-theme.json" },
+      { "id": "smidge-midnight-arcade", "label": "smidge: Midnight Arcade", "uiTheme": "vs-dark", "path": "./themes/smidge-midnight-arcade.json" },
+      { "id": "smidge-neon-circuit", "label": "smidge: Neon Circuit", "uiTheme": "vs-dark", "path": "./themes/smidge-neon-circuit.json" },
+      { "id": "smidge-retro-terminal", "label": "smidge: Retro Terminal", "uiTheme": "vs-dark", "path": "./themes/smidge-retro-terminal.json" },
+      { "id": "smidge-sakura", "label": "smidge: Sakura", "uiTheme": "vs-dark", "path": "./themes/smidge-sakura.json" },
+      { "id": "smidge-arctic", "label": "smidge: Arctic", "uiTheme": "vs-dark", "path": "./themes/smidge-arctic.json" },
+      { "id": "smidge-ember", "label": "smidge: Ember", "uiTheme": "vs-dark", "path": "./themes/smidge-ember.json" },
+      { "id": "smidge-forest", "label": "smidge: Forest", "uiTheme": "vs-dark", "path": "./themes/smidge-forest.json" },
+      { "id": "smidge-minimal-dark", "label": "smidge: Minimal Dark", "uiTheme": "vs-dark", "path": "./themes/smidge-minimal-dark.json" },
+      { "id": "smidge-minimal-light", "label": "smidge: Minimal Light", "uiTheme": "vs", "path": "./themes/smidge-minimal-light.json" }
     ],
     "iconThemes": [
       { "id": "cursed-arcade-icons", "label": "smidge.vscode Pixel Icons", "path": "./icons/icon-theme.json" }
