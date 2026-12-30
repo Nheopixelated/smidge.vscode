@@ -6,7 +6,7 @@
 const d = require('./vscode-driver.cjs'); const fs = require('fs'); const path = require('path'); const { sleep, shot, frame } = d;
 const log = (...a) => fs.writeSync(1, a.map((x) => (typeof x === 'string' ? x : JSON.stringify(x))).join(' ') + '\n');
 let failed = 0;
-const check = (name, ok, more = '') => { if (!ok) failed++; log(ok ? 'ok  ' : 'BAD ', name, ok ? '' : more); return !!ok; };
+const check = (name, ok, more = '') => { if (!ok) failed++; log(ok ? 'ok  ' : 'BAD ', name, ok ? '' : more, `[${Math.round(process.uptime())} s]`); return !!ok; }; // the seconds show where it waits
 const same = (name, is, wanted) => check(name, JSON.stringify(is) === JSON.stringify(wanted), { is, wanted });
 setTimeout(() => { log('TIME LIMIT'); d.kill(); process.exit(2); }, Number(process.env.LIMIT || 600) * 1000);
 
@@ -24,7 +24,8 @@ function kept() {
 }
 const tabs = () => d.main.js("[...document.querySelectorAll('.tab[role=tab]')].map(t=>(t.getAttribute('aria-label')||t.textContent).trim())");
 // Asks again until it is true, because a page can take a moment
-async function until(question, tries = 30) { let answer; for (let i = 0; i < tries; i++) { answer = await question(); if (answer === true) return true; await sleep(200); } return answer; }
+// A page that is hidden may never answer. Then asking again only costs time
+async function until(question, tries = 30) { let answer; for (let i = 0; i < tries; i++) { answer = await Promise.race([question(), sleep(8000).then(() => 'no answer')]); if (answer === true || answer === 'no answer') return answer; await sleep(200); } return answer; }
 const color = (page, name) => page.inner(`return getComputedStyle(document.documentElement).getPropertyValue(${JSON.stringify(name)}).trim()`);
 const wears = (page, name, wanted) => until(async () => { const is = await color(page, name); return is === wanted || is; });
 // A real click and real typing in the page. sign: how to find the thing, as a CSS selector
@@ -57,7 +58,7 @@ async function theme(lobby) {
   const barIs = (wanted) => until(async () => { const is = await bar(); return is === wanted || is; });
 
   // Several parts of the page can hold the same kind of thing, so take the first one you can really see
-  const find = (page, sign, tries = 15) => until(() => page.inner(`document.querySelectorAll('[data-robot]').forEach(x=>x.removeAttribute('data-robot'));const b=[...document.querySelectorAll(${JSON.stringify(sign)})].find(x=>x.offsetParent);b?.setAttribute('data-robot','1');return !!b`), tries);
+  const find = (page, sign, tries = 15) => until(() => page.inner(`document.querySelectorAll('[data-robot]').forEach(x=>x.removeAttribute('data-robot'));const b=[...document.querySelectorAll(${JSON.stringify(sign)})].find(x=>x.checkVisibility());b?.setAttribute('data-robot','1');return !!b`), tries); // not in a folded part, and not in another tab
   const press = async (page, sign) => { if ((await find(page, sign)) !== true) return check(`you can see a ${sign}`, false); return click(page, '[data-robot]'); };
   const fill = async (page, sign, text) => { if ((await find(page, sign)) !== true) return check(`you can see a ${sign}`, false); return type(page, '[data-robot]', text); };
   const row = (id) => `li[data-id="${id}"]`;
@@ -71,13 +72,53 @@ async function theme(lobby) {
   }
   const write = async (page, tab, id, text) => { await pick(page, tab, id); await fill(page, '.editor .hex', text); };
   const value = async (page, tab, id) => { await pick(page, tab, id); return (await find(page, '.editor .hex')) === true ? (await page.inner("return document.querySelector('[data-robot]').value"))?.toLowerCase() : 'no field'; };
-  const asked = async (page, what, answer, name) => { await press(page, `[data-do="${what}"]`); await sleep(800); await shot(name); const said = await d.dialog(answer); check(`${what}: there is a question with ${answer}`, /clicked/.test(said), said); await sleep(900); return said; };
+  // Presses something, waits for the question of VS Code and answers it
+  const answer = async (page, sign, label, name, what = sign) => { await press(page, sign); await until(() => d.main.js("!!document.querySelector('.monaco-dialog-box')")); await sleep(300); await shot(name); const said = await d.dialog(label); check(`${what}: there is a question with ${label}`, /clicked/.test(said), said); await sleep(700); return said; };
+  const asked = (page, what, label, name) => answer(page, `[data-do="${what}"]`, label, name, what);
+  const unfold = async (page, title) => { await page.inner(`document.querySelectorAll('[data-robot]').forEach(x=>x.removeAttribute('data-robot'));[...document.querySelectorAll('details:not([open]) > summary')].find(x=>x.textContent===${JSON.stringify(title)})?.setAttribute('data-robot','1')`); await click(page, '[data-robot]'); };
+  // Only spaces may be different after going back. Then the old file is put there again, for the check at the very end
+  const tidy = (name) => { same(name, read(bytes()), read(original)); if (bytes() !== original) { log('note: only spaces or line breaks in settings.json are different'); fs.writeFileSync(settingsFile, original); } };
+
+  // A whole theme: the panels, Smidge and VS Code itself. First from the dashboard, then one of your own from Theme Studio
+  async function wholeTheme(lobby) {
+    const T = require('../../src/themes'), gone = 'the question went away';
+    const status = (id) => { const { path: file } = parts().themes.find((t) => t.id === id); return JSON.parse(fs.readFileSync(path.join(d.ext, fs.readdirSync(d.ext).find((x) => x.startsWith('cursed')), file), 'utf8')).colors[BAR]; };
+    const goldOf = (id) => P.resolve(T.theme(id).panels)[GOLD.id];
+    const [FOREST, EMBER] = ['smidge-forest', 'smidge-ember'], card = `[data-act='useTheme "${FOREST}"']`;
+    await d.command(named('openLobby')); await click(lobby, '#tab-themes'); await sleep(500);
+    same('the nine themes are on the dashboard', await lobby.inner("return document.querySelectorAll('[data-act^=\"useTheme \\\"smidge-\"]').length"), 9);
+    const said = await answer(lobby, card, 'Cancel', 't19-use', 'use Forest');
+    check('it says what changes', said.includes('Forest') && said.includes('workbench.colorTheme'), said || gone); check('Cancel changes nothing', bytes() === original); same('nor the panels', await color(lobby, GOLD.name), GOLD.old);
+    await answer(lobby, card, 'Use it everywhere', 't20-use', 'use Forest again');
+    same('the real window wears Forest', await barIs(rgb(status(FOREST))), true); same('and so does the Lobby', await wears(lobby, GOLD.name, goldOf(FOREST)), true); await shot('t21-forest');
+    same('only the theme is new in the settings', read(bytes()), { ...read(original), 'workbench.colorTheme': FOREST }); const forest = bytes();
+
+    await close(); lobby = await open(true); if (!lobby) return null;
+    same('after a restart the window still wears it', await barIs(rgb(status(FOREST))), true); same('and the Lobby', await wears(lobby, GOLD.name, goldOf(FOREST)), true); check('and nothing was written meanwhile', bytes() === forest);
+    await click(lobby, '#tab-themes'); await sleep(500);
+    same('the card says that it is in use', await lobby.inner(`return document.querySelector(${JSON.stringify(card)}).innerText.includes('In use')`), true);
+    await answer(lobby, "[data-act^='themeBack']", 'Go back', 't22-back', 'back');
+    same('the window is back', await barIs(plainBar), true); same('the Lobby too', await wears(lobby, GOLD.name, GOLD.old), true); tidy('and all settings');
+
+    // One of your own: look at Ember, keep it under a name, use it, go back, delete it
+    await d.command(named('themeStudio')); const page = await frame('studio'); if (!check('Theme Studio opens for the themes', !!page)) return lobby;
+    await sleep(800); await press(page, '[data-tab="themes"]'); await press(page, `[data-theme="${EMBER}"]`); await sleep(500); await shot('t23-try');
+    check('looking at a theme changes nothing', bytes() === original); same('not even in the window', await bar(), plainBar);
+    const mine = '[data-theme^="own-"]'; await press(page, '[data-do="copyOwn"]'); await press(page, mine); await sleep(300);
+    await press(page, '[data-do="renameOwn"]'); await fill(page, '.naming input', 'Robot theme'); await press(page, '.naming [data-do="name"]');
+    same('it is in the list of your themes', await until(() => page.inner(`return !!document.querySelector('${mine}')?.innerText.includes('Robot theme')`)), true);
+    await press(page, mine); await sleep(400); const own = await asked(page, 'use', 'Use it everywhere', 't24-own'); check('the question knows its name', own.includes('Robot theme'), own);
+    same('the window wears it', await barIs(rgb(status(EMBER))), true); await shot('t25-own');
+    await asked(page, 'back', 'Go back', 't26-back'); same('and is back again', await barIs(plainBar), true); tidy('with all settings');
+    await press(page, mine); await sleep(400); await asked(page, 'removeOwn', 'Delete it', 't27-delete'); same('it is gone from the list', await until(() => page.inner(`return !document.querySelector('${mine}')`)), true);
+    return lobby;
+  }
 
   const original = bytes(), plainBar = await bar();
   // The section on the dashboard: one click, at once, and nothing in the settings
   const forest = P.resolve(P.PRESETS.find((p) => p.id === 'forest').colors)[GOLD.id];
   await click(lobby, '#tab-themes'); await sleep(500);
-  await lobby.inner("document.querySelector('[data-act^=\"wearPalette\"]')?.scrollIntoView({block:'center'})"); await sleep(400); await shot('t1-section');
+  await shot('t1-section'); await unfold(lobby, 'Only panel colors');
   check('all ready palettes are there', (await lobby.inner("return document.querySelectorAll('[data-act^=\"wearPalette\"]').length")) >= P.PRESETS.length);
   await press(lobby, `[data-act='wearPalette "forest"']`); same('one click wears the forest', await wears(lobby, GOLD.name, forest), true); await shot('t2-forest');
   await press(lobby, `[data-act='wearPalette "original"']`); same('and the original again', await wears(lobby, GOLD.name, GOLD.old), true);
@@ -149,8 +190,7 @@ async function theme(lobby) {
   await press(second, '[data-tab="vscode"]'); await press(second, '[data-scope="user"]');
   await asked(second, 'restore', 'Cancel', 't14-back'); check('Cancel keeps the colors', bytes() === applied);
   await asked(second, 'restore', 'Put them back', 't15-back');
-  same('the window is as it was', await barIs(plainBar), true); same('all settings are as they were', read(bytes()), read(original));
-  if (bytes() !== original) { log('note: only spaces or line breaks in settings.json are different:', bytes()); fs.writeFileSync(settingsFile, original); }
+  same('the window is as it was', await barIs(plainBar), true); tidy('all settings are as they were');
   await press(second, '[data-tab="files"]');
   await asked(second, 'reset', 'Cancel', 't16-reset');
   const side = await frame('dashboard'); same('Cancel keeps the panels', side && await wears(side, GOLD.name, GOLD.fresh), true); // the Lobby is hidden behind this tab
@@ -158,9 +198,10 @@ async function theme(lobby) {
   await d.command(named('openLobby')); lobby = await frame('lobby'); await d.command(companion()); const last = await frame('mascot');
   same('the Lobby has its old color', lobby && await wears(lobby, GOLD.name, GOLD.old), true);
   same('so has the companion', last && await wears(last, PAPER.name, PAPER.old), true); await shot('t18-original');
+  lobby = await wholeTheme(lobby); if (!lobby) return null;
   await close();
   const end = kept();
-  same('no color is left', [end.palette ?? {}, end.vscodeChoices ?? {}, end.vscodeColors ?? {}, end.themeBefore ?? {}], [{}, {}, {}, {}]);
+  same('no color is left', [end.palette ?? {}, end.smidgeLook ?? {}, end.vscodeChoices ?? {}, end.vscodeColors ?? {}, end.themeBefore ?? {}, end.ownThemes ?? []], [{}, {}, {}, {}, {}, []]);
   same('the game is untouched', end.festival, game);
   fs.rmSync(path.dirname(projectFile), { recursive: true, force: true }); // only in the practice project
   return open(true);
