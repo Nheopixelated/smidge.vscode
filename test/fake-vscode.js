@@ -121,6 +121,8 @@ function fakeVscode({ memory = {}, workspace = {}, project = temp(), roots = [pr
   const world = { kind, life: Infinity, memory, workspace, run: null, known: null, project, storage, log, panels: [], views: {}, commands: {}, files: {}, answer: () => undefined, pick: undefined, broken: false };
   // Before every write. world.delay can make it wait, and after world.life writes VS Code was closed in the middle of something
   world.alive = async () => { await world.delay?.(); if (world.life-- <= 0) await new Promise(() => {}); };
+  const own = (u) => { const inside = path.relative(storage, u.fsPath); return !inside.startsWith('..') && !path.isAbsolute(inside); };
+  const disk = async () => { if (world.noDisk) throw new Error('NoPermissions (FileSystemError): no room'); await world.alive(); };
   const settings = fakeSettings({ store, world, log, folders: () => roots.length > 0 });
   world.settings = settings;
   for (const [k, v] of Object.entries({ mode: 'arcade', animations: true, openLobbyOnStartup: false, statusBarButtons: true, ...values })) settings.known[`cursedArcade.${k}`] = v;
@@ -159,10 +161,20 @@ function fakeVscode({ memory = {}, workspace = {}, project = temp(), roots = [pr
     workspace: having({
       workspaceFolders: roots.length ? roots.map((dir, index) => ({ name: path.basename(dir), index, uri: uri(dir) })) : undefined, isTrusted: trusted, findFiles: async () => [], asRelativePath: (u) => path.basename(u.fsPath ?? u),
       ...settings.api,
+      // The add-on's own folder is a real one in the temp folder. Every other file only exists in world.files
       fs: having({
-        stat: async (u) => ({ size: Buffer.byteLength(world.files[u.fsPath]), mtime: 0, ctime: 0 }),
-        readFile: async (u) => Buffer.from(world.files[u.fsPath]),
-        writeFile: async (u, x) => { world.files[u.fsPath] = Buffer.from(x).toString('utf8'); }
+        stat: async (u) => (own(u) ? (({ size, mtimeMs, ctimeMs }, isDir) => ({ type: isDir ? 2 : 1, size, mtime: mtimeMs, ctime: ctimeMs }))(fs.statSync(u.fsPath), fs.statSync(u.fsPath).isDirectory()) : { type: 1, size: Buffer.byteLength(world.files[u.fsPath]), mtime: 0, ctime: 0 }),
+        readFile: async (u) => (own(u) ? fs.readFileSync(u.fsPath) : Buffer.from(world.files[u.fsPath])),
+        writeFile: async (u, x) => {
+          if (!own(u)) { world.files[u.fsPath] = Buffer.from(x).toString('utf8'); return; }
+          await disk();
+          fs.mkdirSync(path.dirname(u.fsPath), { recursive: true }); // the real one does that too
+          fs.writeFileSync(u.fsPath, x);
+        },
+        createDirectory: async (u) => { if (own(u)) { await disk(); fs.mkdirSync(u.fsPath, { recursive: true }); } },
+        readDirectory: async (u) => (own(u) ? fs.readdirSync(u.fsPath, { withFileTypes: true }).map((x) => [x.name, x.isDirectory() ? 2 : 1]) : []),
+        delete: async (u, { recursive = false } = {}) => { if (own(u)) { await disk(); fs.rmSync(u.fsPath, { recursive }); } else delete world.files[u.fsPath]; },
+        rename: async (a, b, { overwrite = false } = {}) => { await disk(); if (!overwrite && fs.existsSync(b.fsPath)) throw new Error('FileExists'); fs.renameSync(a.fsPath, b.fsPath); }
       })
     }),
     window: having({

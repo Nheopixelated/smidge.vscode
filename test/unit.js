@@ -825,3 +825,4 @@ test('the theme is readable (contrast at least 4.5 to 1)', () => {
 require('./theme'); // Theme Studio
 require('./focus'); // Festival Focus Mode
 require('./studio'); // The colors of VS Code itself
+require('./agents'); // Agent Hub

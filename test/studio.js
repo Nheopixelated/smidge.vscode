@@ -545,8 +545,106 @@ go('without a backup nothing is touched', async () => {
   assert.deepEqual([s.store.user, s.world.log.config], [MINE(), []]);
 });
 
+// ---------- The copy that people can read ----------
+const folder = (s) => path.join(s.world.storage, 'backups');
+const copies = (s) => (fs.existsSync(folder(s)) ? fs.readdirSync(folder(s)).sort() : []);
+const read = (s, name) => fs.readFileSync(path.join(folder(s), name), 'utf8');
+
+go('before the first change there is a copy that people can read, with your colors and nothing else', async () => {
+  for (const scope of ['user', 'project']) {
+    const s = start({ [scope]: { ...MINE(), 'my.server.password': 'purple-elephant' } });
+    await s.plan(NEW, { theme: 'Cursed Arcade', scope });
+    assert.deepEqual(copies(s), [], 'only asking changes nothing');
+    assert.equal((await s.apply(NEW, { theme: 'Cursed Arcade', scope })).ok, true);
+    const [name, ...more] = copies(s);
+    assert.ok(name && !more.length, `${copies(s)}`);
+    assert.match(name, /^(?!vscode-settings).*\.json$/, 'the files of the cozy setup have to look different');
+    const said = read(s, name);
+    assert.ok(said.split('\n').length > 5, 'everything in one line is hard to read');
+    const all = [];
+    (function look(x) { if (x && typeof x === 'object') { for (const [k, v] of Object.entries(x)) { all.push(k); look(v); } } else all.push(x); })(JSON.parse(said));
+    for (const wanted of [COLORS, THEME, 'Night Owl', NIGHT, '#101010', '#222222', '#272822', 'my.own.idea']) assert.ok(all.includes(wanted), `${wanted} is not in it`);
+    assert.ok(!/purple-elephant|password|files\.exclude/.test(said), 'other settings are nobody\'s business');
+    assert.ok(!said.includes(NEW['editor.background']), 'it has to show how it was before');
+    assert.deepEqual(fs.readdirSync(s.world.project), [], 'your project gets no files');
+    await s.restore(scope);
+    assert.deepEqual(copy(s.store[scope]), { ...MINE(), 'my.server.password': 'purple-elephant' });
+  }
+});
+
+go('the copy is there and complete before any setting is different, whenever VS Code closes', async () => {
+  let changed = 0;
+  await cutOff(() => start({ user: MINE() }), (s) => s.apply(NEW, { theme: 'Cursed Arcade' }), async () => {}, (s) => {
+    if (text(s.store.user) === text(MINE())) return;
+    changed++;
+    assert.equal(copies(s).length, 1, 'your settings changed without a copy');
+    assert.ok(read(s, copies(s)[0]).includes('#101010') && JSON.parse(read(s, copies(s)[0])));
+  });
+  assert.ok(changed >= 2);
+});
+
+go('without a readable copy nothing is changed, and it works again later', async () => {
+  const troubles = {
+    'a file stands where the folder should be': [(s) => fs.writeFileSync(folder(s), 'mine'), (s) => { assert.equal(fs.readFileSync(folder(s), 'utf8'), 'mine'); fs.rmSync(folder(s)); }],
+    'the disk is full': [(s) => { s.world.noDisk = true; }, (s) => { s.world.noDisk = false; }]
+  };
+  for (const [what, [breakIt, mend]] of Object.entries(troubles)) {
+    const s = start({ user: MINE() });
+    breakIt(s);
+    const result = await Promise.resolve(s.apply(NEW, { theme: 'Cursed Arcade' })).catch((error) => assert.fail(`${what}: it crashed: ${error}`));
+    assert.equal(result.ok, false, what);
+    assert.ok(result.text && !/undefined|\[object|FileSystemError|EEXIST/.test(result.text), `${what}: ${result.text}`);
+    letterByLetter(s.store.user, MINE(), what);
+    assert.deepEqual(s.world.log.config, [], what);
+    const later = await s.restart();
+    letterByLetter(later.store.user, MINE(), `${what}, after a restart`);
+    mend(s);
+    assert.equal((await later.apply(NEW, { theme: 'Cursed Arcade' })).ok, true, what);
+    assert.equal(copies(s).length, 1);
+    await later.restore();
+    assert.deepEqual(later.store.user, MINE(), what);
+  }
+});
+
+go('only the newest 20 of its own copies stay, and no other file is ever touched', async () => {
+  const s = start({ user: MINE() });
+  await s.apply(NEW, {});
+  const [first] = copies(s);
+  const like = (n) => first.replace(/\d{6,}/, String(n)); // same kind of name with another time
+  const other = [...Array.from({ length: 30 }, (_, i) => `vscode-settings-${1000000000000 + i}.json`), 'notes.txt', `${first}.bak`, `my-${first}`, first.replace(/\d+/, 'mine'), first.replace(/\d+/, '')];
+  for (const name of other) fs.writeFileSync(path.join(folder(s), name), name);
+  fs.mkdirSync(path.join(folder(s), 'old'));
+  fs.writeFileSync(path.join(folder(s), 'old', like(1000000000001)), 'x');
+  const made = [first];
+  for (let i = 0; i < 25; i++) {
+    const before = new Set(copies(s));
+    assert.equal((await s.apply({ ...NEW, 'editor.background': `#0000${String(10 + i)}` }, {})).ok, true);
+    const fresh = copies(s).filter((x) => !before.has(x));
+    assert.equal(fresh.length, 1, `change ${i} made ${fresh.length} copies`);
+    made.push(fresh[0]);
+  }
+  assert.deepEqual(copies(s).filter((x) => made.includes(x)), made.slice(-20).sort());
+  for (const name of other) assert.equal(read(s, name), name, `${name} is not from Theme Studio`);
+  assert.equal(read(s, path.join('old', like(1000000000001))), 'x');
+
+  // Applying the same again changes nothing, so it does not push an older copy out
+  const now = copies(s);
+  await s.apply({ ...NEW, 'editor.background': '#000034' }, {});
+  assert.deepEqual(copies(s), now);
+
+  // The clock of the computer was wrong for a while. The copy of right now is still not thrown away
+  if (like(1) !== first) {
+    const t = start({ user: MINE() });
+    fs.mkdirSync(folder(t));
+    for (let i = 0; i < 22; i++) fs.writeFileSync(path.join(folder(t), like(4102444800000 + i)), 'old');
+    await t.apply(NEW, {});
+    assert.equal(copies(t).filter((x) => read(t, x).includes('#101010')).length, 1);
+    assert.equal(copies(t).length, 20);
+  }
+});
+
 // Lets VS Code close at every single write, one after the other
-async function cutOff(prepare, job, look) {
+async function cutOff(prepare, job, look, closed = () => {}) {
   for (let life = 0; ; life++) {
     const s = await prepare();
     s.world.life = life;
@@ -554,6 +652,7 @@ async function cutOff(prepare, job, look) {
     const work = Promise.resolve(job(s)).then(() => { done = true; });
     await Promise.race([work, new Promise((r) => setTimeout(r, 15))]);
     if (!done) for (let i = 0; i < 20; i++) await new Promise((r) => setImmediate(r));
+    closed(s); // how it is while VS Code is not running
     await look(await s.restart(), life);
     if (done) return life;
     assert.ok(life < 40, 'it writes without end');
