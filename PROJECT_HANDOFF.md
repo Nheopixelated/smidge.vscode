@@ -1,7 +1,7 @@
 # Project handoff: smidge.vscode and Smidge Festival
 
 **Audience:** an AI assistant taking over as technical reviewer and prompt engineer.
-**Last updated:** 2026-12-30, for extension v1.17.1 and game v2.1.0.
+**Last updated:** 2026-12-30, for extension v1.18.0 and game v2.1.0.
 **State:** complete and working. Nothing is half-built. See section 4 for what comes next.
 
 This repository holds two connected products:
@@ -115,6 +115,8 @@ Messages:
 | extension to panel | `{type:'palette', dashboard, companion}` | Changed CSS variables of your palette. Comes before the first state and after every save |
 | Theme Studio to extension | `{type:'studio', do, colors, name}` | `do` is `ready`, `draft`, `save`, `reset`, `export` or `import`. Everything is checked again by `checkPalette()` |
 | extension to Theme Studio | `{type:'studio-state', palette, draft, tokens, presets, pairs, result}` | What to show, and how the last action went |
+| Agent Hub to extension | `{type:'hub', do, id?, agent?, text?, n?}` | `do` is `ready, new, ask, stop, close, terminal, folder, check, add, remove, install` or `link`. The page only names things from the list; it can never send a program, words for a program or an address |
+| extension to Agent Hub | `hub-state`, `hub-add`, `hub-note`, `hub-show` | The tools and chats, new text (about 10 times a second), a short message, and which chat to show |
 | extension to panel | `{type:'react', kind, text}` | One-time mascot animation: `coding` (the bonk), `success`, `error`, `levelup` |
 | game to extension | `{type:'festival-save', n, data:{settings, bests, songBests, gain}}` | Save game data. Rejected if not an object or over 120,000 characters. `gain` is only what is new since the last save: `coins`, `day` for a finished daily song, and `buy: {id, day}` for a purchase. The extension checks it and adds it to the stored `purse`. Endless bests: the higher score wins. `songBests` (song id, then level) are merged number by number. Older saves without `songBests` still work |
 | game to extension | `{type:'festival-file', do:'save' or 'load'}` | Save the progress to a file, or load one. The extension shows the VS Code file window and does the merging |
@@ -140,6 +142,7 @@ Timers and delays in `extension.js`:
 | XP, quests, bosses, achievements, projects, minutes of work per day (400 days) | `save.json` in the extension's global storage folder | Atomic write through a temp file. Re-read before each change. Each entry is checked by `tidy()`. A damaged file is moved aside |
 | Claude activity | `claude/signals.jsonl` in global storage | One JSON line per event. Restarted after about 200 KB |
 | Theme Studio palette | `globalState` key `palette` | `{ "dashboard.gold": "#rrggbb" }`, only colors that differ from the original. No key means the original look. Never mixed with the game or `save.json` |
+| Agent Hub | `globalState` key `agents`, `workspaceState` key `agentsAllowed` | `{ own, off }`: your own tools and the hidden ones. And per project the fingerprints of what you said yes to. Chats and questions are never stored |
 | Cozy settings backup | `globalState` key `cozyBackup`, plus a readable copy in `backups/` | Key `cozyTodo` lets an interrupted setup finish later |
 | Game settings, best scores and coins (VS Code) | `globalState` key `festival` | Sent to the page as `window.__FESTIVAL_DATA__` |
 | Game settings, best scores and coins (browser) | `localStorage` keys `smidge-festival` and `smidge-festival-coins` | Separate from the VS Code copy, by design |
@@ -195,6 +198,12 @@ Game.pose() ──> Pose ──> motion() ──> block, .glb or .png Smidge
 | `focus.js` | `Focus`: Festival Focus Mode, without `vscode`. Closes the bars one by one, notes which were open, and puts everything back, one change at a time |
 | `palette.js` | Theme Studio's rules, without `vscode`: `TOKENS` (41 colors), six `PRESETS`, contrast `PAIRS`, `hex()`, `cleanPalette()` (never fails, drops what is wrong), `checkPalette()` (refuses instead), `cssFor()`, `varsFor()`, palette files |
 | `studio.js` | `Studio`: the Theme Studio tab, saving, reset, import and export, colors not saved yet |
+| `hub.js` | `Hub`: the Agent Hub tab. Checks every message, asks before a first start, opens terminals. The only hub file with `vscode` |
+| `agents/providers.js` | The nine tools: how to find them, their words, how to read their answers, `tried` |
+| `agents/find.js` | Finds a program by looking at files only. Opens npm's `.cmd` helpers itself, so no command window is needed |
+| `agents/run.js` | The only file that starts a program: no shell, cleaned environment, limits, and stopping with everything it started |
+| `agents/sessions.js` | The chats: at most 12 open, 4 working |
+| `agents/custom.js`, `agents/guard.js` | Your own tools. And what is never started: shells, scripts, switches that turn off questions. Also cleans text and hides secrets in errors |
 | `newer.js` | `findNewer()`: is a newer version of the extension installed beside this one? An open window keeps the old one until it is reloaded |
 | `shop.js` | Prices and the daily shop rules. The same rules are in `smidge-festival/src/game/shop.ts`, and a test compares the two |
 | `setup.js` | The 20 cozy settings in `COZY`, with plan, apply, resume and restore |
@@ -213,6 +222,7 @@ Game.pose() ──> Pose ──> motion() ──> block, .glb or .png Smidge
 | `arcade.css` | All styling of the dashboard and Lobby, with their own colour palette |
 | `palette.js` | Sets the colors on open panels, from a fixed list of CSS variables and only as `#rrggbb` |
 | `studio.js`, `studio.css` | The Theme Studio page. The preview is two shadow roots that load the real `arcade.css` and `look.css`/`companion.css` |
+| `hub.js`, `hub.css` | The Agent Hub page. Text from a tool is only ever put in with `textContent` |
 | `font.js` | **Generated** by `node tools/build-font.mjs` from the game's `src/ui/font.ts` (needs Node 23.6 or newer; run it only when a letter changes). Sharp at 16, 24 and 32 px only. Long texts, paths and error messages use VS Code's own font (`--reading`) |
 | `guide/` | Pictures of the first-steps guide |
 | `festival/` | **Generated.** The built game. Every game build empties this folder first |
@@ -227,6 +237,8 @@ Game.pose() ──> Pose ──> motion() ──> block, .glb or .png Smidge
 | `gifs/` | **Generated** by `tools/make-gifs.js` from the real mascot code |
 | `test/unit.js` | Runs all extension tests (65) with Node's built-in runner: its own 35, then `test/theme.js` |
 | `test/theme.js` | 30 tests of Theme Studio, also with attack texts |
+| `test/studio.js` | Tests of `src/workbench.js`, with settings that behave like the real ones |
+| `test/agents.js`, `test/fakes/agent.js` | Tests of the Agent Hub. The pretend AI tool runs as a real program |
 | `test/fake-vscode.js` | The stand-in `vscode` for the newer tests. It writes down every setting, command and question. `ARCADE_ROOT` tests another copy of the project |
 | `tools/build.ps1` | Draws icons, runs extension tests, packs the installer |
 | `tools/share-game.js` | Packs the built game into one HTML file. The small one sets `window.__FESTIVAL_SMALL__`, which hides the recordings; `--full` includes them |
@@ -321,6 +333,7 @@ Game.pose() ──> Pose ──> motion() ──> block, .glb or .png Smidge
 - **First steps**: a VS Code walkthrough with five steps (`contributes.walkthroughs`), also through the command *Show the First Steps*.
 - **Clicking Smidge** makes him react. It gives no XP and sends nothing to the extension, on purpose: rewards must not come from spamming.
 - **Theme Studio** (v1.16.0, command `cursedArcade.themeStudio`): own tab with live preview, six presets, color picker and HEX code, reset per color, *Reset all* with a question, export and import, contrast warnings, *Not saved yet*. Changes the dashboard, Lobby and companion, never VS Code or the game.
+- **Agent Hub** (v1.18.0, command `cursedArcade.agentHub`): finds nine AI tools and your own ones, opens them in real terminals, and has a quick chat for Codex, Claude Code, Copilot and Antigravity. Codex runs with `--sandbox read-only`, Claude with `--permission-mode manual`, Antigravity with `--mode default`. Only Claude Code was tried with the real tool (30 December 2026, one question). Copilot was started for real but was not signed in, so its answers are still read after the description of other programs.
 - **Festival Focus Mode** (v1.17.0, commands `cursedArcade.focusOn`, `focusOff`, `fullScreen`): puts away the side bars and the panel, makes the game's editor group big, and puts back exactly what was open. Buttons in the title of the game's tab, in the game's menu, pause screen and *Settings > Looks* (only inside VS Code).
 - **Smidge Festival card**: Play, Change keys, Open in browser, plus current keys, the Smidge Power key, best scores, Smidgets and the daily streak.
 
@@ -390,7 +403,7 @@ Game.pose() ──> Pose ──> motion() ──> block, .glb or .png Smidge
 **Being built since 2026-12-30, in tested pieces on `main`:**
 
 1. **The big Theme Studio** (5 pieces). Finished: piece 1, `src/workbench.js`, the safe way to change the colors of VS Code itself. **Nothing calls it yet**: there is no button, and `extension.js` does not load it. Still to come: Smidge's own colors in VS Code (not in the game), a dashboard section *Themes* and a bigger editor with a drawn VS Code as preview, nine ready themes with own themes and files, and the last polish.
-2. **The Agent Hub**: one tab for Claude Code, Codex, Copilot, Antigravity and other AI tools in real terminals, with a small quick chat. Not on `main` yet.
+2. **The Agent Hub** is finished in 1.18.0. Open: a real answer from Copilot, Codex and Antigravity, so that `tried` can become true in `providers.js`.
 3. **Getting ready for other people**: checks on GitHub, a changelog, first steps. Nothing is published.
 
 How `src/workbench.js` keeps settings safe: it writes only into the block of one theme inside `workbench.colorCustomizations`, always starts from the value of one place (`inspect()`, never the mixed `get()`), saves a backup and a readable copy before the first write, and `restore()` gives back only what still equals our value. `apply()` takes only plans that `planApply()` made. It also knows `setup.js`, which can change the theme too: both can be taken back in any order. VS Code itself drops comments inside that one setting when an add-on writes it, so the question before Apply has to say so. `test/data/vscode-colors.json` is the list of official color ids; every id we use must be in it.
@@ -473,6 +486,7 @@ Git history begins on 2026-12-27 with v1.3.0, so earlier work is not recorded th
 
 | Commit | Version | What changed |
 | --- | --- | --- |
+| Commit titled "Release smidge.vscode 1.18.0" and the commits before it | 1.18.0 | Agent Hub (details below) |
 | Commit titled "Release smidge.vscode 1.17.1" and the commits before it | 1.17.1 | Groundwork for the big Theme Studio, nothing new to see (details below) |
 | Commit titled "Release smidge.vscode 1.17.0" and the commits before it | 1.17.0 | Festival Focus Mode, and Smidge Festival 2.1.0 with layouts for small windows (details below) |
 | Commit titled "Release smidge.vscode 1.16.1" and the commits before it | 1.16.1 | The product is called smidge.vscode, and Smidge is dark blue (see section 7) |
@@ -497,6 +511,14 @@ Git history begins on 2026-12-27 with v1.3.0, so earlier work is not recorded th
 | `f247596` | 1.4.0 | Finished the game and connected it to the dashboard: `src/festival.js`, the card, and the build into `media/festival` |
 | `623303a` | 1.3.0 | Added `.gitignore` and the unfinished game source |
 | `557845a` | 1.3.0 | First upload of the extension |
+
+Changed in 1.18.0 (game unchanged):
+
+- **Agent Hub**, see sections 1 to 3. One new card in the Now tab, one new command.
+- **Never start `process.execPath` in tests.** `tools/build.ps1` runs the tests with the Node inside VS Code. `run.js` takes `ELECTRON_RUN_AS_NODE` away from every program it starts, so there `process.execPath` opens real VS Code windows. `test/agents.js` looks for the real Node and skips its tests without one.
+- Stop can't reach a program that a tool started and left behind after it ended by itself. The page says so.
+
+Checked: 243 of 243 extension tests, with the real Node and with the one inside VS Code. The robot `arcade.cjs` in a real VS Code 1.151.1, all four parts (`theme`, `name`, `focus`, `hub`), the hub with a pretend Codex. One real question to Claude Code through the real hub code. Not checked: real answers from Codex, Copilot and Antigravity, VS Code 1.100, macOS, Linux, a screen reader.
 
 Changed in 1.17.1 (game unchanged):
 

@@ -18,6 +18,7 @@ A cozy dark-fantasy arcade for VS Code, made for people learning to vibecode.
 | Help | Short answers and a guide to every panel |
 | Smidge Festival | A 3D rhythm game with 48 songs, a daily song, an endless mode and outfits for Smidge. Press **Play** on its card in the *Now* tab |
 | Theme Studio | Your own colors for the dashboard, the Lobby and Smidge's panel |
+| Agent Hub | Claude Code, Codex, Copilot and other AI tools in one tab |
 | Bottom edge | Your level, and whether Claude is working or needs you |
 | Companion | Smidge, who gets bonked by a giant hammer every 10 seconds while Claude works, and whenever your own work earns XP |
 
@@ -61,6 +62,22 @@ Press **Theme Studio** on the *Make it yours* card in the Now tab, or press **Ct
 - **Export** makes a small file with your colors, and **Import** opens one. That is how you share a palette with a friend.
 
 It only changes smidge.vscode's own panels. VS Code's colors, your settings, your XP and the game stay as they are. In a high contrast theme your palette rests, so everything stays readable.
+
+## Agent Hub
+
+Press **Agent Hub** on the *AI tools on this computer* card in the Now tab, or press **Ctrl+Shift+P** and type *Open Agent Hub*.
+
+It shows which AI tools are on your computer: Codex, Claude Code, GitHub Copilot, Antigravity, Gemini CLI, Grok Build, Qwen Code, OpenCode and Aider. With **Add your own** you can add another one.
+
+- **Open in the terminal** starts the tool in a real terminal. This works with all of them.
+- **New chat** is a quick chat for Codex, Claude Code, Copilot and Antigravity. It is text only. The tool can't ask you for a yes there, so what would need your yes does not happen.
+- **Nothing starts by itself.** Before the first start in a folder you see exactly what will run and where, and you press *Start* or *Cancel*.
+- The hub never uses the switches that turn off a tool's own questions.
+- Your chats stay only while VS Code is open. The hub never saves them.
+
+You need the tools and their accounts yourself. *How to get it* shows you the page of the maker. **Not tried yet** means that nobody could test it here with the real tool. So far only Claude Code was tried for real.
+
+Your questions go to the AI service of the tool you choose, the same way as without smidge.vscode.
 
 ## Put things back
 
