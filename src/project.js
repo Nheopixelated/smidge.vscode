@@ -26,10 +26,17 @@ function readJson(file) {
   }
 }
 
+// What Python is called here. On macOS and Linux it is often only "python3". On Windows the installer always brings "py", also when
+// Python isn't on the PATH, and "python" can be a mere shortcut to the Microsoft Store. So that one only counts when there is no other
+function findPython(find, platform) {
+  const found = (platform === 'win32' ? ['python', 'py', 'python3'] : ['python', 'python3']).map((name) => ({ name, file: find(name) })).filter((x) => x.file);
+  return found.find((x) => !/WindowsApps/i.test(x.file)) ?? found[0];
+}
+
 // File names go into a typed command, so only allow plain, harmless ones.
 const isPlainName = (name) => /^[\w][\w .-]*$/.test(name);
 
-function detectProject(folder, find = findProgram) {
+function detectProject(folder, find = findProgram, platform = process.platform) {
   let names = [];
   try {
     names = fs.readdirSync(folder, { withFileTypes: true }).filter((e) => e.isFile()).map((e) => e.name);
@@ -87,7 +94,7 @@ function detectProject(folder, find = findProgram) {
   const py = ['main.py', 'app.py'].find(has) || (scripts.length === 1 ? scripts[0] : null);
   if (py) {
     const type = 'A Python project';
-    const program = find('python');
+    const program = findPython(find, platform);
     if (!program) {
       return {
         kind: 'python',
@@ -100,10 +107,10 @@ function detectProject(folder, find = findProgram) {
       return { kind: 'python', type, steps: [`Rename "${py}" using only letters, numbers and dashes, then press Play Project.`] };
     }
     const steps = [`Press Play Project. It runs ${py} in the Command Center.`, 'Anything your program prints appears there.'];
-    if (/WindowsApps/i.test(program)) {
+    if (/WindowsApps/i.test(program.file)) {
       steps.push('If it says "Python was not found", install Python from python.org first.');
     }
-    return { kind: 'python', type, command: `python "${py}"`, steps };
+    return { kind: 'python', type, command: `${program.name} "${py}"`, steps };
   }
 
   if (scripts.length) {

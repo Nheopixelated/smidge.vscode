@@ -72,7 +72,7 @@ function folderCheck(storage) {
     return line('fine', name, 'smidge.vscode can save in its own folder.', 'yes');
   } catch (error) {
     const why = {
-      ENOSPC: 'Your disk is full, so nothing new can be saved. Make some room, then check again.', ENOENT: 'The folder for your saves is gone. Reload the window, then smidge.vscode makes a new one.',
+      ENOSPC: 'Your disk is full, so nothing new can be saved. Make some room, then check again.', ENOENT: 'The folder for your saves is not there. Reload the window, then smidge.vscode tries to make a new one. If that does not help, a virus scanner can be the reason.',
       EROFS: 'This computer does not let smidge.vscode write in its own folder.', EACCES: 'This computer does not let smidge.vscode write in its own folder. A virus scanner can be the reason.'
     };
     return line('look', name, why[error.code === 'EPERM' ? 'EACCES' : error.code] ?? 'Saving did not work. Restart VS Code, then check again.', 'no', error.code === 'ENOENT' ? RELOAD : undefined);

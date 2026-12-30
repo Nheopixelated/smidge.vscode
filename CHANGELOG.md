@@ -13,6 +13,17 @@ Smidge Festival, the rhythm game inside, has its own version number.
 - *Check smidge.vscode for Problems*: a list that says what is fine and what you can do about the rest.
 - This changelog, and an icon for the list of add-ons.
 
+### Changed
+
+- Getting Claude Code is no longer the first thing the dashboard asks for. Everything else works without it.
+- Of the copies of your Claude Code settings, the first one and the newest five are kept. Before, they piled up.
+
+### Fixed
+
+- Play Project finds Python also when it is called python3 (macOS and Linux) or py (Windows).
+- Your Claude Code settings are changed in one step, so a crash in the middle can't leave half a file behind.
+- When smidge.vscode can't make its folder, the panels say so instead of staying empty.
+
 ## [1.18.0] - 2026-12-30
 
 ### Added

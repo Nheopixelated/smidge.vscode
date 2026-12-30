@@ -328,7 +328,7 @@ class Festival {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src ${webview.cspSource}; script-src 'nonce-${nonce}'; img-src ${webview.cspSource} data: blob:; connect-src ${webview.cspSource} blob:">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src ${webview.cspSource}; script-src 'nonce-${nonce}'; img-src ${webview.cspSource} data: blob:; connect-src ${webview.cspSource} blob:; base-uri 'none'; form-action 'none'">
 <link rel="stylesheet" href="${file('festival.css')}">
 <title>Smidge Festival</title>
 </head>

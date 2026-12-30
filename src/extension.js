@@ -15,6 +15,7 @@ const { cssFor } = require('./palette');
 const { Studio } = require('./studio');
 const { Hub } = require('./hub');
 const { checkup } = require('./checkup');
+const { sayBroken } = require('./broken');
 const setup = require('./setup');
 
 const SKIP = ['node_modules', '.git', 'dist', 'build', 'out', '.next', '.venv', 'venv', '__pycache__', '.cache'];
@@ -31,8 +32,15 @@ function activate(context) {
   // First of all, so it can still say what is wrong when something below can't start
   context.subscriptions.push(vscode.commands.registerCommand('cursedArcade.checkup', () => checkup(context)));
   const storage = context.globalStorageUri.fsPath;
-  const save = new SaveFile(storage);
-  const claude = new ClaudeLink(storage, context.extensionPath);
+  let save, claude;
+  try {
+    save = new SaveFile(storage);
+    claude = new ClaudeLink(storage, context.extensionPath);
+  } catch (error) {
+    console.error('smidge.vscode can\'t make its folder:', error);
+    sayBroken(context);
+    return;
+  }
   const disposables = context.subscriptions;
 
   const folder = () => vscode.workspace.workspaceFolders?.find((f) => f.uri.scheme === 'file');
@@ -84,7 +92,7 @@ function activate(context) {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src ${webview.cspSource} 'nonce-${nonce}'; script-src 'nonce-${nonce}'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src ${webview.cspSource} 'nonce-${nonce}'; script-src 'nonce-${nonce}'; base-uri 'none'; form-action 'none'">
 ${(place === 'mascot' ? ['look.css', 'companion.css'] : ['arcade.css']).map((s) => `<link rel="stylesheet" href="${media(s)}">`).join('\n')}
 ${colors && `<style nonce="${nonce}" id="first-colors">${colors}</style>\n`}<title>smidge.vscode</title>
 </head>
@@ -234,15 +242,17 @@ ${scripts}
       return tips;
     }
     if (s.errors.command) tip('The last command had a problem. Ask Claude to help you fix it.', 'Ask Claude', 'askClaude', 'command');
-    else if (s.errors.count) tip(`There ${s.errors.count === 1 ? 'is 1 thing' : `are ${s.errors.count} things`} to fix in your code.`, 'Ask Claude', 'askClaude', 'problems');
-    if (!s.claudeInstalled) tip('Claude Code is not installed yet. It is the add-on that helps you build.', 'Find Claude Code', 'findClaude');
-    if (s.project.kind === 'empty') tip('This folder is empty. Tell Claude what you want to make.', 'Start with Claude', 'askClaude', 'start');
+    else if (s.errors.count) tip(`There ${s.errors.count === 1 ? 'is 1 thing' : `are ${s.errors.count} things`} to fix in your code.`, ...(s.claudeInstalled ? ['Ask Claude', 'askClaude', 'problems'] : ['Show me', 'thingsToFix']));
+    if (s.project.kind === 'empty' && !s.claudeInstalled) tip('This folder is empty. Make your first file in it.', 'My files', 'myFiles');
+    else if (s.project.kind === 'empty') tip('This folder is empty. Tell Claude what you want to make.', 'Start with Claude', 'askClaude', 'start');
     else if (s.project.missing) tip(`Install ${s.project.missing.name} so your project can run.`, `Get ${s.project.missing.name}`, 'getMissing');
     else if (s.project.install) tip('Download the pieces your project needs (first time only).', 'Get the pieces', 'install');
     else if (s.project.command || s.project.page || s.project.debug) tip('Run your project and see how it looks.', 'Play Project', 'play');
     const quest = s.mode === 'arcade' && s.quests.find((q) => !q.done);
     if (quest) tip(`Work on your quest: ${quest.title}`, 'Ask Claude', 'askQuest', quest.id);
     else if (s.mode === 'arcade' && s.project.kind !== 'empty') tip('Need something to do? I have quests for this project.', 'Give me 3 quests', 'giveQuests');
+    // Last, because everything here works without it
+    if (!s.claudeInstalled) tip('Would you like help from an AI? Claude Code is an add-on for that. You don\'t need it for anything else here.', 'Find Claude Code', 'findClaude');
     return tips.slice(0, 3);
   }
 
