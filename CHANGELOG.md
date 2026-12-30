@@ -3,11 +3,14 @@
 What is new in smidge.vscode, for people who use it. The newest version is at the top.
 Smidge Festival, the rhythm game inside, has its own version number.
 
-## [Unreleased]
+## [1.19.0] - 2026-12-30
 
 ### Added
 
-- Nine ready themes for VS Code: Midnight Arcade, Neon Circuit, Retro Terminal, Sakura, Arctic, Ember, Forest, Minimal Dark and Minimal Light. Press Ctrl+Shift+P and type *Color Theme* to choose one.
+- A *Themes* tab in the dashboard, and a much bigger Theme Studio.
+- Nine ready themes: Midnight Arcade, Neon Circuit, Retro Terminal, Sakura, Arctic, Ember, Forest, Minimal Dark and Minimal Light. Each one colors VS Code, the panels and Smidge. They are also in VS Code's own list of color themes.
+- Theme Studio can change the colors of VS Code itself. It asks first, for all projects or only one, and can put your old colors back.
+- Your own themes: save up to 30, copy, rename, and share them as files.
 - Smidge can wear looks in VS Code: eleven ready ones, and freckles or stars on top. Three of them open at level 3, 5 and 8.
 - More colors of the panels can be changed: 56 instead of 41.
 - *Check smidge.vscode for Problems*: a list that says what is fine and what you can do about the rest.
@@ -15,6 +18,7 @@ Smidge Festival, the rhythm game inside, has its own version number.
 
 ### Changed
 
+- The dashboard tabs also work with the arrow keys, and Theme Studio works better with a keyboard, a screen reader and high contrast.
 - Getting Claude Code is no longer the first thing the dashboard asks for. Everything else works without it.
 - Of the copies of your Claude Code settings, the first one and the newest five are kept. Before, they piled up.
 
